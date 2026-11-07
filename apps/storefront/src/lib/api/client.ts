@@ -30,6 +30,17 @@ interface ApiFetchOptions extends Omit<RequestInit, 'body'> {
 }
 
 /**
+ * Options for catalog reads (products, categories, collections, reviews).
+ *
+ * On the server Next.js caches every `fetch` indefinitely unless told
+ * otherwise, so a page that prefetches catalog data would keep serving the
+ * first copy it saw: a price changed in the admin would show on the pages
+ * that load their data in the browser, but never on the server-rendered
+ * product page. `no-store` makes each render read the current data.
+ */
+export const LIVE_DATA = { cache: 'no-store' } as const;
+
+/**
  * A single in-flight refresh, shared across concurrent 401s (ADR 0019
  * §1, mirrored here for customers per ADR 0022 §2) — avoids every
  * simultaneously-rejected request independently rotating the refresh

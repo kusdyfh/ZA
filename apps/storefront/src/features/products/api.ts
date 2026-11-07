@@ -3,6 +3,7 @@ import {
   apiFetch,
   apiFetchPaginated,
   buildQueryString,
+  LIVE_DATA,
 } from '@/lib/api/client';
 import type { ListParams } from '@/lib/api/list-params';
 import type { Product, ProductVariant, PublicProductDetail } from './types';
@@ -30,6 +31,7 @@ export function productsQueryOptions(params: ProductListParams = {}) {
     queryFn: () =>
       apiFetchPaginated<Product>(
         `/catalog/storefront/products${buildQueryString(params)}`,
+        LIVE_DATA,
       ),
   };
 }
@@ -41,7 +43,7 @@ export function useProductsQuery(params: ProductListParams = {}) {
 export function featuredProductsQueryOptions() {
   return {
     queryKey: [PRODUCTS_KEY, 'featured'],
-    queryFn: () => apiFetch<Product[]>('/catalog/storefront/featured-products'),
+    queryFn: () => apiFetch<Product[]>('/catalog/storefront/featured-products', LIVE_DATA),
   };
 }
 
@@ -52,7 +54,7 @@ export function useFeaturedProductsQuery() {
 export function bestSellersQueryOptions() {
   return {
     queryKey: [PRODUCTS_KEY, 'best-sellers'],
-    queryFn: () => apiFetch<Product[]>('/catalog/storefront/best-sellers'),
+    queryFn: () => apiFetch<Product[]>('/catalog/storefront/best-sellers', LIVE_DATA),
   };
 }
 
@@ -63,7 +65,7 @@ export function useBestSellersQuery() {
 export function newArrivalsQueryOptions() {
   return {
     queryKey: [PRODUCTS_KEY, 'new-arrivals'],
-    queryFn: () => apiFetch<Product[]>('/catalog/storefront/new-arrivals'),
+    queryFn: () => apiFetch<Product[]>('/catalog/storefront/new-arrivals', LIVE_DATA),
   };
 }
 
@@ -84,6 +86,7 @@ export function productsByPlacementQueryOptions(placement: string, limit = 10) {
     queryFn: async () => {
       const result = await apiFetchPaginated<Product>(
         `/catalog/storefront/products${buildQueryString({ placement, limit })}`,
+        LIVE_DATA,
       );
       return result.data;
     },
@@ -100,6 +103,7 @@ export function productBySlugQueryOptions(slug: string) {
     queryFn: () =>
       apiFetch<Product>(`/catalog/storefront/products/${slug}`, {
         auth: false,
+        ...LIVE_DATA,
       }),
   };
 }
@@ -117,7 +121,7 @@ export function productDetailQueryOptions(slug: string) {
     queryFn: () =>
       apiFetch<PublicProductDetail>(
         `/catalog/storefront/products/${slug}/detail`,
-        { auth: false },
+        { auth: false, ...LIVE_DATA },
       ),
   };
 }
