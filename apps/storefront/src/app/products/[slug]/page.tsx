@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { productDetailQueryOptions } from '@/features/products/api';
+import { getProductPricing } from '@/features/products/pricing';
 import { productReviewsQueryOptions } from '@/features/reviews/api';
 import type { ProductReviews } from '@/features/reviews/types';
 import { buildMetadata } from '@/lib/seo';
@@ -50,7 +51,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
             offers: {
               '@type': 'Offer',
               priceCurrency: detail.product.currency,
-              price: detail.product.discountPrice ?? detail.product.price,
+              price: getProductPricing(detail.product).price,
               availability: 'https://schema.org/InStock',
             },
             ...(reviews && reviews.summary.reviewCount > 0

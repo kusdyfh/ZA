@@ -111,7 +111,7 @@ export class UpdateProductUseCase {
     );
     product.updatePricing(price, discountPrice);
     product.assignCategory(input.categoryId);
-    product.assignBrand(input.brandId ?? null);
+    product.assignBrand(input.brandId || null);
     product.setMerchandisingFlags({
       isFeatured: input.isFeatured,
       isBestSeller: input.isBestSeller,

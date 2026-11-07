@@ -17,7 +17,8 @@ export class ProductVariantMapper {
       barcode: record.barcode,
       colorId: record.colorId,
       sizeId: record.sizeId,
-      priceOverride: record.priceOverride ? Money.create(record.priceOverride.toString(), currencyCode) : null,
+      // A stored 0 is not an override (older rows may hold one): it would price the variant at nothing.
+      priceOverride: record.priceOverride?.gt(0) ? Money.create(record.priceOverride.toString(), currencyCode) : null,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     });

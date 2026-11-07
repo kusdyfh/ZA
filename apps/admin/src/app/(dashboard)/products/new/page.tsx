@@ -18,6 +18,7 @@ import {
 } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
 import { ApiError } from '@/lib/api/client';
+import { optionalAmount } from '@/lib/forms/optional-amount';
 import { useCreateProductMutation } from '@/features/products/api';
 import { useAllCategoriesQuery } from '@/features/categories/api';
 import { useBrandsQuery } from '@/features/brands/api';
@@ -32,11 +33,7 @@ const productSchema = z.object({
   shortDescription: z.string().optional(),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be 0 or more'),
-  // Preprocess, not .or(''): z.coerce turns '' into 0, saving a blank field as a 100% discount.
-  discountPrice: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().min(0).optional(),
-  ),
+  discountPrice: optionalAmount,
   categoryId: z.string().min(1, 'Category is required'),
   brandId: z
     .string()
@@ -133,6 +130,8 @@ export default function NewProductPage() {
                   label="Discount price"
                   type="number"
                   step="0.01"
+                  helperText="Leave empty for no discount"
+                  errorText={errors.discountPrice?.message}
                   {...register('discountPrice')}
                 />
               </div>

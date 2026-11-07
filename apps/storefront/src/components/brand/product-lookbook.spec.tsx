@@ -144,6 +144,27 @@ describe('ProductLookbook', () => {
     expect(screen.getByText('IQD 39,000')).toHaveClass('line-through');
   });
 
+  it('shows the real price, not "free", when a product carries a zero discount', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductLookbook
+        products={[
+          makeProduct({
+            id: 'z1',
+            name: 'Zero Discount',
+            slug: 'zero-discount',
+            price: '60000',
+            discountPrice: '0.00',
+          }),
+        ]}
+      />,
+    );
+    await openAndTurn(user, 1);
+
+    expect(screen.getByText('IQD 60,000')).not.toHaveClass('line-through');
+    expect(screen.queryByText('IQD 0')).not.toBeInTheDocument();
+  });
+
   it('lays out a description by its own language direction', async () => {
     const user = userEvent.setup();
     render(<ProductLookbook products={products} />);

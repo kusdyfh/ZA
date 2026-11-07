@@ -11,6 +11,7 @@ import {
   useRemoveWishlistItemMutation,
   useWishlistQuery,
 } from '@/features/wishlist/api';
+import { getProductPricing } from '../pricing';
 import type { Product } from '../types';
 
 export interface ProductCardProps {
@@ -34,9 +35,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
   const isWishlisted =
     wishlist?.some((entry) => entry.productId === product.id) ?? false;
-  const hasDiscount =
-    product.discountPrice !== null &&
-    Number(product.discountPrice) < Number(product.price);
+  const pricing = getProductPricing(product);
 
   function toggleWishlist(event: React.MouseEvent) {
     event.preventDefault();
@@ -70,7 +69,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             <ShirtIcon className="h-10 w-10" aria-hidden="true" />
           </div>
         )}
-        {hasDiscount && (
+        {pricing.compareAtPrice !== null && (
           <Badge tone="danger" className="absolute start-2 top-2">
             Sale
           </Badge>
@@ -100,22 +99,22 @@ export function ProductCard({ product, className }: ProductCardProps) {
           {product.name}
         </p>
         <div className="mt-1 flex items-center gap-2">
-          {hasDiscount ? (
+          {pricing.compareAtPrice !== null ? (
             <>
               <span className="text-danger-500 text-sm font-semibold">
-                {formatCurrency(Number(product.discountPrice), {
+                {formatCurrency(pricing.price, {
                   currency: product.currency,
                 })}
               </span>
               <span className="text-xs text-neutral-400 line-through dark:text-neutral-500">
-                {formatCurrency(Number(product.price), {
+                {formatCurrency(pricing.compareAtPrice, {
                   currency: product.currency,
                 })}
               </span>
             </>
           ) : (
             <span className="text-brand-ink text-sm font-semibold dark:text-neutral-100">
-              {formatCurrency(Number(product.price), {
+              {formatCurrency(pricing.price, {
                 currency: product.currency,
               })}
             </span>

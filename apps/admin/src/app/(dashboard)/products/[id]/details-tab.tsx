@@ -17,6 +17,7 @@ import {
   useToast,
 } from '@za/ui';
 import { ApiError } from '@/lib/api/client';
+import { amountToFormValue, optionalAmount } from '@/lib/forms/optional-amount';
 import {
   useChangeProductStatusMutation,
   useUpdateProductMutation,
@@ -38,11 +39,7 @@ const productSchema = z.object({
   shortDescription: z.string().optional(),
   description: z.string().optional(),
   price: z.coerce.number().min(0),
-  // Preprocess, not .or(''): z.coerce turns '' into 0, saving a blank field as a 100% discount.
-  discountPrice: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().min(0).optional(),
-  ),
+  discountPrice: optionalAmount,
   categoryId: z.string().min(1, 'Category is required'),
   brandId: z
     .string()
@@ -87,9 +84,7 @@ export function DetailsTab({ product }: { product: Product }) {
       shortDescription: product.shortDescription ?? undefined,
       description: product.description ?? undefined,
       price: Number(product.price),
-      discountPrice: product.discountPrice
-        ? Number(product.discountPrice)
-        : undefined,
+      discountPrice: amountToFormValue(product.discountPrice),
       categoryId: product.categoryId,
       brandId: product.brandId ?? undefined,
       isFeatured: product.isFeatured,
@@ -190,6 +185,8 @@ export function DetailsTab({ product }: { product: Product }) {
                   label="Discount price"
                   type="number"
                   step="0.01"
+                  helperText="Leave empty for no discount"
+                  errorText={errors.discountPrice?.message}
                   {...register('discountPrice')}
                 />
               </div>

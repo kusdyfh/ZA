@@ -76,6 +76,7 @@ export class CreateProductVariantUseCase {
       input.priceOverride !== undefined && input.priceOverride !== null
         ? Money.create(input.priceOverride, product.price.currency)
         : null;
+    ProductPolicy.validatePriceOverride(priceOverride);
 
     return this.variants.create({
       storeId,

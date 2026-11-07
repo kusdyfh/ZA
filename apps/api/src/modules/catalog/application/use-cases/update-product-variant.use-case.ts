@@ -83,6 +83,7 @@ export class UpdateProductVariantUseCase {
       input.priceOverride !== undefined && input.priceOverride !== null
         ? Money.create(input.priceOverride, product.price.currency)
         : null;
+    ProductPolicy.validatePriceOverride(priceOverride);
 
     variant.changeSku(sku);
     variant.changeBarcode(barcode);

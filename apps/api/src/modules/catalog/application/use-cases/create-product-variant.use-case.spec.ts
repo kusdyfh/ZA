@@ -21,6 +21,7 @@ import { PRODUCT_STATUS } from '../../domain/constants/product-status.constants'
 import {
   ColorNotFoundError,
   DuplicateVariantAttributesError,
+  PriceOverrideNotPositiveError,
   ProductNotFoundError,
   SizeNotFoundError,
   SkuAlreadyInUseError,
@@ -177,6 +178,25 @@ describe('CreateProductVariantUseCase', () => {
         sku: 'NEW-SKU',
       }),
     );
+  });
+
+  it('rejects a zero price override instead of making the variant free', async () => {
+    products.findById.mockResolvedValue(buildProduct());
+    colors.findById.mockResolvedValue(buildColor());
+    sizes.findById.mockResolvedValue(buildSize());
+    variants.findBySku.mockResolvedValue(null);
+    variants.listByProduct.mockResolvedValue([]);
+
+    await expect(
+      useCase.execute({
+        productId: 'prod-1',
+        sku: 'NEW-SKU',
+        colorId: 'color-1',
+        sizeId: 'size-1',
+        priceOverride: 0,
+      }),
+    ).rejects.toThrow(PriceOverrideNotPositiveError);
+    expect(variants.create).not.toHaveBeenCalled();
   });
 
   it('throws ProductNotFoundError when the product does not exist', async () => {

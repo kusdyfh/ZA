@@ -124,7 +124,7 @@ export class CreateProductUseCase {
       price,
       discountPrice,
       categoryId: input.categoryId,
-      brandId: input.brandId ?? null,
+      brandId: input.brandId || null,
       isFeatured: input.isFeatured ?? false,
       isBestSeller: input.isBestSeller ?? false,
       isNewArrival: input.isNewArrival ?? false,

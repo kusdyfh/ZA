@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Shirt } from 'lucide-react';
 import { Heading } from '@za/ui';
 import { cn, formatCurrency } from '@za/shared';
+import { getProductPricing } from '@/features/products/pricing';
 import type { Product } from '@/features/products/types';
 import { Book } from './book';
 import type { BookSheet } from './book';
@@ -163,11 +164,9 @@ function PhotoPage({ product, index }: { product: Product; index: number }) {
 }
 
 function DetailsPage({ product, index }: { product: Product; index: number }) {
-  const hasDiscount =
-    product.discountPrice !== null &&
-    Number(product.discountPrice) < Number(product.price);
-  const money = (amount: string) =>
-    formatCurrency(Number(amount), { currency: product.currency });
+  const pricing = getProductPricing(product);
+  const money = (amount: number) =>
+    formatCurrency(amount, { currency: product.currency });
 
   return (
     <Page side="right" className="p-6">
@@ -178,18 +177,18 @@ function DetailsPage({ product, index }: { product: Product; index: number }) {
         {product.name}
       </h3>
       <p className="mt-2 flex items-baseline gap-2">
-        {hasDiscount ? (
+        {pricing.compareAtPrice !== null ? (
           <>
             <span className="text-danger-500 text-lg font-semibold">
-              {money(product.discountPrice!)}
+              {money(pricing.price)}
             </span>
             <span className="text-brand-mauve text-sm line-through">
-              {money(product.price)}
+              {money(pricing.compareAtPrice)}
             </span>
           </>
         ) : (
           <span className="text-brand-plum text-lg font-semibold">
-            {money(product.price)}
+            {money(pricing.price)}
           </span>
         )}
       </p>

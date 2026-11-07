@@ -8,12 +8,14 @@ import { PRODUCT_MEDIA_TYPE } from '../constants/product-media-type.constants';
 import {
   CoverImageMustBeImageError,
   DiscountPriceNotLowerThanPriceError,
+  DiscountPriceNotPositiveError,
   DuplicateVariantAttributesError,
   ImageAltTextRequiredError,
   InvalidNameError,
   LastCoverImageOfActiveProductError,
   LastVariantOfActiveProductError,
   MultipleCoverImagesError,
+  PriceOverrideNotPositiveError,
   ProductNotReadyForActiveError,
 } from '../errors/catalog.errors';
 
@@ -66,6 +68,12 @@ describe('ProductPolicy.validatePricing', () => {
     ).toThrow(DiscountPriceNotLowerThanPriceError);
   });
 
+  it('rejects a zero discount price, which would make the product free', () => {
+    expect(() =>
+      ProductPolicy.validatePricing(Money.create(100, 'IQD'), Money.create(0, 'IQD')),
+    ).toThrow(DiscountPriceNotPositiveError);
+  });
+
   it('accepts a lower discount price or none at all', () => {
     expect(() =>
       ProductPolicy.validatePricing(Money.create(100, 'IQD'), null),
@@ -76,6 +84,19 @@ describe('ProductPolicy.validatePricing', () => {
         Money.create(80, 'IQD'),
       ),
     ).not.toThrow();
+  });
+});
+
+describe('ProductPolicy.validatePriceOverride', () => {
+  it('rejects a zero override, which would make the variant free', () => {
+    expect(() => ProductPolicy.validatePriceOverride(Money.create(0, 'IQD'))).toThrow(
+      PriceOverrideNotPositiveError,
+    );
+  });
+
+  it('accepts a positive override or none at all', () => {
+    expect(() => ProductPolicy.validatePriceOverride(null)).not.toThrow();
+    expect(() => ProductPolicy.validatePriceOverride(Money.create(120, 'IQD'))).not.toThrow();
   });
 });
 

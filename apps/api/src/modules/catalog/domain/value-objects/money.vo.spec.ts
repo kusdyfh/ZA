@@ -45,6 +45,12 @@ describe('Money', () => {
       expect(() => iqd.isLessThan(usd)).toThrow(CurrencyMismatchError);
     });
 
+    it('knows whether an amount is zero', () => {
+      expect(Money.create(0, 'IQD').isZero()).toBe(true);
+      expect(Money.create('0.00', 'IQD').isZero()).toBe(true);
+      expect(Money.create(0.01, 'IQD').isZero()).toBe(false);
+    });
+
     it('treats equal amount + currency as equal', () => {
       expect(Money.create(100, 'IQD').equals(Money.create(100, 'IQD'))).toBe(true);
     });

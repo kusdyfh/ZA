@@ -19,6 +19,7 @@ import { Money } from '../../domain/value-objects/money.vo';
 import { SeoMetadata } from '../../domain/value-objects/seo-metadata.vo';
 import { PRODUCT_STATUS } from '../../domain/constants/product-status.constants';
 import {
+  PriceOverrideNotPositiveError,
   ProductVariantNotFoundError,
   SkuAlreadyInUseError,
 } from '../../domain/errors/catalog.errors';
@@ -207,5 +208,42 @@ describe('UpdateProductVariantUseCase', () => {
 
     expect(result.priceOverride?.toNumber()).toBe(120);
     expect(result.priceOverride?.currency).toBe('IQD');
+  });
+
+  it('clears the price override when none is given', async () => {
+    const variant = buildVariant({ priceOverride: Money.create(120, 'IQD') });
+    variants.findById.mockResolvedValue(variant);
+    products.findById.mockResolvedValue(buildProduct());
+    colors.findById.mockResolvedValue(buildColor());
+    sizes.findById.mockResolvedValue(buildSize());
+    variants.listByProduct.mockResolvedValue([variant]);
+
+    const result = await useCase.execute({
+      variantId: 'variant-1',
+      sku: 'SKU-A',
+      colorId: 'color-1',
+      sizeId: 'size-1',
+    });
+
+    expect(result.priceOverride).toBeNull();
+  });
+
+  it('rejects a zero price override instead of making the variant free', async () => {
+    const variant = buildVariant();
+    variants.findById.mockResolvedValue(variant);
+    products.findById.mockResolvedValue(buildProduct());
+    colors.findById.mockResolvedValue(buildColor());
+    sizes.findById.mockResolvedValue(buildSize());
+    variants.listByProduct.mockResolvedValue([variant]);
+
+    await expect(
+      useCase.execute({
+        variantId: 'variant-1',
+        sku: 'SKU-A',
+        colorId: 'color-1',
+        sizeId: 'size-1',
+        priceOverride: 0,
+      }),
+    ).rejects.toThrow(PriceOverrideNotPositiveError);
   });
 });

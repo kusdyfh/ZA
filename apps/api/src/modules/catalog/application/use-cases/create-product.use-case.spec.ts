@@ -189,6 +189,26 @@ describe('CreateProductUseCase', () => {
     );
   });
 
+  it('treats a blank brand (an unselected dropdown) as no brand instead of a broken reference', async () => {
+    categories.findById.mockResolvedValue(buildCategory());
+    products.findBySlug.mockResolvedValue(null);
+    products.findBySku.mockResolvedValue(null);
+    products.create.mockResolvedValue(buildProduct());
+
+    await useCase.execute({
+      name: 'Classic V-Neck Scrub Top',
+      sku: 'ZA-TOP-001',
+      price: 45000,
+      categoryId: 'cat-1',
+      brandId: '',
+    });
+
+    expect(brands.findById).not.toHaveBeenCalled();
+    expect(products.create).toHaveBeenCalledWith(
+      expect.objectContaining({ brandId: null }),
+    );
+  });
+
   it('throws CategoryNotFoundError when the category does not exist', async () => {
     categories.findById.mockResolvedValue(null);
 

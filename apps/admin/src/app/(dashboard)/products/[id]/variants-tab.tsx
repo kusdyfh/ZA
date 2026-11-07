@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, DataTable, Dialog, Input, Select, useToast } from '@za/ui';
 import { ApiError } from '@/lib/api/client';
+import { amountToFormValue, optionalAmount } from '@/lib/forms/optional-amount';
 import {
   type ProductVariant,
   useCreateVariantMutation,
@@ -29,11 +30,7 @@ const variantSchema = z.object({
     .string()
     .optional()
     .or(z.literal('').transform(() => undefined)),
-  // Preprocess, not .or(''): z.coerce turns '' into 0, saving a blank field as a free variant.
-  priceOverride: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().min(0).optional(),
-  ),
+  priceOverride: optionalAmount,
 });
 
 type VariantFormValues = z.infer<typeof variantSchema>;
@@ -93,6 +90,7 @@ function VariantForm({
         type="number"
         step="0.01"
         helperText="Leave blank to use the product price"
+        errorText={errors.priceOverride?.message}
         {...register('priceOverride')}
       />
       <Button type="submit" isLoading={isSubmitting} className="self-end">
@@ -295,9 +293,7 @@ export function VariantsTab({ productId }: { productId: string }) {
               barcode: editingVariant.barcode ?? undefined,
               colorId: editingVariant.colorId ?? undefined,
               sizeId: editingVariant.sizeId ?? undefined,
-              priceOverride: editingVariant.priceOverride
-                ? Number(editingVariant.priceOverride)
-                : undefined,
+              priceOverride: amountToFormValue(editingVariant.priceOverride),
             }}
             onSubmit={handleUpdate}
             isSubmitting={updateMutation.isPending}

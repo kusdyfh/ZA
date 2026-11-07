@@ -5,11 +5,13 @@ import { PRODUCT_STATUS } from '../constants/product-status.constants';
 import {
   CoverImageMustBeImageError,
   DiscountPriceNotLowerThanPriceError,
+  DiscountPriceNotPositiveError,
   DuplicateVariantAttributesError,
   ImageAltTextRequiredError,
   InvalidNameError,
   LastCoverImageOfActiveProductError,
   LastVariantOfActiveProductError,
+  PriceOverrideNotPositiveError,
   MultipleCoverImagesError,
   ProductNotReadyForActiveError,
 } from '../errors/catalog.errors';
@@ -62,9 +64,25 @@ export class ProductPolicy {
     return trimmed;
   }
 
+  /**
+   * A discount is either absent (null) or a real price below the base price.
+   * Zero is rejected on purpose: it is what an emptied number field turns
+   * into, and a "discount" of 0 would make the product free.
+   */
   static validatePricing(price: Money, discountPrice: Money | null): void {
-    if (discountPrice && !discountPrice.isLessThan(price)) {
+    if (!discountPrice) return;
+    if (discountPrice.isZero()) {
+      throw new DiscountPriceNotPositiveError();
+    }
+    if (!discountPrice.isLessThan(price)) {
       throw new DiscountPriceNotLowerThanPriceError();
+    }
+  }
+
+  /** A variant price override is either absent (null) or a real price; zero would make it free. */
+  static validatePriceOverride(priceOverride: Money | null): void {
+    if (priceOverride?.isZero()) {
+      throw new PriceOverrideNotPositiveError();
     }
   }
 

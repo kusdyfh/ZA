@@ -33,6 +33,11 @@ export class Money {
     return this.amountMinorUnits / 100;
   }
 
+  /** True for 0.00 — an amount that is valid as a price but never as a discount or override. */
+  isZero(): boolean {
+    return this.amountMinorUnits === 0;
+  }
+
   isGreaterThan(other: Money): boolean {
     this.assertSameCurrency(other);
     return this.amountMinorUnits > other.amountMinorUnits;

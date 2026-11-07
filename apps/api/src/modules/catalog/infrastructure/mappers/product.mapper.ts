@@ -16,7 +16,8 @@ export class ProductMapper {
       description: record.description,
       status: record.status,
       price: Money.create(record.price.toString(), record.currencyCode),
-      discountPrice: record.discountPrice
+      // A stored 0 is not a discount (older rows may hold one): it would price the product at nothing.
+      discountPrice: record.discountPrice?.gt(0)
         ? Money.create(record.discountPrice.toString(), record.currencyCode)
         : null,
       categoryId: record.categoryId,

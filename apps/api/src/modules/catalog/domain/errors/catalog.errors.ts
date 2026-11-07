@@ -49,6 +49,20 @@ export class DiscountPriceNotLowerThanPriceError extends DomainError {
   }
 }
 
+export class DiscountPriceNotPositiveError extends DomainError {
+  readonly code = 'DISCOUNT_PRICE_NOT_POSITIVE';
+  constructor() {
+    super('Discount price must be greater than zero. Leave it empty to have no discount.');
+  }
+}
+
+export class PriceOverrideNotPositiveError extends DomainError {
+  readonly code = 'PRICE_OVERRIDE_NOT_POSITIVE';
+  constructor() {
+    super('Price override must be greater than zero. Leave it empty to use the product price.');
+  }
+}
+
 export class InvalidDateRangeError extends DomainError {
   readonly code = 'INVALID_DATE_RANGE';
   constructor() {

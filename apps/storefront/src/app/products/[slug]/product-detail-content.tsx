@@ -5,6 +5,7 @@ import { Coffee, GraduationCap, Moon } from 'lucide-react';
 import { ErrorState, Skeleton } from '@za/ui';
 import { formatCurrency } from '@za/shared';
 import { useProductDetailQuery } from '@/features/products/api';
+import { getProductPricing } from '@/features/products/pricing';
 import { ProductGallery } from '@/features/products/components/product-gallery';
 import { AddToCartForm } from '@/features/products/components/add-to-cart-form';
 import {
@@ -78,9 +79,7 @@ export function ProductDetailContent({ slug }: { slug: string }) {
 
   const { product, variants, media } = data;
   const selectedColorId = pickedColorId ?? variants[0]?.colorId ?? null;
-  const hasDiscount =
-    product.discountPrice !== null &&
-    Number(product.discountPrice) < Number(product.price);
+  const pricing = getProductPricing(product);
 
   return (
     <div>
@@ -122,22 +121,22 @@ export function ProductDetailContent({ slug }: { slug: string }) {
               {product.name}
             </h1>
             <div className="mt-2 flex items-center gap-2">
-              {hasDiscount ? (
+              {pricing.compareAtPrice !== null ? (
                 <>
                   <span className="text-danger-500 text-xl font-semibold">
-                    {formatCurrency(Number(product.discountPrice), {
+                    {formatCurrency(pricing.price, {
                       currency: product.currency,
                     })}
                   </span>
                   <span className="text-base text-neutral-400 line-through dark:text-neutral-500">
-                    {formatCurrency(Number(product.price), {
+                    {formatCurrency(pricing.compareAtPrice, {
                       currency: product.currency,
                     })}
                   </span>
                 </>
               ) : (
                 <span className="text-brand-ink text-xl font-semibold dark:text-neutral-100">
-                  {formatCurrency(Number(product.price), {
+                  {formatCurrency(pricing.price, {
                     currency: product.currency,
                   })}
                 </span>
