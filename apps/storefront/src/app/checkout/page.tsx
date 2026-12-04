@@ -221,6 +221,13 @@ export default function CheckoutPage() {
     isUnavailable: isDeliveryUnavailable,
   } = useAutoShippingMethod(typedGovernorate, cart?.subtotal ?? null);
 
+  // The fee is still being worked out (the governorate just changed, or was
+  // filled in from a saved address): placing the order now would be refused
+  // for want of a delivery method, so wait for it.
+  const isPricingDelivery =
+    Boolean(shippingGovernorate) &&
+    (typedGovernorate !== (shippingGovernorate ?? '').trim() || isQuoteLoading);
+
   useEffect(() => {
     setValue('shippingMethodId', shippingMethod?.id ?? '');
   }, [shippingMethod?.id, setValue]);
@@ -580,7 +587,7 @@ export default function CheckoutPage() {
               type="submit"
               size="lg"
               isLoading={placeOrderMutation.isPending}
-              disabled={!settings}
+              disabled={!settings || isPricingDelivery}
               className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
             >
               Place order

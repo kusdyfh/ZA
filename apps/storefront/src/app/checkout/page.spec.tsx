@@ -116,6 +116,13 @@ describe('CheckoutPage', () => {
   /** What the n-th placed order sent. */
   const sent = (n: number) => (placeOrder.mock.calls[n] as [Record<string, unknown>])[0];
 
+  /** Presses "Place order" once it is enabled (it waits while the delivery fee is worked out). */
+  async function placeOrderWhenReady(user: ReturnType<typeof userEvent.setup>) {
+    const button = screen.getByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+  }
+
   async function fillNewAddress(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByLabelText('Address line 1'), 'Al-Rasheed Street 123');
     await user.selectOptions(screen.getByLabelText('Governorate'), 'Basra');
@@ -147,7 +154,7 @@ describe('CheckoutPage', () => {
     expect(screen.queryByLabelText(/make this my account phone/i)).not.toBeInTheDocument();
 
     await fillNewAddress(user);
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
 
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
     expect(sent(0)).toMatchObject({
@@ -174,7 +181,7 @@ describe('CheckoutPage', () => {
 
     await user.clear(screen.getByLabelText('Address line 1'));
     await user.type(screen.getByLabelText('Address line 1'), 'Al-Ashar Street 40');
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
 
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
     expect(sent(0)).toMatchObject({ addressId: 'addr-1', shippingLine1: 'Al-Ashar Street 40' });
@@ -191,13 +198,13 @@ describe('CheckoutPage', () => {
     const saveBox = screen.getByLabelText('Also make this my account phone number');
     expect(saveBox).not.toBeChecked();
 
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
     expect(sent(0)).toMatchObject({ customerPhone: '07809998877', savePhoneToAccount: false });
     expect(refreshCustomerMock).not.toHaveBeenCalled();
 
     await user.click(saveBox);
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(2));
     expect(sent(1)).toMatchObject({ savePhoneToAccount: true });
     await waitFor(() => expect(refreshCustomerMock).toHaveBeenCalled());
@@ -210,7 +217,7 @@ describe('CheckoutPage', () => {
     await user.clear(contactPhone!);
     await user.type(contactPhone!, '12345');
     await fillNewAddress(user);
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
 
     expect(await screen.findByText('Enter an Iraqi mobile number, e.g. 07701234567')).toBeInTheDocument();
     expect(placeOrder).not.toHaveBeenCalled();
@@ -222,7 +229,7 @@ describe('CheckoutPage', () => {
     render(<CheckoutPage />);
 
     await fillNewAddress(user);
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
     expect(placeOrder).not.toHaveBeenCalled();
     expect(showToastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Verify your phone number' }));
 
@@ -230,9 +237,27 @@ describe('CheckoutPage', () => {
     await user.type(screen.getByLabelText('WhatsApp code'), '123456');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     await screen.findByText('✓ Verified');
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await placeOrderWhenReady(user);
 
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps "Place order" disabled while the delivery fee is still being worked out', async () => {
+    useAddressesQueryMock.mockReturnValue({ data: [SAVED_BASRA], isSuccess: true });
+    useAutoShippingMethodMock.mockReturnValue({ method: null, quote: null, isChecking: true, isUnavailable: false });
+    const { rerender } = render(<CheckoutPage />);
+
+    await waitFor(() => expect(screen.getByLabelText('Governorate')).toHaveValue('Basra'));
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+
+    useAutoShippingMethodMock.mockReturnValue({
+      method: { id: 'method-1' },
+      quote: { fee: 5000 },
+      isChecking: false,
+      isUnavailable: false,
+    });
+    rerender(<CheckoutPage />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
   });
 
   it('offers Cash on Delivery only', () => {
