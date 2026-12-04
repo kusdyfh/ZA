@@ -15,6 +15,8 @@ import { RefreshAccessTokenUseCase } from './application/use-cases/refresh-acces
 import { ChangePasswordUseCase } from './application/use-cases/change-password.use-case';
 import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case';
 import { ResetPasswordUseCase } from './application/use-cases/reset-password.use-case';
+import { RecoverSuperAdminUseCase } from './application/use-cases/recover-super-admin.use-case';
+import { SuperAdminRecoveryOnStartup } from './infrastructure/bootstrap/super-admin-recovery.on-startup';
 import { ListSessionsUseCase } from './application/use-cases/list-sessions.use-case';
 import { RevokeSessionUseCase } from './application/use-cases/revoke-session.use-case';
 import { ListLoginHistoryUseCase } from './application/use-cases/list-login-history.use-case';
@@ -49,6 +51,8 @@ import { AuthController } from './http/auth.controller';
     ChangePasswordUseCase,
     RequestPasswordResetUseCase,
     ResetPasswordUseCase,
+    RecoverSuperAdminUseCase,
+    SuperAdminRecoveryOnStartup,
     ListSessionsUseCase,
     RevokeSessionUseCase,
     ListLoginHistoryUseCase,

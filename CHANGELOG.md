@@ -8,6 +8,19 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.24 — Admin: Recover a Lost Super Admin Password (2026-12-04)
+
+The production seed creates the Super Admin once and never changes its
+password, so a forgotten password locked the owner out of the dashboard.
+
+- Set `ADMIN_PASSWORD_RESET=true`, with `BOOTSTRAP_SUPER_ADMIN_EMAIL` and a new
+  `BOOTSTRAP_SUPER_ADMIN_PASSWORD` (10+ characters), in the hosting dashboard
+  and restart. The API gives that account the new password, re-activates it,
+  makes it Super Admin and signs out its sessions — or creates it if no
+  account has that email. Then set the flag back to `false`.
+- Off by default; a problem (missing email, short password) is logged and
+  never stops the API from starting. The password is never logged.
+
 ### Epic 14.23 — Checkout: WhatsApp Phone Verification Removed (2026-12-04)
 
 Ordering needs a signed-in account and nothing else: no phone code and no

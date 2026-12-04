@@ -65,6 +65,8 @@ import { PermissionsController } from './http/permissions.controller';
     // reimplementing Argon2PasswordHasher.
     ADMIN_USER_REPOSITORY,
     PASSWORD_HASHER,
+    // AuthModule's RecoverSuperAdminUseCase looks up the Super Admin role.
+    ROLE_REPOSITORY,
   ],
 })
 export class IdentityModule {}

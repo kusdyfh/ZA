@@ -21,7 +21,14 @@ export interface AppConfig {
   stripeSecretKey: string;
   stripeWebhookSecret: string;
   storefrontAppUrl: string;
+  /**
+   * Lost-password recovery for the Super Admin, run once at startup when
+   * ADMIN_PASSWORD_RESET is on — see SuperAdminRecoveryOnStartup.
+   */
+  superAdminRecovery: { enabled: boolean; email: string; password: string };
 }
+
+const TRUE_VALUES = ['true', '1', 'yes', 'on'];
 
 /**
  * Normalizes process.env (already validated by env.validation.ts) into
@@ -57,5 +64,10 @@ export default (): { app: AppConfig } => ({
     stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? 'sk_test_placeholder',
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? 'whsec_test_placeholder',
     storefrontAppUrl: process.env.STOREFRONT_APP_URL ?? 'http://localhost:3000',
+    superAdminRecovery: {
+      enabled: TRUE_VALUES.includes((process.env.ADMIN_PASSWORD_RESET ?? '').trim().toLowerCase()),
+      email: (process.env.BOOTSTRAP_SUPER_ADMIN_EMAIL ?? '').trim(),
+      password: process.env.BOOTSTRAP_SUPER_ADMIN_PASSWORD ?? '',
+    },
   },
 });
