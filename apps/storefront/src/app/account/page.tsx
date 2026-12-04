@@ -15,6 +15,7 @@ import {
   Input,
   useToast,
 } from '@za/ui';
+import { isValidIraqiPhone } from '@za/shared';
 import { ApiError } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
 import { RequireCustomerAuth } from '@/components/require-customer-auth';
@@ -26,7 +27,11 @@ import {
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
-  phone: z.string().optional(),
+  // The account phone fills in checkout; the API stores it as +964…
+  phone: z
+    .string()
+    .optional()
+    .refine((value) => !value || isValidIraqiPhone(value), 'Enter an Iraqi mobile number, e.g. 07701234567'),
   marketingOptIn: z.boolean().optional(),
 });
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -99,7 +104,13 @@ function ProfileForm() {
               {...register('lastName')}
             />
           </div>
-          <Input label="Phone" {...register('phone')} />
+          <Input
+            label="Mobile number"
+            type="tel"
+            helperText="Used as your phone at checkout — e.g. 07701234567"
+            errorText={errors.phone?.message}
+            {...register('phone')}
+          />
           <Checkbox
             label="Email me about new arrivals and offers"
             {...register('marketingOptIn')}

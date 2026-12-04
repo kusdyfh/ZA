@@ -8,6 +8,39 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.22 — Checkout: Accounts, Nationwide Delivery, Saved Phone and Address (2026-11-07)
+
+- **Delivery to every governorate.** All 18 governorates, Basra included, can
+  be ordered to, at 5,000 IQD everywhere (product decision; prices stay
+  editable per zone in Admin → Shipping). The fee logic is unchanged; the
+  lookup now uses, among the active zones listing a governorate, the first
+  one that prices the chosen delivery method — before, the first zone found
+  won even when it had no price, which blocked Basra. The seed adds a
+  "Rest of Iraq" zone for the 17 governorates besides Baghdad.
+- **An account is needed to order.** Guests still browse and fill a cart;
+  "Proceed to checkout" sends them to sign in (with a note that their cart
+  is kept, and a link to register instead), and either way brings them back
+  to their cart, merged into their account. Orders are placed with
+  `POST /v1/customers/me/orders` and linked to the account; the public
+  `POST /v1/checkout/place-order` and `card-sessions` routes are gone, and
+  `PlaceOrderUseCase` refuses an order without a customer. Return paths
+  after signing in only accept pages on this site.
+- **Phone.** A mobile number is required to register (an Iraqi number,
+  stored as +964…). Checkout fills it in; it can be changed for one order,
+  and becomes the account number only if the customer ticks the box. The
+  account page checks the number the same way.
+- **Address.** Checkout starts from the default saved address. After the
+  order, the address entered becomes the account's default saved address
+  (updating the one the form started from, reusing an identical one, or
+  adding it). Each order keeps its own copy.
+- **WhatsApp code (OTP) can be switched off for testing.**
+  `CHECKOUT_PHONE_VERIFICATION=required|off` (default `required`); `off`
+  is refused in production — the API will not start — and production is
+  always treated as `required`. `GET /v1/checkout/settings` tells the
+  storefront whether to show the code step. The verification flow itself is
+  unchanged.
+- Cash on Delivery stays the only payment method.
+
 ### Epic 14.21 — Admin: One Guided Product Builder (2026-11-07)
 
 Setting up a product no longer means hopping between separate Details,

@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { Button, Card, CardContent, Heading, Input } from '@za/ui';
 import { ApiError } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { authQuery, safeReturnPath } from '@/lib/auth/return-to';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Enter a valid email'),
@@ -21,6 +22,9 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useCustomerAuth();
+  const redirect = searchParams.get('redirect');
+  const reason = searchParams.get('reason');
+  const isForCheckout = reason === 'checkout';
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -38,7 +42,7 @@ export function LoginForm() {
     setFormError(null);
     try {
       await login(values.email, values.password);
-      router.push(searchParams.get('redirect') ?? '/account');
+      router.push(safeReturnPath(redirect));
     } catch (error) {
       setFormError(
         error instanceof ApiError
@@ -70,6 +74,11 @@ export function LoginForm() {
               onSubmit={onSubmit}
               noValidate
             >
+              {isForCheckout && (
+                <p className="bg-brand-blush text-brand-ink rounded-sm px-3 py-2 text-sm dark:bg-neutral-800 dark:text-neutral-200">
+                  Sign in to place your order — your cart is saved and waiting. New to ZA Store? Create an account below.
+                </p>
+              )}
               {formError && (
                 <p
                   role="alert"
@@ -105,7 +114,7 @@ export function LoginForm() {
         <p className="text-brand-mauve text-center text-sm dark:text-neutral-400">
           New here?{' '}
           <Link
-            href="/register"
+            href={`/register${authQuery(redirect, reason)}`}
             className="text-brand-plum font-medium hover:underline dark:text-pink-300"
           >
             Create an account

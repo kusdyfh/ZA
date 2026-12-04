@@ -3,6 +3,7 @@
 // Source of truth: src/modules/identity/domain/constants/*.
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { IRAQ_GOVERNORATE_NAMES } from '@za/shared';
 import {
   PERMISSION_DEFINITIONS,
   ROLE_DEFINITIONS,
@@ -482,6 +483,24 @@ async function seedShipping(storeId: string): Promise<string> {
     where: { zoneId_methodId: { zoneId: zone.id, methodId: method.id } },
     update: {},
     create: { storeId, zoneId: zone.id, methodId: method.id, fee: '5000' },
+  });
+
+  // Delivery is nationwide: every other governorate, at the same 5,000 IQD
+  // (product decision, Nov 2026). Prices per governorate can be changed in
+  // Admin → Shipping; splitting this zone up keeps working.
+  const restOfIraq = await prisma.shippingZone.upsert({
+    where: { storeId_name: { storeId, name: 'Rest of Iraq' } },
+    update: {},
+    create: {
+      storeId,
+      name: 'Rest of Iraq',
+      governorates: IRAQ_GOVERNORATE_NAMES.filter((name) => name !== 'Baghdad'),
+    },
+  });
+  await prisma.shippingRate.upsert({
+    where: { zoneId_methodId: { zoneId: restOfIraq.id, methodId: method.id } },
+    update: {},
+    create: { storeId, zoneId: restOfIraq.id, methodId: method.id, fee: '5000' },
   });
 
   return method.id;

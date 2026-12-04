@@ -31,7 +31,10 @@ export interface QuoteShippingRateResult {
  * Replaces `OrderPolicy.STANDARD_SHIPPING_FEE` (ADR 0027) — resolves the
  * zone from the shipping governorate (a plain array-contains lookup, not
  * geocoding), then the rate for that (zone, method) pair, then applies the
- * free-shipping threshold against the *discounted* subtotal. Called from
+ * free-shipping threshold against the *discounted* subtotal. A governorate
+ * can sit in more than one active zone; the first one (oldest) with an
+ * active rate for the chosen method is used, so a zone without that method
+ * never blocks delivery there. Called from
  * checkout **before** `PlaceOrderUseCase`/`InitiateCardCheckoutUseCase` run
  * at all — "checkout blocks addresses outside supported delivery regions...
  * before proceeding" (docs/product/11-SHIPPING.md).
@@ -48,13 +51,22 @@ export class QuoteShippingRateUseCase {
   async execute(input: QuoteShippingRateInput): Promise<QuoteShippingRateResult> {
     const storeId = await this.storeContext.getCurrentStoreId();
 
-    const zone = await this.zones.findByGovernorate(storeId, input.governorate);
-    if (!zone) {
+    const zones = await this.zones.listByGovernorate(storeId, input.governorate);
+    if (zones.length === 0) {
       throw new UnsupportedDeliveryRegionError(input.governorate);
     }
 
-    const rate = await this.rates.findByZoneAndMethod(storeId, zone.id, input.methodId);
-    if (!rate || !rate.isActive) {
+    let zone = zones[0]!;
+    let rate = null;
+    for (const candidate of zones) {
+      const found = await this.rates.findByZoneAndMethod(storeId, candidate.id, input.methodId);
+      if (found?.isActive) {
+        zone = candidate;
+        rate = found;
+        break;
+      }
+    }
+    if (!rate) {
       throw new ShippingRateNotFoundError();
     }
 

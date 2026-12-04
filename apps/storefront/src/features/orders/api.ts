@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
 import type {
-  CardCheckoutSession,
-  InitiateCardCheckoutInput,
+  CheckoutSettings,
   Order,
   PhoneVerificationConfirmResult,
   PhoneVerificationRequestResult,
@@ -14,46 +13,34 @@ const ORDERS_KEY = 'orders';
 const CONFIRMATION_KEY = 'order-confirmation';
 
 /**
- * Guest checkout stays fully public (ADR 0015/0018, unchanged) — this
- * mutation never attaches a customer token, whether or not one exists.
- *
- * There is no `GET` endpoint that can re-fetch a guest's own order
- * (ADR 0018 §5/§13, disclosed) — `POST /checkout/place-order`'s
- * response is the *only* time this order's data is ever reachable
- * without a customer session. It's cached here under a dedicated key
- * so the confirmation page can read it after the redirect, without
- * fabricating a lookup the API doesn't offer.
+ * Places the order from the signed-in customer's own cart — orders always
+ * belong to an account (there is no guest checkout). The order is cached
+ * under a dedicated key so the confirmation page can show it straight
+ * away, and the cart, saved addresses and account are refreshed: the
+ * delivery address (and, if chosen, the phone) was saved to the account.
  */
 export function usePlaceOrderMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (values: PlaceOrderInput) =>
-      apiFetch<Order>('/checkout/place-order', {
-        method: 'POST',
-        auth: false,
-        body: values,
-      }),
-    onSuccess: (order, { guestToken }) => {
+      apiFetch<Order>('/customers/me/orders', { method: 'POST', body: values }),
+    onSuccess: (order) => {
       queryClient.setQueryData([CONFIRMATION_KEY, order.id], order);
-      return queryClient.invalidateQueries({ queryKey: ['cart', guestToken] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['cart'] }),
+        queryClient.invalidateQueries({ queryKey: ['addresses'] }),
+        queryClient.invalidateQueries({ queryKey: [ORDERS_KEY] }),
+      ]);
     },
   });
 }
 
-/**
- * The CARD counterpart to `usePlaceOrderMutation` — never returns an
- * `Order` (none exists yet, per ADR 0026's "no order until payment
- * succeeds"). Reserves stock and starts a Stripe Checkout Session; the
- * caller redirects the browser to `checkoutUrl`.
- */
-export function useInitiateCardCheckoutMutation() {
-  return useMutation({
-    mutationFn: (values: InitiateCardCheckoutInput) =>
-      apiFetch<CardCheckoutSession>('/checkout/card-sessions', {
-        method: 'POST',
-        auth: false,
-        body: values,
-      }),
+/** What the checkout needs to ask for (e.g. whether the WhatsApp code step is on). */
+export function useCheckoutSettingsQuery() {
+  return useQuery({
+    queryKey: ['checkout-settings'],
+    queryFn: () => apiFetch<CheckoutSettings>('/checkout/settings', { auth: false }),
+    staleTime: 5 * 60_000,
   });
 }
 

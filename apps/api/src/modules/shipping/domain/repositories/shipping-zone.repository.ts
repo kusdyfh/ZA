@@ -19,5 +19,7 @@ export interface ShippingZoneRepository {
   update(storeId: string, id: string, data: UpdateShippingZoneData): Promise<ShippingZone>;
   findById(storeId: string, id: string): Promise<ShippingZone | null>;
   findByGovernorate(storeId: string, governorate: string): Promise<ShippingZone | null>;
+  /** Every active zone covering the governorate, oldest first — a governorate may be in more than one. */
+  listByGovernorate(storeId: string, governorate: string): Promise<ShippingZone[]>;
   list(storeId: string): Promise<ShippingZone[]>;
 }

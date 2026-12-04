@@ -1,28 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button, Card, CardContent, Checkbox, Heading, Input } from '@za/ui';
 import { ApiError } from '@/lib/api/client';
+import { isValidIraqiPhone } from '@za/shared';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { authQuery, safeReturnPath } from '@/lib/auth/return-to';
 
 const registerSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().min(1, 'Email is required').email('Enter a valid email'),
   password: z.string().min(10, 'Must be at least 10 characters'),
-  phone: z.string().optional(),
+  // The account's phone is the default contact number at checkout.
+  phone: z
+    .string()
+    .min(1, 'Mobile number is required')
+    .refine(isValidIraqiPhone, 'Enter an Iraqi mobile number, e.g. 07701234567'),
   marketingOptIn: z.boolean().optional(),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect');
+  const reason = searchParams.get('reason');
+  const isForCheckout = reason === 'checkout';
   const { register: registerCustomer } = useCustomerAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -41,7 +59,7 @@ export default function RegisterPage() {
     setFormError(null);
     try {
       await registerCustomer(values);
-      router.push('/account');
+      router.push(safeReturnPath(redirect));
     } catch (error) {
       setFormError(
         error instanceof ApiError
@@ -71,6 +89,11 @@ export default function RegisterPage() {
               onSubmit={onSubmit}
               noValidate
             >
+              {isForCheckout && (
+                <p className="bg-brand-blush text-brand-ink rounded-sm px-3 py-2 text-sm dark:bg-neutral-800 dark:text-neutral-200">
+                  Create your account to place your order — your cart is saved and comes with you.
+                </p>
+              )}
               {formError && (
                 <p
                   role="alert"
@@ -98,7 +121,14 @@ export default function RegisterPage() {
                 errorText={errors.email?.message}
                 {...register('email')}
               />
-              <Input label="Phone (optional)" {...register('phone')} />
+              <Input
+                label="Mobile number"
+                type="tel"
+                autoComplete="tel"
+                helperText="Used for delivery — e.g. 07701234567"
+                errorText={errors.phone?.message}
+                {...register('phone')}
+              />
               <Input
                 label="Password"
                 type="password"
@@ -124,7 +154,7 @@ export default function RegisterPage() {
         <p className="text-brand-mauve text-center text-sm dark:text-neutral-400">
           Already have an account?{' '}
           <Link
-            href="/login"
+            href={`/login${authQuery(redirect, reason)}`}
             className="text-brand-plum font-medium hover:underline dark:text-pink-300"
           >
             Sign in

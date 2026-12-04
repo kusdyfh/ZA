@@ -1,7 +1,8 @@
-import { isValidIraqCity } from '@za/shared';
+import { isValidIraqCity, normalizeIraqiPhone } from '@za/shared';
 import {
   InvalidAddressError,
   InvalidCustomerNameError,
+  InvalidCustomerPhoneError,
   InvalidReviewError,
   WeakPasswordError,
 } from '../errors/customer.errors';
@@ -38,6 +39,19 @@ export class CustomerPolicy {
       throw new InvalidCustomerNameError();
     }
     return trimmed;
+  }
+
+  /**
+   * An account's phone, stored in one form (+9647XXXXXXXXX) so it matches the
+   * phone an order is placed and verified with. Empty means "none".
+   */
+  static normalizePhone(raw: string | null | undefined): string | null {
+    if (raw === null || raw === undefined || raw.trim() === '') return null;
+    const normalized = normalizeIraqiPhone(raw);
+    if (!normalized) {
+      throw new InvalidCustomerPhoneError();
+    }
+    return normalized;
   }
 
   static validatePassword(plainPassword: string): void {

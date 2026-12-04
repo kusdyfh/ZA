@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import { Email } from '../../domain/value-objects/email.vo';
 import { CustomerPolicy } from '../../domain/policies/customer-policy';
-import { EmailAlreadyInUseError } from '../../domain/errors/customer.errors';
+import { CustomerPhoneRequiredError, EmailAlreadyInUseError } from '../../domain/errors/customer.errors';
 import {
   CUSTOMER_REPOSITORY,
   type CustomerRepository,
@@ -65,6 +65,10 @@ export class RegisterCustomerUseCase {
     const firstName = CustomerPolicy.validateName(input.firstName);
     const lastName = CustomerPolicy.validateName(input.lastName);
     CustomerPolicy.validatePassword(input.password);
+    const phone = CustomerPolicy.normalizePhone(input.phone);
+    if (!phone) {
+      throw new CustomerPhoneRequiredError();
+    }
 
     const existing = await this.customers.findByEmail(storeId, email);
     if (existing) {
@@ -80,7 +84,7 @@ export class RegisterCustomerUseCase {
       passwordHash,
       firstName,
       lastName,
-      phone: input.phone ?? null,
+      phone,
       marketingOptIn: input.marketingOptIn ?? false,
       cartToken,
     });

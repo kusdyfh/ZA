@@ -48,6 +48,14 @@ export class PrismaShippingZoneRepository implements ShippingZoneRepository {
     return record ? ShippingZoneMapper.toDomain(record) : null;
   }
 
+  async listByGovernorate(storeId: string, governorate: string): Promise<ShippingZone[]> {
+    const records = await this.prisma.shippingZone.findMany({
+      where: { storeId, isActive: true, governorates: { has: governorate } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return records.map(ShippingZoneMapper.toDomain);
+  }
+
   async list(storeId: string): Promise<ShippingZone[]> {
     const records = await this.prisma.shippingZone.findMany({ where: { storeId }, orderBy: { name: 'asc' } });
     return records.map(ShippingZoneMapper.toDomain);

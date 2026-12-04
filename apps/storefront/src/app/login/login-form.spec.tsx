@@ -71,6 +71,48 @@ describe('LoginForm', () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/checkout'));
   });
 
+  function withQuery(query: Record<string, string>) {
+    getMock.mockImplementation((key: string) => query[key] ?? null);
+  }
+
+  async function signIn(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Email'), 'jane@example.com');
+    await user.type(screen.getByLabelText('Password'), 'correct-password');
+    await user.tab();
+    const submitButton = screen.getByRole('button', { name: 'Sign in' });
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    await user.click(submitButton);
+  }
+
+  it('explains why when sent here from checkout, and returns to the cart after signing in', async () => {
+    withQuery({ redirect: '/cart', reason: 'checkout' });
+    const login = jest.fn().mockResolvedValue(undefined);
+    useCustomerAuthMock.mockReturnValue({ login });
+    const user = userEvent.setup();
+
+    render(<LoginForm />);
+    expect(screen.getByText(/Sign in to place your order — your cart is saved/)).toBeInTheDocument();
+    // New customers register instead, and still come back to the cart.
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/register?redirect=%2Fcart&reason=checkout',
+    );
+
+    await signIn(user);
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/cart'));
+  });
+
+  it('never sends a customer to another site after signing in', async () => {
+    withQuery({ redirect: 'https://evil.example/steal' });
+    const login = jest.fn().mockResolvedValue(undefined);
+    useCustomerAuthMock.mockReturnValue({ login });
+    const user = userEvent.setup();
+
+    render(<LoginForm />);
+    await signIn(user);
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/account'));
+  });
+
   it('shows the API error message when login fails', async () => {
     const login = jest.fn().mockRejectedValue(new ApiError('INVALID_CREDENTIALS', 'Invalid email or password.', 401));
     useCustomerAuthMock.mockReturnValue({ login });

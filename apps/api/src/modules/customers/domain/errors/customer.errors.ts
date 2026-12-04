@@ -99,3 +99,18 @@ export class ReviewAlreadyModeratedError extends DomainError {
     super('This review has already been moderated.');
   }
 }
+
+export class InvalidCustomerPhoneError extends DomainError {
+  readonly code = 'INVALID_CUSTOMER_PHONE';
+  constructor() {
+    super('Enter an Iraqi mobile number, e.g. 07701234567.');
+  }
+}
+
+/** A phone number is part of every new account: it is the default contact number at checkout. */
+export class CustomerPhoneRequiredError extends DomainError {
+  readonly code = 'CUSTOMER_PHONE_REQUIRED';
+  constructor() {
+    super('A mobile number is required to create an account.');
+  }
+}

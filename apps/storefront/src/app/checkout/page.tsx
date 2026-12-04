@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -11,6 +11,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Checkbox,
   EmptyState,
   Heading,
   Input,
@@ -23,19 +24,25 @@ import {
   formatCurrency,
   IRAQ_GOVERNORATE_NAMES,
   citiesForGovernorate,
+  isValidIraqiPhone,
+  normalizeIraqiPhone,
 } from '@za/shared';
 import { ApiError } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { CHECKOUT_SIGN_IN_PATH } from '@/lib/auth/return-to';
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
 import { useAddressesQuery } from '@/features/addresses/api';
+import type { Address } from '@/features/addresses/types';
 import {
+  useCheckoutSettingsQuery,
   useConfirmPhoneVerificationMutation,
-  useInitiateCardCheckoutMutation,
   usePlaceOrderMutation,
   useRequestPhoneVerificationMutation,
 } from '@/features/orders/api';
 import { useAutoShippingMethod } from '@/features/shipping/api';
+
+const IRAQI_PHONE_MESSAGE = 'Enter an Iraqi mobile number, e.g. 07701234567';
 
 const checkoutSchema = z.object({
   customerName: z.string().min(1, 'Full name is required'),
@@ -44,9 +51,15 @@ const checkoutSchema = z.object({
     .email('Enter a valid email')
     .optional()
     .or(z.literal('').transform(() => undefined)),
-  customerPhone: z.string().min(1, 'Phone number is required'),
+  customerPhone: z
+    .string()
+    .min(1, 'Phone number is required')
+    .refine(isValidIraqiPhone, IRAQI_PHONE_MESSAGE),
   shippingFullName: z.string().min(1, 'Full name is required'),
-  shippingPhone: z.string().min(1, 'Phone number is required'),
+  shippingPhone: z
+    .string()
+    .min(1, 'Phone number is required')
+    .refine(isValidIraqiPhone, IRAQI_PHONE_MESSAGE),
   shippingLine1: z.string().min(1, 'Address is required'),
   shippingLine2: z.string().optional(),
   shippingCity: z.string().min(1, 'City is required'),
@@ -59,7 +72,7 @@ const checkoutSchema = z.object({
       1,
       "We couldn't confirm delivery to this governorate. Check the name and try again.",
     ),
-  paymentMethod: z.enum(['COD', 'CARD']),
+  savePhoneToAccount: z.boolean().optional(),
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
@@ -70,19 +83,34 @@ function describeError(error: unknown): string {
     : 'Something went wrong. Please try again.';
 }
 
+/**
+ * Checkout — for signed-in customers only: a guest is sent to sign in or
+ * register and comes back to their (kept) cart. The account's phone and
+ * default saved address fill the form; either can be changed for this
+ * order. The address entered is saved to the account for next time; the
+ * phone only if the customer ticks the box. Every order keeps its own copy.
+ * Cash on Delivery is the only payment method.
+ */
 export default function CheckoutPage() {
   const router = useRouter();
-  const { customer } = useCustomerAuth();
+  const { customer, isInitializing, refreshCustomer } = useCustomerAuth();
   const cartToken = useCartToken();
   const { data: cart, isLoading: isCartLoading } = useCartQuery(cartToken);
-  const { data: addresses } = useAddressesQuery();
+  const { data: addresses, isSuccess: addressesLoaded } = useAddressesQuery();
+  const { data: settings } = useCheckoutSettingsQuery();
   const placeOrderMutation = usePlaceOrderMutation();
-  const initiateCardCheckoutMutation = useInitiateCardCheckoutMutation();
   const requestPhoneVerificationMutation =
     useRequestPhoneVerificationMutation();
   const confirmPhoneVerificationMutation =
     useConfirmPhoneVerificationMutation();
   const { showToast } = useToast();
+
+  // No guest orders: send a signed-out visitor to sign in, then back to their cart.
+  useEffect(() => {
+    if (!isInitializing && !customer) {
+      router.replace(CHECKOUT_SIGN_IN_PATH);
+    }
+  }, [customer, isInitializing, router]);
 
   const {
     register,
@@ -99,25 +127,33 @@ export default function CheckoutPage() {
       customerEmail: customer?.email ?? '',
       customerPhone: customer?.phone ?? '',
       shippingCountry: 'Iraq',
-      paymentMethod: 'COD',
+      savePhoneToAccount: false,
     },
   });
 
   const shippingGovernorate = watch('shippingGovernorate');
   const customerPhone = watch('customerPhone');
-  const paymentMethod = watch('paymentMethod');
+  const verificationRequired = settings?.phoneVerificationRequired ?? true;
 
-  // The checkout contact phone is required and must be verified over
-  // WhatsApp before the order can be placed (product decision). Tracked
-  // against the exact string a code was sent/confirmed for — editing the
-  // number after verifying it resets this, since the verification no
-  // longer covers whatever's in the field now.
+  // The phone differs from the account's: offer to save it there too (off unless chosen).
+  const enteredPhone = normalizeIraqiPhone(customerPhone ?? '');
+  const isNewPhone = Boolean(enteredPhone) && enteredPhone !== customer?.phone;
+  useEffect(() => {
+    if (!isNewPhone) setValue('savePhoneToAccount', false);
+  }, [isNewPhone, setValue]);
+
+  // The checkout contact phone must be verified over WhatsApp before the
+  // order can be placed — unless verification is switched off for testing
+  // (see GET /checkout/settings). Tracked against the exact string a code
+  // was sent/confirmed for — editing the number after verifying it resets
+  // this, since the verification no longer covers what's in the field now.
   const [codeSentFor, setCodeSentFor] = useState<string | null>(null);
   const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const [verificationCode, setVerificationCode] = useState('');
   const [devCode, setDevCode] = useState<string | null>(null);
   const isPhoneVerified =
-    verifiedPhone !== null && verifiedPhone === customerPhone;
+    !verificationRequired ||
+    (verifiedPhone !== null && verifiedPhone === customerPhone);
 
   useEffect(() => {
     if (verifiedPhone && verifiedPhone !== customerPhone) {
@@ -200,15 +236,44 @@ export default function CheckoutPage() {
   const cityOptions = citiesForGovernorate(shippingGovernorate ?? '');
   const shippingGovernorateField = register('shippingGovernorate');
 
-  function applyAddress(addressId: string) {
-    const address = addresses?.find((item) => item.id === addressId);
-    if (!address) return;
-    setValue('shippingFullName', address.fullName);
-    setValue('shippingPhone', address.phone);
-    setValue('shippingLine1', address.line1);
-    setValue('shippingLine2', address.line2 ?? '');
-    setValue('shippingGovernorate', address.governorate);
-    setValue('shippingCity', address.city);
+  /** The saved address the form was filled from (it's updated with what's entered). */
+  const [addressId, setAddressId] = useState<string | undefined>(undefined);
+
+  const fillAddress = useCallback(
+    (address: Address) => {
+      setAddressId(address.id);
+      setValue('shippingFullName', address.fullName);
+      setValue('shippingPhone', address.phone);
+      setValue('shippingLine1', address.line1);
+      setValue('shippingLine2', address.line2 ?? '');
+      setValue('shippingGovernorate', address.governorate);
+      setValue('shippingCity', address.city);
+    },
+    [setValue],
+  );
+
+  // Start from the account's default address (listed first), or from the account's name and phone.
+  const isPrefilled = useRef(false);
+  useEffect(() => {
+    if (isPrefilled.current || !customer || !addressesLoaded) return;
+    isPrefilled.current = true;
+    const preferred = addresses?.[0];
+    if (preferred) {
+      fillAddress(preferred);
+    } else {
+      setValue('shippingFullName', `${customer.firstName} ${customer.lastName}`);
+      if (customer.phone) setValue('shippingPhone', customer.phone);
+    }
+  }, [customer, addressesLoaded, addresses, setValue, fillAddress]);
+
+  function chooseSavedAddress(id: string) {
+    const address = addresses?.find((item) => item.id === id);
+    if (address) {
+      fillAddress(address);
+    } else {
+      // "Enter a new address": the next save adds it to the account instead of changing a saved one.
+      setAddressId(undefined);
+    }
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -222,30 +287,16 @@ export default function CheckoutPage() {
       return;
     }
     try {
-      if (values.paymentMethod === 'CARD') {
-        // Unreachable via the UI — the CARD radio is disabled (product
-        // decision, see the Payment card below) — kept type-correct rather
-        // than deleted, since the backend/Stripe integration it would call
-        // is untouched. `customerEmail` is optional at checkout generally
-        // but Stripe still wants one for the receipt.
-        const origin = window.location.origin;
-        const session = await initiateCardCheckoutMutation.mutateAsync({
-          ...values,
-          customerEmail: values.customerEmail ?? '',
-          guestToken: cartToken,
-          successUrl: `${origin}/checkout/payment-result?status=success`,
-          cancelUrl: `${origin}/checkout?status=cancelled`,
-        });
-        if (session.checkoutUrl) {
-          window.location.href = session.checkoutUrl;
-        }
-        return;
-      }
+      const { savePhoneToAccount, ...details } = values;
       const order = await placeOrderMutation.mutateAsync({
-        ...values,
-        guestToken: cartToken,
+        ...details,
         paymentMethod: 'COD',
+        addressId,
+        savePhoneToAccount: Boolean(savePhoneToAccount && isNewPhone),
       });
+      if (savePhoneToAccount && isNewPhone) {
+        await refreshCustomer().catch(() => undefined);
+      }
       router.push(`/checkout/confirmation/${order.id}`);
     } catch (error) {
       showToast({
@@ -256,7 +307,7 @@ export default function CheckoutPage() {
     }
   });
 
-  if (isCartLoading) {
+  if (isInitializing || !customer || isCartLoading) {
     return (
       <div className="bg-brand-cream dark:bg-transparent">
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
@@ -327,57 +378,75 @@ export default function CheckoutPage() {
                 <div className="flex items-end gap-2">
                   <Input
                     label="Phone"
-                    helperText="e.g. 07700000000"
+                    type="tel"
+                    helperText={
+                      customer.phone && !isNewPhone
+                        ? 'Your account number — change it for this order if you like'
+                        : 'e.g. 07700000000'
+                    }
                     errorText={errors.customerPhone?.message}
                     className="flex-1"
                     {...register('customerPhone')}
                   />
-                  {isPhoneVerified ? (
-                    <span className="text-success-500 flex h-10 items-center gap-1 whitespace-nowrap px-1 text-sm font-medium">
-                      ✓ Verified
-                    </span>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      isLoading={requestPhoneVerificationMutation.isPending}
-                      disabled={!customerPhone}
-                      onClick={handleSendCode}
-                      className="h-10 whitespace-nowrap"
-                    >
-                      {codeSentFor === customerPhone
-                        ? 'Resend code'
-                        : 'Send code'}
-                    </Button>
-                  )}
+                  {verificationRequired &&
+                    (isPhoneVerified ? (
+                      <span className="text-success-500 flex h-10 items-center gap-1 whitespace-nowrap px-1 text-sm font-medium">
+                        ✓ Verified
+                      </span>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        isLoading={requestPhoneVerificationMutation.isPending}
+                        disabled={!customerPhone}
+                        onClick={handleSendCode}
+                        className="h-10 whitespace-nowrap"
+                      >
+                        {codeSentFor === customerPhone
+                          ? 'Resend code'
+                          : 'Send code'}
+                      </Button>
+                    ))}
                 </div>
-
-                {!isPhoneVerified && codeSentFor === customerPhone && (
-                  <div className="flex items-end gap-2">
-                    <Input
-                      label="WhatsApp code"
-                      helperText={
-                        devCode
-                          ? `Dev mode — code: ${devCode} (no WhatsApp account configured yet)`
-                          : 'Sent to your phone over WhatsApp'
-                      }
-                      value={verificationCode}
-                      onChange={(event) =>
-                        setVerificationCode(event.target.value)
-                      }
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      isLoading={confirmPhoneVerificationMutation.isPending}
-                      disabled={!verificationCode}
-                      onClick={handleVerifyCode}
-                      className="bg-brand-plum text-brand-paper hover:bg-brand-berry h-10 whitespace-nowrap"
-                    >
-                      Verify
-                    </Button>
-                  </div>
+                {isNewPhone && (
+                  <Checkbox
+                    label={
+                      customer.phone
+                        ? 'Also make this my account phone number'
+                        : 'Save this number to my account'
+                    }
+                    {...register('savePhoneToAccount')}
+                  />
                 )}
+
+                {verificationRequired &&
+                  !isPhoneVerified &&
+                  codeSentFor === customerPhone && (
+                    <div className="flex items-end gap-2">
+                      <Input
+                        label="WhatsApp code"
+                        helperText={
+                          devCode
+                            ? `Dev mode — code: ${devCode} (no WhatsApp account configured yet)`
+                            : 'Sent to your phone over WhatsApp'
+                        }
+                        value={verificationCode}
+                        onChange={(event) =>
+                          setVerificationCode(event.target.value)
+                        }
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        isLoading={confirmPhoneVerificationMutation.isPending}
+                        disabled={!verificationCode}
+                        onClick={handleVerifyCode}
+                        className="bg-brand-plum text-brand-paper hover:bg-brand-berry h-10 whitespace-nowrap"
+                      >
+                        Verify
+                      </Button>
+                    </div>
+                  )}
               </CardContent>
             </Card>
 
@@ -388,11 +457,12 @@ export default function CheckoutPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                {customer && addresses && addresses.length > 0 && (
+                {addresses && addresses.length > 1 && (
                   <Select
                     label="Use a saved address"
                     placeholder="Enter a new address"
-                    onChange={(event) => applyAddress(event.target.value)}
+                    value={addressId ?? ''}
+                    onChange={(event) => chooseSavedAddress(event.target.value)}
                     options={addresses.map((address) => ({
                       value: address.id,
                       label: `${address.fullName} — ${address.line1}, ${address.city}`,
@@ -406,6 +476,8 @@ export default function CheckoutPage() {
                 />
                 <Input
                   label="Phone"
+                  type="tel"
+                  helperText="For the courier on delivery"
                   errorText={errors.shippingPhone?.message}
                   {...register('shippingPhone')}
                 />
@@ -425,7 +497,7 @@ export default function CheckoutPage() {
                     errorText={
                       errors.shippingGovernorate?.message ??
                       (isDeliveryUnavailable
-                        ? "We don't currently deliver to that governorate."
+                        ? "We couldn't price delivery to this governorate right now. Please try again shortly."
                         : errors.shippingMethodId?.message)
                     }
                     options={IRAQ_GOVERNORATE_NAMES.map((name) => ({
@@ -466,6 +538,11 @@ export default function CheckoutPage() {
                   readOnly
                   {...register('shippingCountry')}
                 />
+                <p className="text-brand-mauve text-xs dark:text-neutral-400">
+                  {addressId
+                    ? 'Changes here also update this saved address for your next order.'
+                    : 'This address will be saved to your account for your next order.'}
+                </p>
               </CardContent>
             </Card>
 
@@ -477,20 +554,17 @@ export default function CheckoutPage() {
                 <label className="text-brand-ink flex items-center gap-2 text-sm dark:text-neutral-300">
                   <input
                     type="radio"
-                    value="COD"
+                    checked
+                    readOnly
                     className="accent-brand-plum h-4 w-4"
-                    {...register('paymentMethod')}
                   />
                   Cash on Delivery
                 </label>
-                {/* Card payment is disabled for now (product decision) — kept
-                    visible but unselectable so customers know it's coming,
-                    rather than removed; the backend/Stripe integration this
-                    option would call is untouched. */}
+                {/* Card payment is not offered (Cash on Delivery only) — kept
+                    visible but unselectable so customers know it's coming. */}
                 <label className="flex items-center gap-2 text-sm text-neutral-400 dark:text-neutral-600">
                   <input
                     type="radio"
-                    value="CARD"
                     disabled
                     className="h-4 w-4 cursor-not-allowed"
                   />
@@ -505,13 +579,11 @@ export default function CheckoutPage() {
             <Button
               type="submit"
               size="lg"
-              isLoading={
-                placeOrderMutation.isPending ||
-                initiateCardCheckoutMutation.isPending
-              }
+              isLoading={placeOrderMutation.isPending}
+              disabled={!settings}
               className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
             >
-              {paymentMethod === 'CARD' ? 'Continue to payment' : 'Place order'}
+              Place order
             </Button>
           </form>
 

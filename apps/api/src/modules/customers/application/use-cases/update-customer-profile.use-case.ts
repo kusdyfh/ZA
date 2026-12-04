@@ -32,7 +32,7 @@ export class UpdateCustomerProfileUseCase {
     customer.updateProfile({
       firstName,
       lastName,
-      phone: input.phone ?? null,
+      phone: CustomerPolicy.normalizePhone(input.phone),
       marketingOptIn: input.marketingOptIn,
     });
     await this.customers.save(customer);

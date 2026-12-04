@@ -26,6 +26,7 @@ describe('CreateShippingZoneUseCase', () => {
       update: jest.fn(),
       findById: jest.fn(),
       findByGovernorate: jest.fn(),
+      listByGovernorate: jest.fn(),
       list: jest.fn(),
     };
     storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;

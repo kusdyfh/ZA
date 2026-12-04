@@ -45,7 +45,11 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
   let cancelOrder: CancelOrderUseCase;
   let variantStocks: PrismaVariantStockRepository;
 
+  /** Orders belong to an account (no guest orders) — a customer created for this suite. */
+  let customerId: string;
+
   const validCheckoutInput = (guestToken: string): PlaceOrderInput => ({
+    customerId,
     guestToken,
     customerName: 'Demo Customer',
     customerEmail: 'demo@example.com',
@@ -68,6 +72,18 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
       },
     });
     storeId = store.id;
+    const customer = await prisma.customer.create({
+      data: {
+        storeId,
+        email: `place-order-${randomUUID()}@example.com`,
+        passwordHash: 'not-used',
+        firstName: 'Demo',
+        lastName: 'Customer',
+        phone: '+9647700000000',
+        cartToken: randomUUID(),
+      },
+    });
+    customerId = customer.id;
     storeContext = {
       getCurrentStoreId: () => Promise.resolve(storeId),
     } as unknown as StoreContext;
@@ -186,6 +202,7 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
       releaseStockReservation,
       quoteShippingRate,
       storeContext,
+      { phoneVerificationRequired: true },
     );
     cancelOrder = new CancelOrderUseCase(
       orders,
@@ -209,6 +226,7 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     await prisma.cartItem.deleteMany({ where: { cart: { storeId } } });
     await prisma.cart.deleteMany({ where: { storeId } });
     await prisma.phoneVerificationCode.deleteMany({ where: { storeId } });
+    await prisma.customer.deleteMany({ where: { storeId } });
     await prisma.warehouse.deleteMany({ where: { storeId } });
     await prisma.productVariant.deleteMany({ where: { storeId } });
     await prisma.product.deleteMany({ where: { storeId } });

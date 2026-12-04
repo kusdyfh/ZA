@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 export const E2E_CUSTOMER_EMAIL = process.env.E2E_CUSTOMER_EMAIL ?? 'e2e-customer@za-store.test';
 export const E2E_CUSTOMER_PASSWORD = process.env.E2E_CUSTOMER_PASSWORD ?? 'E2ECustomerPassword1234';
+export const E2E_CUSTOMER_PHONE = process.env.E2E_CUSTOMER_PHONE ?? '07701234567';
 
 /**
  * Unlike the admin app's seeded admin account, this customer is a
@@ -14,6 +15,8 @@ export async function registerOrLoginCustomer(page: Page): Promise<void> {
   await page.getByLabel('First name').fill('E2E');
   await page.getByLabel('Last name').fill('Customer');
   await page.getByLabel('Email', { exact: true }).fill(E2E_CUSTOMER_EMAIL);
+  // A mobile number is required for a new account (it is the default phone at checkout).
+  await page.getByLabel('Mobile number').fill(E2E_CUSTOMER_PHONE);
   await page.getByLabel('Password').fill(E2E_CUSTOMER_PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
 

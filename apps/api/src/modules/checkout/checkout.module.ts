@@ -21,6 +21,7 @@ import { RequestPhoneVerificationUseCase } from './application/use-cases/request
 import { ConfirmPhoneVerificationUseCase } from './application/use-cases/confirm-phone-verification.use-case';
 import { CartController } from './http/cart.controller';
 import { CheckoutController } from './http/checkout.controller';
+import { CHECKOUT_SETTINGS, checkoutSettingsProvider } from './application/checkout-settings';
 
 /**
  * The Cart→Order orchestration (docs/06-DDD-BOUNDED-CONTEXTS.md's
@@ -76,12 +77,13 @@ const USE_CASE_PROVIDERS = [
     ...REPOSITORY_PROVIDERS,
     ...PROVIDER_PROVIDERS,
     ...USE_CASE_PROVIDERS,
+    checkoutSettingsProvider,
   ],
   // CART_REPOSITORY is exported (in addition to use-cases) so
   // CustomersModule's MergeGuestCartUseCase (Epic 8) can move a guest
   // cart's items into a customer's own persistent cart — the same
   // additive-export precedent as every prior epic (e.g. Catalog's
   // PRODUCT_REPOSITORY).
-  exports: [...USE_CASE_PROVIDERS, CART_REPOSITORY],
+  exports: [...USE_CASE_PROVIDERS, CART_REPOSITORY, CHECKOUT_SETTINGS],
 })
 export class CheckoutModule {}

@@ -5,6 +5,8 @@ import { Trash2 } from 'lucide-react';
 import { Button, EmptyState, Heading, QuantityStepper, Skeleton } from '@za/ui';
 import { formatCurrency } from '@za/shared';
 import { useCartToken } from '@/lib/cart/use-cart-token';
+import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { CHECKOUT_SIGN_IN_PATH } from '@/lib/auth/return-to';
 import {
   useCartQuery,
   useRemoveCartItemMutation,
@@ -14,6 +16,8 @@ import {
 export default function CartPage() {
   const router = useRouter();
   const cartToken = useCartToken();
+  // Guests can fill a cart, but ordering needs an account: sign in (or register) first, then come back here.
+  const { isAuthenticated } = useCustomerAuth();
   const { data: cart, isLoading } = useCartQuery(cartToken);
   const updateMutation = useUpdateCartItemMutation(cartToken);
   const removeMutation = useRemoveCartItemMutation(cartToken);
@@ -122,7 +126,7 @@ export default function CartPage() {
                 </div>
                 <Button
                   size="lg"
-                  onClick={() => router.push('/checkout')}
+                  onClick={() => router.push(isAuthenticated ? '/checkout' : CHECKOUT_SIGN_IN_PATH)}
                   className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
                 >
                   Proceed to checkout

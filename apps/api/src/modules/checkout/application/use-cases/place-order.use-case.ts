@@ -11,9 +11,11 @@ import {
   type PhoneVerificationCodeRepository,
 } from '../../domain/repositories/phone-verification-code.repository';
 import {
+  CustomerAccountRequiredError,
   InvalidPhoneNumberError,
   PhoneNotVerifiedError,
 } from '../../domain/errors/checkout.errors';
+import { CHECKOUT_SETTINGS, type CheckoutSettings } from '../checkout-settings';
 import {
   PRODUCT_VARIANT_REPOSITORY,
   type ProductVariantRepository,
@@ -47,6 +49,9 @@ import {
 } from '../../domain/errors/checkout.errors';
 
 export interface PlaceOrderInput {
+  /** The customer placing the order — orders always belong to an account (no guest orders). */
+  customerId: string;
+  /** The cart to order from: the customer's own cart token. */
   guestToken: string;
   customerName: string;
   /** Optional at checkout (product decision) — phone is required instead. */
@@ -102,9 +107,13 @@ export class PlaceOrderUseCase {
     private readonly releaseStockReservation: ReleaseStockReservationUseCase,
     private readonly quoteShippingRate: QuoteShippingRateUseCase,
     private readonly storeContext: StoreContext,
+    @Inject(CHECKOUT_SETTINGS) private readonly settings: CheckoutSettings,
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<Order> {
+    if (!input.customerId) {
+      throw new CustomerAccountRequiredError();
+    }
     OrderPolicy.assertSupportedPaymentMethod(input.paymentMethod);
     OrderPolicy.assertValidContactInfo({
       name: input.customerName,
@@ -124,14 +133,16 @@ export class PlaceOrderUseCase {
     // Phone is required and WhatsApp-verified before an order can be
     // placed (product decision — email is optional instead). Normalized
     // to E.164 so it matches exactly what RequestPhoneVerificationUseCase/
-    // ConfirmPhoneVerificationUseCase stored the code under.
+    // ConfirmPhoneVerificationUseCase stored the code under. Verification
+    // can be switched off for a testing phase (never in production).
     const normalizedPhone = normalizeIraqiPhone(input.customerPhone);
     if (!normalizedPhone) {
       throw new InvalidPhoneNumberError();
     }
-    const verification =
-      await this.phoneVerificationCodes.findLatestByPhone(normalizedPhone);
-    if (!verification || !verification.isUsableForOrder()) {
+    const verification = this.settings.phoneVerificationRequired
+      ? await this.phoneVerificationCodes.findLatestByPhone(normalizedPhone)
+      : null;
+    if (this.settings.phoneVerificationRequired && (!verification || !verification.isUsableForOrder())) {
       throw new PhoneNotVerifiedError();
     }
 
@@ -219,6 +230,7 @@ export class PlaceOrderUseCase {
     let order = await this.orders.create({
       storeId,
       orderNumber: OrderPolicy.generateOrderNumber(),
+      customerId: input.customerId,
       customerNameSnapshot: input.customerName,
       customerEmailSnapshot: input.customerEmail?.trim() || null,
       customerPhoneSnapshot: normalizedPhone,
@@ -270,8 +282,10 @@ export class PlaceOrderUseCase {
     await this.carts.clear(cart.id);
 
     // Single-use: this exact verification can't be replayed onto another order.
-    verification.markConsumed();
-    await this.phoneVerificationCodes.save(verification);
+    if (verification) {
+      verification.markConsumed();
+      await this.phoneVerificationCodes.save(verification);
+    }
 
     return order;
   }

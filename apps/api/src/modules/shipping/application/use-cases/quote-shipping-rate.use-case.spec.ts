@@ -8,9 +8,9 @@ import { ShippingRate } from '../../domain/entities/shipping-rate.entity';
 import { ShippingMethod } from '../../domain/entities/shipping-method.entity';
 import { UnsupportedDeliveryRegionError, ShippingRateNotFoundError } from '../../domain/errors/shipping.errors';
 
-function buildZone(): ShippingZone {
+function buildZone(overrides: { id?: string } = {}): ShippingZone {
   return ShippingZone.reconstitute({
-    id: 'zone-1',
+    id: overrides.id ?? 'zone-1',
     storeId: 'store-1',
     name: 'Central Iraq',
     governorates: ['Baghdad'],
@@ -60,6 +60,7 @@ describe('QuoteShippingRateUseCase', () => {
       update: jest.fn(),
       findById: jest.fn(),
       findByGovernorate: jest.fn(),
+      listByGovernorate: jest.fn(),
       list: jest.fn(),
     };
     rates = {
@@ -79,7 +80,7 @@ describe('QuoteShippingRateUseCase', () => {
   });
 
   it('throws UnsupportedDeliveryRegionError when no zone covers the governorate', async () => {
-    zones.findByGovernorate.mockResolvedValue(null);
+    zones.listByGovernorate.mockResolvedValue([]);
 
     await expect(
       useCase.execute({ governorate: 'Erbil', methodId: 'method-1', subtotal: 10000, discountTotal: 0 }),
@@ -88,7 +89,7 @@ describe('QuoteShippingRateUseCase', () => {
   });
 
   it('throws ShippingRateNotFoundError when no rate exists for the zone+method pair', async () => {
-    zones.findByGovernorate.mockResolvedValue(buildZone());
+    zones.listByGovernorate.mockResolvedValue([buildZone()]);
     rates.findByZoneAndMethod.mockResolvedValue(null);
 
     await expect(
@@ -97,7 +98,7 @@ describe('QuoteShippingRateUseCase', () => {
   });
 
   it('throws ShippingRateNotFoundError when the matching rate is inactive', async () => {
-    zones.findByGovernorate.mockResolvedValue(buildZone());
+    zones.listByGovernorate.mockResolvedValue([buildZone()]);
     rates.findByZoneAndMethod.mockResolvedValue(buildRate({ isActive: false }));
 
     await expect(
@@ -106,7 +107,7 @@ describe('QuoteShippingRateUseCase', () => {
   });
 
   it('charges the flat fee when the net subtotal is below the free-shipping threshold', async () => {
-    zones.findByGovernorate.mockResolvedValue(buildZone());
+    zones.listByGovernorate.mockResolvedValue([buildZone()]);
     rates.findByZoneAndMethod.mockResolvedValue(buildRate({ fee: 5000, freeShippingThreshold: 50000 }));
     methods.findById.mockResolvedValue(buildMethod());
 
@@ -118,7 +119,7 @@ describe('QuoteShippingRateUseCase', () => {
   });
 
   it('waives the fee once (subtotal - discountTotal) meets the free-shipping threshold', async () => {
-    zones.findByGovernorate.mockResolvedValue(buildZone());
+    zones.listByGovernorate.mockResolvedValue([buildZone()]);
     rates.findByZoneAndMethod.mockResolvedValue(buildRate({ fee: 5000, freeShippingThreshold: 50000 }));
     methods.findById.mockResolvedValue(buildMethod());
 
@@ -128,7 +129,7 @@ describe('QuoteShippingRateUseCase', () => {
   });
 
   it('evaluates the free-shipping threshold against the discounted net subtotal, not the raw subtotal', async () => {
-    zones.findByGovernorate.mockResolvedValue(buildZone());
+    zones.listByGovernorate.mockResolvedValue([buildZone()]);
     rates.findByZoneAndMethod.mockResolvedValue(buildRate({ fee: 5000, freeShippingThreshold: 50000 }));
     methods.findById.mockResolvedValue(buildMethod());
 
@@ -138,8 +139,22 @@ describe('QuoteShippingRateUseCase', () => {
     expect(result.fee).toBe(5000);
   });
 
+  it("uses the zone that prices the method when a governorate is in several zones (one without it doesn't block delivery)", async () => {
+    const withoutMethod = buildZone({ id: 'zone-old' });
+    const withMethod = buildZone({ id: 'zone-nationwide' });
+    zones.listByGovernorate.mockResolvedValue([withoutMethod, withMethod]);
+    rates.findByZoneAndMethod.mockImplementation((_store: string, zoneId: string) =>
+      Promise.resolve(zoneId === 'zone-nationwide' ? buildRate({ fee: 5000, freeShippingThreshold: null }) : null),
+    );
+    methods.findById.mockResolvedValue(buildMethod());
+
+    const result = await useCase.execute({ governorate: 'Basra', methodId: 'method-1', subtotal: 10000, discountTotal: 0 });
+
+    expect(result).toMatchObject({ fee: 5000, zoneId: 'zone-nationwide' });
+  });
+
   it('returns null estimatedDays when the shipping method cannot be found', async () => {
-    zones.findByGovernorate.mockResolvedValue(buildZone());
+    zones.listByGovernorate.mockResolvedValue([buildZone()]);
     rates.findByZoneAndMethod.mockResolvedValue(buildRate());
     methods.findById.mockResolvedValue(null);
 

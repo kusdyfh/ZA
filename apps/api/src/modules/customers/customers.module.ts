@@ -50,6 +50,8 @@ import { CustomerReviewController } from './http/customer-review.controller';
 import { ReviewModerationController } from './http/review-moderation.controller';
 import { CustomerOrderHistoryController } from './http/customer-order-history.controller';
 import { StaffCustomerController } from './http/staff-customer.controller';
+import { CustomerCheckoutController } from './http/customer-checkout.controller';
+import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember-checkout-details.use-case';
 
 /**
  * The Customer bounded context (ADR 0018) — credentials, profile,
@@ -74,6 +76,7 @@ import { StaffCustomerController } from './http/staff-customer.controller';
     ReviewModerationController,
     CustomerOrderHistoryController,
     StaffCustomerController,
+    CustomerCheckoutController,
   ],
   providers: [
     { provide: CUSTOMER_REPOSITORY, useClass: PrismaCustomerRepository },
@@ -104,6 +107,7 @@ import { StaffCustomerController } from './http/staff-customer.controller';
     ListCustomerOrdersUseCase,
     MergeGuestCartUseCase,
     AssociateGuestOrdersUseCase,
+    RememberCheckoutDetailsUseCase,
   ],
   // CUSTOMER_REPOSITORY/CUSTOMER_TOKEN_SERVICE are exported so the
   // app-wide CustomerAuthGuard (registered locally per-route, not

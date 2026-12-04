@@ -94,3 +94,11 @@ export class PhoneNotVerifiedError extends DomainError {
     super('Verify your phone number before placing the order.');
   }
 }
+
+/** Orders are placed from a customer account only; a guest can browse and fill a cart, then signs in. */
+export class CustomerAccountRequiredError extends DomainError {
+  readonly code = 'CUSTOMER_ACCOUNT_REQUIRED';
+  constructor() {
+    super('Sign in or create an account to place your order. Your cart is kept.');
+  }
+}

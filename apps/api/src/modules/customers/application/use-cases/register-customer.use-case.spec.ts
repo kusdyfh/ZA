@@ -8,7 +8,11 @@ import type { MergeGuestCartUseCase } from './merge-guest-cart.use-case';
 import type { AssociateGuestOrdersUseCase } from './associate-guest-orders.use-case';
 import { Customer } from '../../domain/entities/customer.entity';
 import { Email } from '../../domain/value-objects/email.vo';
-import { EmailAlreadyInUseError } from '../../domain/errors/customer.errors';
+import {
+  CustomerPhoneRequiredError,
+  EmailAlreadyInUseError,
+  InvalidCustomerPhoneError,
+} from '../../domain/errors/customer.errors';
 
 function buildCustomer(): Customer {
   return Customer.reconstitute({
@@ -41,6 +45,7 @@ describe('RegisterCustomerUseCase', () => {
     password: 'longenough1',
     firstName: 'Jane',
     lastName: 'Doe',
+    phone: '0770 123 4567',
   };
 
   beforeEach(() => {
@@ -112,6 +117,29 @@ describe('RegisterCustomerUseCase', () => {
       customerId: 'customer-1',
       guestToken: 'guest-token-1',
     });
+  });
+
+  it('stores the phone in one form (+964…) so it matches the phone orders are placed with', async () => {
+    customers.findByEmail.mockResolvedValue(null);
+    passwordHasher.hash.mockResolvedValue('hashed');
+    customers.create.mockResolvedValue(buildCustomer());
+    tokens.signAccessToken.mockResolvedValue('access-token');
+    tokens.signRefreshToken.mockResolvedValue('refresh-token');
+
+    await useCase.execute(input);
+
+    expect(customers.create).toHaveBeenCalledWith(expect.objectContaining({ phone: '+9647701234567' }));
+  });
+
+  it('requires a phone number for a new account', async () => {
+    await expect(useCase.execute({ ...input, phone: '' })).rejects.toThrow(CustomerPhoneRequiredError);
+    await expect(useCase.execute({ ...input, phone: undefined })).rejects.toThrow(CustomerPhoneRequiredError);
+    expect(customers.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a phone that is not an Iraqi mobile number', async () => {
+    await expect(useCase.execute({ ...input, phone: '12345' })).rejects.toThrow(InvalidCustomerPhoneError);
+    expect(customers.create).not.toHaveBeenCalled();
   });
 
   it('rejects an email already in use', async () => {

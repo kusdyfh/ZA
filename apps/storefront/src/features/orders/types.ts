@@ -76,8 +76,8 @@ export interface Order {
   updatedAt: string;
 }
 
+/** Placing an order from the signed-in customer's own cart (there are no guest orders). */
 export interface PlaceOrderInput {
-  guestToken: string;
   customerName: string;
   customerEmail?: string;
   customerPhone: string;
@@ -90,6 +90,15 @@ export interface PlaceOrderInput {
   shippingCountry: string;
   shippingMethodId: string;
   paymentMethod: 'COD';
+  /** The saved address the form started from; the account's address is updated with what was entered. */
+  addressId?: string;
+  /** Also make this phone the account phone (otherwise it is used for this order only). */
+  savePhoneToAccount?: boolean;
+}
+
+export interface CheckoutSettings {
+  /** Whether the WhatsApp code step is needed (it can be switched off for testing, never in production). */
+  phoneVerificationRequired: boolean;
 }
 
 export interface InitiateCardCheckoutInput {
