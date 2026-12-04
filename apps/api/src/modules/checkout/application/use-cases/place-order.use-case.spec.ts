@@ -12,16 +12,12 @@ import type { ConfirmStockReservationUseCase } from '../../../inventory/applicat
 import type { ReleaseStockReservationUseCase } from '../../../inventory/application/use-cases/release-stock-reservation.use-case';
 import type { ShipmentRepository } from '../../../shipping/domain/repositories/shipment.repository';
 import type { QuoteShippingRateUseCase } from '../../../shipping/application/use-cases/quote-shipping-rate.use-case';
-import type { PhoneVerificationCodeRepository } from '../../domain/repositories/phone-verification-code.repository';
-import { PhoneVerificationCode } from '../../domain/entities/phone-verification-code.entity';
 import { InsufficientStockError } from '../../../inventory/domain/errors/inventory.errors';
 import {
   InvalidPhoneNumberError,
-  PhoneNotVerifiedError,
   CustomerAccountRequiredError,
 } from '../../domain/errors/checkout.errors';
 import { Cart } from '../../domain/entities/cart.entity';
-import type { CheckoutSettings } from '../checkout-settings';
 import type { CartItemProps } from '../../domain/entities/cart-item.entity';
 import { ProductVariant } from '../../../catalog/domain/entities/product-variant.entity';
 import { Product } from '../../../catalog/domain/entities/product.entity';
@@ -105,20 +101,6 @@ function buildProduct(id: string, name: string, price: number): Product {
   });
 }
 
-function buildVerifiedPhoneCode(phone: string): PhoneVerificationCode {
-  const code = PhoneVerificationCode.reconstitute({
-    id: 'phone-code-1',
-    phone,
-    codeHash: 'irrelevant-hash',
-    attempts: 0,
-    expiresAt: new Date(Date.now() + 10 * 60_000),
-    verifiedAt: new Date(),
-    consumedAt: null,
-    createdAt: new Date(),
-  });
-  return code;
-}
-
 function buildReservation(id: string): StockReservation {
   return StockReservation.reconstitute({
     id,
@@ -198,10 +180,7 @@ describe('PlaceOrderUseCase', () => {
   let confirmStockReservation: jest.Mocked<ConfirmStockReservationUseCase>;
   let releaseStockReservation: jest.Mocked<ReleaseStockReservationUseCase>;
   let quoteShippingRate: jest.Mocked<QuoteShippingRateUseCase>;
-  let phoneVerificationCodes: jest.Mocked<PhoneVerificationCodeRepository>;
-  let savedVerificationCode: PhoneVerificationCode | undefined;
   let storeContext: { getCurrentStoreId: jest.Mock };
-  let settings: CheckoutSettings;
   let useCase: PlaceOrderUseCase;
 
   beforeEach(() => {
@@ -266,22 +245,9 @@ describe('PlaceOrderUseCase', () => {
     quoteShippingRate = {
       execute: jest.fn(),
     } as unknown as jest.Mocked<QuoteShippingRateUseCase>;
-    savedVerificationCode = undefined;
-    phoneVerificationCodes = {
-      create: jest.fn(),
-      findLatestByPhone: jest.fn(),
-      save: jest.fn((code: PhoneVerificationCode) => {
-        savedVerificationCode = code;
-        return Promise.resolve();
-      }),
-    };
-    phoneVerificationCodes.findLatestByPhone.mockResolvedValue(
-      buildVerifiedPhoneCode('+9647700000000'),
-    );
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
     };
-    settings = { phoneVerificationRequired: true };
 
     useCase = new PlaceOrderUseCase(
       carts,
@@ -289,13 +255,11 @@ describe('PlaceOrderUseCase', () => {
       products,
       orders,
       shipments,
-      phoneVerificationCodes,
       createStockReservation,
       confirmStockReservation,
       releaseStockReservation,
       quoteShippingRate,
       storeContext as never,
-      settings,
     );
   });
 
@@ -360,7 +324,6 @@ describe('PlaceOrderUseCase', () => {
       shippingMethodId: 'method-1',
     });
     expect(carts.clear).toHaveBeenCalledWith('cart-1');
-    expect(savedVerificationCode?.toProps().consumedAt).not.toBeNull();
     expect(result.status).toBe(ORDER_STATUS.CONFIRMED);
   });
 
@@ -385,9 +348,7 @@ describe('PlaceOrderUseCase', () => {
     expect(carts.findOrCreateByToken).not.toHaveBeenCalled();
   });
 
-  it('places the order without a WhatsApp code while verification is switched off', async () => {
-    settings.phoneVerificationRequired = false;
-    phoneVerificationCodes.findLatestByPhone.mockResolvedValue(null);
+  it('places the order with no phone verification, storing the phone in E.164', async () => {
     carts.findOrCreateByToken.mockResolvedValue(buildCart([buildCartItem('variant-1', 1)]));
     productVariants.findById.mockResolvedValue(buildVariant('variant-1', 'SKU-1'));
     products.findById.mockResolvedValue(buildProduct('prod-variant-1', 'Classic V-Neck Scrub Top', 39000));
@@ -396,42 +357,16 @@ describe('PlaceOrderUseCase', () => {
     orders.create.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED));
 
-    await useCase.execute(VALID_INPUT);
+    await useCase.execute({ ...VALID_INPUT, customerPhone: '0770 000 0000' });
 
-    expect(phoneVerificationCodes.findLatestByPhone).not.toHaveBeenCalled();
-    expect(phoneVerificationCodes.save).not.toHaveBeenCalled();
     expect(orders.create).toHaveBeenCalledWith(expect.objectContaining({ customerPhoneSnapshot: '+9647700000000' }));
   });
 
-  it('still rejects a malformed phone while verification is switched off', async () => {
-    settings.phoneVerificationRequired = false;
-    await expect(useCase.execute({ ...VALID_INPUT, customerPhone: '123' })).rejects.toThrow(InvalidPhoneNumberError);
-  });
-
-  it('rejects placing an order when the phone has no successful verification', async () => {
-    phoneVerificationCodes.findLatestByPhone.mockResolvedValue(null);
-
-    await expect(useCase.execute(VALID_INPUT)).rejects.toThrow(
-      PhoneNotVerifiedError,
-    );
-    expect(carts.findOrCreateByToken).not.toHaveBeenCalled();
-  });
-
-  it('rejects placing an order when the phone verification was already consumed by a prior order', async () => {
-    const spent = buildVerifiedPhoneCode('+9647700000000');
-    spent.markConsumed();
-    phoneVerificationCodes.findLatestByPhone.mockResolvedValue(spent);
-
-    await expect(useCase.execute(VALID_INPUT)).rejects.toThrow(
-      PhoneNotVerifiedError,
-    );
-  });
-
-  it('rejects a malformed phone number before checking verification', async () => {
+  it('rejects a malformed phone number before touching the cart', async () => {
     await expect(
       useCase.execute({ ...VALID_INPUT, customerPhone: 'not-a-phone' }),
     ).rejects.toThrow(InvalidPhoneNumberError);
-    expect(phoneVerificationCodes.findLatestByPhone).not.toHaveBeenCalled();
+    expect(carts.findOrCreateByToken).not.toHaveBeenCalled();
   });
 
   it('rejects CARD as a payment method before touching the cart', async () => {

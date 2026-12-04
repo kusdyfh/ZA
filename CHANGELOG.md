@@ -8,6 +8,26 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.23 — Checkout: WhatsApp Phone Verification Removed (2026-12-04)
+
+Ordering needs a signed-in account and nothing else: no phone code and no
+email confirmation, in every environment (product decision). This replaces
+14.22's "switch the WhatsApp code off for testing".
+
+- **API.** The `phone-verification/request` and `confirm` routes,
+  `GET /v1/checkout/settings`, the `CHECKOUT_PHONE_VERIFICATION` setting and
+  the mock WhatsApp sender are gone. `PlaceOrderUseCase` still refuses an
+  order without a customer and still checks the phone is a valid Iraqi
+  number (stored as +964…). A leftover `CHECKOUT_PHONE_VERIFICATION` value in
+  an environment is ignored.
+- **Database.** Migration `20261204090000_drop_phone_verification_codes`
+  drops the `phone_verification_codes` table (short-lived, single-use codes;
+  nothing worth keeping).
+- **Storefront.** Checkout no longer shows "Send code" or a code field;
+  "Place order" only waits for the delivery fee.
+- The API integration tests now order through the account
+  (`POST /v1/customers/me/orders`) instead of the removed guest route.
+
 ### Epic 14.22 — Checkout: Accounts, Nationwide Delivery, Saved Phone and Address (2026-11-07)
 
 - **Delivery to every governorate.** All 18 governorates, Basra included, can

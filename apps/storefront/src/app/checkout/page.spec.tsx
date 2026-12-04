@@ -6,12 +6,7 @@ import { useCustomerAuth } from '@/lib/auth/auth-context';
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
 import { useAddressesQuery } from '@/features/addresses/api';
-import {
-  useCheckoutSettingsQuery,
-  useConfirmPhoneVerificationMutation,
-  usePlaceOrderMutation,
-  useRequestPhoneVerificationMutation,
-} from '@/features/orders/api';
+import { usePlaceOrderMutation } from '@/features/orders/api';
 import { useAutoShippingMethod } from '@/features/shipping/api';
 
 const pushMock = jest.fn();
@@ -34,9 +29,6 @@ jest.mock('@/features/cart/api', () => ({ useCartQuery: jest.fn() }));
 jest.mock('@/features/addresses/api', () => ({ useAddressesQuery: jest.fn() }));
 jest.mock('@/features/orders/api', () => ({
   usePlaceOrderMutation: jest.fn(),
-  useCheckoutSettingsQuery: jest.fn(),
-  useRequestPhoneVerificationMutation: jest.fn(),
-  useConfirmPhoneVerificationMutation: jest.fn(),
 }));
 jest.mock('@/features/shipping/api', () => ({ useAutoShippingMethod: jest.fn() }));
 
@@ -45,9 +37,6 @@ const useCartTokenMock = useCartToken as jest.Mock;
 const useCartQueryMock = useCartQuery as jest.Mock;
 const useAddressesQueryMock = useAddressesQuery as jest.Mock;
 const usePlaceOrderMutationMock = usePlaceOrderMutation as jest.Mock;
-const useCheckoutSettingsQueryMock = useCheckoutSettingsQuery as jest.Mock;
-const useRequestPhoneVerificationMutationMock = useRequestPhoneVerificationMutation as jest.Mock;
-const useConfirmPhoneVerificationMutationMock = useConfirmPhoneVerificationMutation as jest.Mock;
 const useAutoShippingMethodMock = useAutoShippingMethod as jest.Mock;
 
 const CART = {
@@ -86,8 +75,6 @@ function signedIn(customer = CUSTOMER) {
 
 describe('CheckoutPage', () => {
   let placeOrder: jest.Mock;
-  let requestCode: jest.Mock;
-  let confirmCode: jest.Mock;
 
   beforeEach(() => {
     pushMock.mockClear();
@@ -98,7 +85,6 @@ describe('CheckoutPage', () => {
     useCartTokenMock.mockReturnValue('customer-cart');
     useCartQueryMock.mockReturnValue({ data: CART, isLoading: false });
     useAddressesQueryMock.mockReturnValue({ data: [], isSuccess: true });
-    useCheckoutSettingsQueryMock.mockReturnValue({ data: { phoneVerificationRequired: false } });
     useAutoShippingMethodMock.mockReturnValue({
       method: { id: 'method-1' },
       quote: { fee: 5000 },
@@ -106,11 +92,7 @@ describe('CheckoutPage', () => {
       isUnavailable: false,
     });
     placeOrder = jest.fn().mockResolvedValue({ id: 'order-1' });
-    requestCode = jest.fn().mockResolvedValue({ phone: '+9647700000000', expiresInSeconds: 600 });
-    confirmCode = jest.fn().mockResolvedValue({ phone: '+9647700000000', verified: true });
     usePlaceOrderMutationMock.mockReturnValue({ mutateAsync: placeOrder, isPending: false });
-    useRequestPhoneVerificationMutationMock.mockReturnValue({ mutateAsync: requestCode, isPending: false });
-    useConfirmPhoneVerificationMutationMock.mockReturnValue({ mutateAsync: confirmCode, isPending: false });
   });
 
   /** What the n-th placed order sent. */
@@ -143,7 +125,7 @@ describe('CheckoutPage', () => {
     expect(replaceMock).not.toHaveBeenCalled();
   });
 
-  it("fills in the account phone and name, and places the order without a code while verification is off", async () => {
+  it("fills in the account phone and name, and places the order", async () => {
     const user = userEvent.setup();
     render(<CheckoutPage />);
 
@@ -223,23 +205,18 @@ describe('CheckoutPage', () => {
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
-  it('blocks placing the order until the phone is verified while verification is on', async () => {
-    useCheckoutSettingsQueryMock.mockReturnValue({ data: { phoneVerificationRequired: true } });
+  it('places the order straight away — no phone or WhatsApp code step', async () => {
     const user = userEvent.setup();
     render(<CheckoutPage />);
 
-    await fillNewAddress(user);
-    await placeOrderWhenReady(user);
-    expect(placeOrder).not.toHaveBeenCalled();
-    expect(showToastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Verify your phone number' }));
+    expect(screen.queryByRole('button', { name: /send code/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/whatsapp code/i)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Send code' }));
-    await user.type(screen.getByLabelText('WhatsApp code'), '123456');
-    await user.click(screen.getByRole('button', { name: 'Verify' }));
-    await screen.findByText('✓ Verified');
+    await fillNewAddress(user);
     await placeOrderWhenReady(user);
 
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
+    expect(sent(0)).toEqual(expect.objectContaining({ customerPhone: '+9647700000000' }));
   });
 
   it('keeps "Place order" disabled while the delivery fee is still being worked out', async () => {

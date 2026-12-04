@@ -21,7 +21,6 @@ import { PrismaShippingMethodRepository } from '../../../shipping/infrastructure
 import { PrismaShippingRateRepository } from '../../../shipping/infrastructure/repositories/prisma-shipping-rate.repository';
 import { PrismaShipmentRepository } from '../../../shipping/infrastructure/repositories/prisma-shipment.repository';
 import { QuoteShippingRateUseCase } from '../../../shipping/application/use-cases/quote-shipping-rate.use-case';
-import { PrismaPhoneVerificationCodeRepository } from '../../infrastructure/repositories/prisma-phone-verification-code.repository';
 import { ORDER_STATUS } from '../../../orders/domain/constants/order-status.constants';
 import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.constants';
 import { PAYMENT_STATUS } from '../../../orders/domain/constants/payment-status.constants';
@@ -185,24 +184,17 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
       storeContext,
     );
 
-    const phoneVerificationCodes = new PrismaPhoneVerificationCodeRepository(
-      prisma,
-      storeContext,
-    );
-
     placeOrder = new PlaceOrderUseCase(
       carts,
       productVariants,
       products,
       orders,
       shipments,
-      phoneVerificationCodes,
       createStockReservation,
       confirmStockReservation,
       releaseStockReservation,
       quoteShippingRate,
       storeContext,
-      { phoneVerificationRequired: true },
     );
     cancelOrder = new CancelOrderUseCase(
       orders,
@@ -225,7 +217,6 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     await prisma.variantStock.deleteMany({ where: { variantId } });
     await prisma.cartItem.deleteMany({ where: { cart: { storeId } } });
     await prisma.cart.deleteMany({ where: { storeId } });
-    await prisma.phoneVerificationCode.deleteMany({ where: { storeId } });
     await prisma.customer.deleteMany({ where: { storeId } });
     await prisma.warehouse.deleteMany({ where: { storeId } });
     await prisma.productVariant.deleteMany({ where: { storeId } });
@@ -253,25 +244,11 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     return stock?.quantity ?? 0;
   }
 
-  /** PlaceOrderUseCase requires a fresh, successful WhatsApp verification for the checkout phone — consumed on order creation, so each test needs its own. */
-  async function seedVerifiedPhone(phone = '+9647700000000'): Promise<void> {
-    await prisma.phoneVerificationCode.create({
-      data: {
-        storeId,
-        phone,
-        codeHash: 'test-code-hash',
-        expiresAt: new Date(Date.now() + 10 * 60_000),
-        verifiedAt: new Date(),
-      },
-    });
-  }
-
   it('places a full order end-to-end: reserves stock, snapshots pricing, auto-confirms COD, decrements real stock, clears the cart', async () => {
     await receiveStock(10);
     const guestToken = `guest-${randomUUID()}`;
     const cart = await carts.findOrCreateByToken(storeId, guestToken);
     await carts.addItem(cart.id, variantId, 2);
-    await seedVerifiedPhone();
 
     const order = await placeOrder.execute(validCheckoutInput(guestToken));
 
@@ -295,7 +272,6 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     const guestToken = `guest-${randomUUID()}`;
     const cart = await carts.findOrCreateByToken(storeId, guestToken);
     await carts.addItem(cart.id, variantId, 1);
-    await seedVerifiedPhone();
 
     const order = await placeOrder.execute(validCheckoutInput(guestToken));
     expect(order.status).toBe(ORDER_STATUS.CONFIRMED);
@@ -325,7 +301,6 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     const cartB = await carts.findOrCreateByToken(storeId, guestTokenB);
     await carts.addItem(cartA.id, variantId, 1);
     await carts.addItem(cartB.id, variantId, 1);
-    await seedVerifiedPhone();
 
     const results = await Promise.allSettled([
       placeOrder.execute(validCheckoutInput(guestTokenA)),

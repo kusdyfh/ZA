@@ -75,7 +75,7 @@ test.describe('Checkout with an account', () => {
     await expect(page.getByText('Classic V-Neck Scrub Top')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Quantity' }).getByText('2', { exact: true })).toBeVisible();
 
-    // Checkout: the account phone is filled in; no WhatsApp code while verification is off.
+    // Checkout: the account phone is filled in; no phone code to enter (there is no verification).
     await page.getByRole('button', { name: 'Proceed to checkout' }).click();
     await page.waitForURL('/checkout');
     await expect(page.getByLabel('Phone').first()).toHaveValue('+9647701112233');

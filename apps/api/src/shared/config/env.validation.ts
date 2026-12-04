@@ -59,18 +59,4 @@ export const envValidationSchema = Joi.object({
   STRIPE_SECRET_KEY: Joi.string().default('sk_test_placeholder'),
   STRIPE_WEBHOOK_SECRET: Joi.string().default('whsec_test_placeholder'),
   STOREFRONT_APP_URL: Joi.string().uri().default('http://localhost:3000'),
-  // Checkout phone verification (WhatsApp code). On unless switched off for a
-  // testing phase, and it can never be switched off in production: the API
-  // refuses to start rather than silently taking unverified orders.
-  CHECKOUT_PHONE_VERIFICATION: Joi.string()
-    .valid('required', 'off')
-    .default('required')
-    .when('NODE_ENV', {
-      is: 'production',
-      // invalid(), not valid(): inside when() Joi merges valid() lists, which would still allow 'off'.
-      then: Joi.invalid('off').messages({
-        'any.invalid': 'CHECKOUT_PHONE_VERIFICATION cannot be "off" in production.',
-        'any.only': 'CHECKOUT_PHONE_VERIFICATION cannot be "off" in production.',
-      }),
-    }),
 });

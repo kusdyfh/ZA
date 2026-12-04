@@ -15,9 +15,9 @@ import {
 
 /**
  * ADR 0018 §3/§4 — guest cart merge into a customer's own persistent
- * cartToken, the guest-order-association email-match backfill at
- * register/login time, and order history (customer's own view + staff
- * support lookup, reusing CUSTOMERS_VIEW).
+ * cartToken, ordering from the account (the only way to order: no guest
+ * orders, no phone verification), and order history (customer's own view
+ * + staff support lookup, reusing CUSTOMERS_VIEW).
  */
 describe('Customers: guest cart merge + guest order association + order history (integration)', () => {
   let app: INestApplication;
@@ -74,7 +74,10 @@ describe('Customers: guest cart merge + guest order association + order history 
 
   it('merges a guest cart into the new customer cartToken on registration', async () => {
     const guestToken = `guest-${randomUUID()}`;
-    const variant = await prisma.productVariant.findFirstOrThrow();
+    // The seeded, stocked variant: the next test orders this merged cart.
+    const variant = await prisma.productVariant.findFirstOrThrow({
+      where: { sku: 'ZA-PANT-RELAX-001-BLK-M' },
+    });
 
     const addItem = await request(server)
       .post('/v1/checkout/cart/items')
@@ -88,6 +91,7 @@ describe('Customers: guest cart merge + guest order association + order history 
         password: 'GuestMergeTest12345',
         firstName: 'Jane',
         lastName: 'Doe',
+        phone: `+9647${Date.now().toString().slice(-9)}`,
         guestToken,
       });
     expect(register.status).toBe(201);
@@ -107,38 +111,29 @@ describe('Customers: guest cart merge + guest order association + order history 
     );
   });
 
-  it('associates a prior guest order with the same email at login time, and it shows up in order history', async () => {
-    const guestToken = `guest-${randomUUID()}`;
-    // Unique per run (not a fixed literal) — RequestPhoneVerificationUseCase
-    // enforces a real 60s per-phone resend cooldown against this same DB,
-    // which a hardcoded number would trip on a quick repeat test run.
-    const phone = `+9647${Date.now().toString().slice(-9)}`;
-    const variant = await prisma.productVariant.findFirstOrThrow({
-      where: { sku: 'ZA-PANT-RELAX-001-BLK-M' },
-    });
+  it('places an order from the signed-in account (merged cart), linked to it and shown in order history', async () => {
     const shippingMethod = await prisma.shippingMethod.findFirstOrThrow({
       where: { name: 'Standard Delivery' },
     });
 
-    await request(server)
-      .post('/v1/checkout/cart/items')
-      .send({ guestToken, variantId: variant.id, quantity: 1 });
+    // A guest cannot order.
+    const asGuest = await request(server).post('/v1/customers/me/orders').send({});
+    expect(asGuest.status).toBe(401);
 
-    const requestCode = await request(server)
-      .post('/v1/checkout/phone-verification/request')
-      .send({ phone });
-    const { code } = ok<{ code: string }>(requestCode).data;
-    await request(server)
-      .post('/v1/checkout/phone-verification/confirm')
-      .send({ phone, code });
+    const login = await request(server)
+      .post('/v1/customers/auth/login')
+      .send({ email: testEmail, password: 'GuestMergeTest12345' });
+    expect(login.status).toBe(201);
+    const accessToken = ok<{ accessToken: string }>(login).data.accessToken;
 
+    // The cart merged at registration is ordered as-is — no phone code needed.
     const placeOrder = await request(server)
-      .post('/v1/checkout/place-order')
+      .post('/v1/customers/me/orders')
+      .set('Authorization', `Bearer ${accessToken}`)
       .send({
-        guestToken,
         customerName: 'Jane Doe',
         customerEmail: testEmail,
-        customerPhone: phone,
+        customerPhone: '0770 000 0000',
         shippingFullName: 'Jane Doe',
         shippingPhone: '+9647700000000',
         shippingLine1: '1 Test Street',
@@ -152,22 +147,9 @@ describe('Customers: guest cart merge + guest order association + order history 
     const orderId = ok<{ id: string }>(placeOrder).data.id;
     placedOrderId = orderId;
 
-    // The order was placed as a guest — not yet linked.
-    const orderBeforeLogin = await prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
-    });
-    expect(orderBeforeLogin.customerId).toBeNull();
-
-    const login = await request(server)
-      .post('/v1/customers/auth/login')
-      .send({ email: testEmail, password: 'GuestMergeTest12345' });
-    expect(login.status).toBe(201);
-    const accessToken = ok<{ accessToken: string }>(login).data.accessToken;
-
-    const orderAfterLogin = await prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
-    });
-    expect(orderAfterLogin.customerId).toBe(customerId);
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(order.customerId).toBe(customerId);
+    expect(order.customerPhoneSnapshot).toBe('+9647700000000');
 
     const history = await request(server)
       .get('/v1/customers/me/orders')
@@ -175,7 +157,7 @@ describe('Customers: guest cart merge + guest order association + order history 
     expect(history.status).toBe(200);
     expect(
       ok<Array<{ id: string }>>(history).data.some(
-        (order) => order.id === orderId,
+        (entry) => entry.id === orderId,
       ),
     ).toBe(true);
   });

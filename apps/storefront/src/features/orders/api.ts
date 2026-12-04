@@ -1,13 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
-import type {
-  CheckoutSettings,
-  Order,
-  PhoneVerificationConfirmResult,
-  PhoneVerificationRequestResult,
-  PlaceOrderInput,
-} from './types';
+import type { Order, PlaceOrderInput } from './types';
 
 const ORDERS_KEY = 'orders';
 const CONFIRMATION_KEY = 'order-confirmation';
@@ -32,44 +26,6 @@ export function usePlaceOrderMutation() {
         queryClient.invalidateQueries({ queryKey: [ORDERS_KEY] }),
       ]);
     },
-  });
-}
-
-/** What the checkout needs to ask for (e.g. whether the WhatsApp code step is on). */
-export function useCheckoutSettingsQuery() {
-  return useQuery({
-    queryKey: ['checkout-settings'],
-    queryFn: () => apiFetch<CheckoutSettings>('/checkout/settings', { auth: false }),
-    staleTime: 5 * 60_000,
-  });
-}
-
-/** Sends (or resends) the WhatsApp verification code — phone is required and verified before `usePlaceOrderMutation` will succeed. */
-export function useRequestPhoneVerificationMutation() {
-  return useMutation({
-    mutationFn: (phone: string) =>
-      apiFetch<PhoneVerificationRequestResult>(
-        '/checkout/phone-verification/request',
-        {
-          method: 'POST',
-          auth: false,
-          body: { phone },
-        },
-      ),
-  });
-}
-
-export function useConfirmPhoneVerificationMutation() {
-  return useMutation({
-    mutationFn: (values: { phone: string; code: string }) =>
-      apiFetch<PhoneVerificationConfirmResult>(
-        '/checkout/phone-verification/confirm',
-        {
-          method: 'POST',
-          auth: false,
-          body: values,
-        },
-      ),
   });
 }
 

@@ -21,8 +21,6 @@ export interface AppConfig {
   stripeSecretKey: string;
   stripeWebhookSecret: string;
   storefrontAppUrl: string;
-  /** Whether placing an order needs a WhatsApp-verified phone (always true in production — see env.validation.ts). */
-  checkoutPhoneVerificationRequired: boolean;
 }
 
 /**
@@ -59,7 +57,5 @@ export default (): { app: AppConfig } => ({
     stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? 'sk_test_placeholder',
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? 'whsec_test_placeholder',
     storefrontAppUrl: process.env.STOREFRONT_APP_URL ?? 'http://localhost:3000',
-    checkoutPhoneVerificationRequired:
-      process.env.NODE_ENV === 'production' || process.env.CHECKOUT_PHONE_VERIFICATION !== 'off',
   },
 });

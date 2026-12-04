@@ -21,7 +21,7 @@ import {
  * sort/search and DomainError -> HTTP status mapping, and ADR 0017's
  * `JwtAuthGuard`/`@Public()` split (replacing the old
  * `TemporaryAdminGuard`/`x-admin-user-id` flow this file used before
- * Epic 7) — plus one full guest storefront-to-order flow proving every
+ * Epic 7) — plus one full storefront-to-order flow proving every
  * layer wired across both epics actually works together. Login/refresh/
  * permission-guard specifics live in the dedicated `auth-*.integration.spec.ts`
  * files instead of here.
@@ -32,6 +32,7 @@ describe('API Layer (integration)', () => {
   let prisma: PrismaService;
   let testAdminId: string;
   let accessToken: string;
+  let shopperCustomerId: string | undefined;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -70,6 +71,10 @@ describe('API Layer (integration)', () => {
   });
 
   afterAll(async () => {
+    if (shopperCustomerId) {
+      await prisma.customerRefreshToken.deleteMany({ where: { customerId: shopperCustomerId } });
+      await prisma.customer.deleteMany({ where: { id: shopperCustomerId } });
+    }
     await deleteTestAdmin(prisma, testAdminId);
     await app.close();
   });
@@ -156,12 +161,9 @@ describe('API Layer (integration)', () => {
     });
   });
 
-  describe('Full guest storefront -> cart -> checkout -> order flow', () => {
-    it('browses, adds to cart, places an order, and reads it back as staff', async () => {
+  describe('Full storefront -> cart -> sign up -> order flow', () => {
+    it('browses, adds to cart as a guest, signs up, places an order, and reads it back as staff', async () => {
       const guestToken = `guest-${randomUUID()}`;
-      // Unique per run (not a fixed literal) — RequestPhoneVerificationUseCase
-      // enforces a real 60s per-phone resend cooldown against this same DB,
-      // which a hardcoded number would trip on a quick repeat test run.
       const phone = `+9647${Date.now().toString().slice(-9)}`;
 
       const variant = await prisma.productVariant.findFirstOrThrow({
@@ -188,25 +190,31 @@ describe('API Layer (integration)', () => {
       expect(cart.status).toBe(200);
       expect(cartBody.data.items).toHaveLength(1);
 
-      // Phone is required and WhatsApp-verified before an order can be
-      // placed (product decision) — exercised for real here, through the
-      // actual HTTP endpoints, using the dev-mode revealed code (no real
-      // WhatsApp account in this environment, same convention as
-      // RequestPasswordResetUseCase.revealToken).
-      const requestCode = await request(server)
-        .post('/v1/checkout/phone-verification/request')
-        .send({ phone });
-      expect(requestCode.status).toBe(201);
-      const { code } = ok<{ code: string }>(requestCode).data;
-      const confirmCode = await request(server)
-        .post('/v1/checkout/phone-verification/confirm')
-        .send({ phone, code });
-      expect(confirmCode.status).toBe(201);
+      // Ordering needs an account (no guest orders, no phone verification):
+      // signing up brings the guest cart along.
+      const guestOrder = await request(server)
+        .post('/v1/customers/me/orders')
+        .send({});
+      expect(guestOrder.status).toBe(401);
+
+      const register = await request(server)
+        .post('/v1/customers/auth/register')
+        .send({
+          email: `app-integration-${randomUUID()}@example.com`,
+          password: 'AppIntegrationTest12345',
+          firstName: 'Integration',
+          lastName: 'Shopper',
+          phone,
+          guestToken,
+        });
+      expect(register.status).toBe(201);
+      const registered = ok<{ accessToken: string; customer: { id: string } }>(register).data;
+      shopperCustomerId = registered.customer.id;
 
       const placeOrder = await request(server)
-        .post('/v1/checkout/place-order')
+        .post('/v1/customers/me/orders')
+        .set('Authorization', `Bearer ${registered.accessToken}`)
         .send({
-          guestToken,
           customerName: 'Integration Test Customer',
           customerEmail: 'integration-test@example.com',
           customerPhone: phone,

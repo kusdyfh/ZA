@@ -34,12 +34,7 @@ import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
 import { useAddressesQuery } from '@/features/addresses/api';
 import type { Address } from '@/features/addresses/types';
-import {
-  useCheckoutSettingsQuery,
-  useConfirmPhoneVerificationMutation,
-  usePlaceOrderMutation,
-  useRequestPhoneVerificationMutation,
-} from '@/features/orders/api';
+import { usePlaceOrderMutation } from '@/features/orders/api';
 import { useAutoShippingMethod } from '@/features/shipping/api';
 
 const IRAQI_PHONE_MESSAGE = 'Enter an Iraqi mobile number, e.g. 07701234567';
@@ -97,12 +92,7 @@ export default function CheckoutPage() {
   const cartToken = useCartToken();
   const { data: cart, isLoading: isCartLoading } = useCartQuery(cartToken);
   const { data: addresses, isSuccess: addressesLoaded } = useAddressesQuery();
-  const { data: settings } = useCheckoutSettingsQuery();
   const placeOrderMutation = usePlaceOrderMutation();
-  const requestPhoneVerificationMutation =
-    useRequestPhoneVerificationMutation();
-  const confirmPhoneVerificationMutation =
-    useConfirmPhoneVerificationMutation();
   const { showToast } = useToast();
 
   // No guest orders: send a signed-out visitor to sign in, then back to their cart.
@@ -133,7 +123,6 @@ export default function CheckoutPage() {
 
   const shippingGovernorate = watch('shippingGovernorate');
   const customerPhone = watch('customerPhone');
-  const verificationRequired = settings?.phoneVerificationRequired ?? true;
 
   // The phone differs from the account's: offer to save it there too (off unless chosen).
   const enteredPhone = normalizeIraqiPhone(customerPhone ?? '');
@@ -141,68 +130,6 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!isNewPhone) setValue('savePhoneToAccount', false);
   }, [isNewPhone, setValue]);
-
-  // The checkout contact phone must be verified over WhatsApp before the
-  // order can be placed — unless verification is switched off for testing
-  // (see GET /checkout/settings). Tracked against the exact string a code
-  // was sent/confirmed for — editing the number after verifying it resets
-  // this, since the verification no longer covers what's in the field now.
-  const [codeSentFor, setCodeSentFor] = useState<string | null>(null);
-  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
-  const [verificationCode, setVerificationCode] = useState('');
-  const [devCode, setDevCode] = useState<string | null>(null);
-  const isPhoneVerified =
-    !verificationRequired ||
-    (verifiedPhone !== null && verifiedPhone === customerPhone);
-
-  useEffect(() => {
-    if (verifiedPhone && verifiedPhone !== customerPhone) {
-      setVerifiedPhone(null);
-    }
-    if (codeSentFor && codeSentFor !== customerPhone) {
-      setCodeSentFor(null);
-      setVerificationCode('');
-      setDevCode(null);
-    }
-  }, [customerPhone, verifiedPhone, codeSentFor]);
-
-  async function handleSendCode() {
-    if (!customerPhone) return;
-    try {
-      const result =
-        await requestPhoneVerificationMutation.mutateAsync(customerPhone);
-      setCodeSentFor(customerPhone);
-      setDevCode(result.code ?? null);
-      showToast({
-        tone: 'success',
-        title: 'Verification code sent on WhatsApp',
-      });
-    } catch (error) {
-      showToast({
-        tone: 'danger',
-        title: 'Could not send verification code',
-        description: describeError(error),
-      });
-    }
-  }
-
-  async function handleVerifyCode() {
-    if (!customerPhone || !verificationCode) return;
-    try {
-      await confirmPhoneVerificationMutation.mutateAsync({
-        phone: customerPhone,
-        code: verificationCode,
-      });
-      setVerifiedPhone(customerPhone);
-      showToast({ tone: 'success', title: 'Phone number verified' });
-    } catch (error) {
-      showToast({
-        tone: 'danger',
-        title: 'Could not verify code',
-        description: describeError(error),
-      });
-    }
-  }
 
   // Wait for a pause in typing before asking for quotes, one request per method.
   const [typedGovernorate, setTypedGovernorate] = useState('');
@@ -284,15 +211,6 @@ export default function CheckoutPage() {
   }
 
   const onSubmit = handleSubmit(async (values) => {
-    if (!isPhoneVerified) {
-      showToast({
-        tone: 'danger',
-        title: 'Verify your phone number',
-        description:
-          'Send and confirm the WhatsApp code before placing the order.',
-      });
-      return;
-    }
     try {
       const { savePhoneToAccount, ...details } = values;
       const order = await placeOrderMutation.mutateAsync({
@@ -382,39 +300,17 @@ export default function CheckoutPage() {
                   errorText={errors.customerEmail?.message}
                   {...register('customerEmail')}
                 />
-                <div className="flex items-end gap-2">
-                  <Input
-                    label="Phone"
-                    type="tel"
-                    helperText={
-                      customer.phone && !isNewPhone
-                        ? 'Your account number — change it for this order if you like'
-                        : 'e.g. 07700000000'
-                    }
-                    errorText={errors.customerPhone?.message}
-                    className="flex-1"
-                    {...register('customerPhone')}
-                  />
-                  {verificationRequired &&
-                    (isPhoneVerified ? (
-                      <span className="text-success-500 flex h-10 items-center gap-1 whitespace-nowrap px-1 text-sm font-medium">
-                        ✓ Verified
-                      </span>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        isLoading={requestPhoneVerificationMutation.isPending}
-                        disabled={!customerPhone}
-                        onClick={handleSendCode}
-                        className="h-10 whitespace-nowrap"
-                      >
-                        {codeSentFor === customerPhone
-                          ? 'Resend code'
-                          : 'Send code'}
-                      </Button>
-                    ))}
-                </div>
+                <Input
+                  label="Phone"
+                  type="tel"
+                  helperText={
+                    customer.phone && !isNewPhone
+                      ? 'Your account number — change it for this order if you like'
+                      : 'e.g. 07700000000'
+                  }
+                  errorText={errors.customerPhone?.message}
+                  {...register('customerPhone')}
+                />
                 {isNewPhone && (
                   <Checkbox
                     label={
@@ -425,35 +321,6 @@ export default function CheckoutPage() {
                     {...register('savePhoneToAccount')}
                   />
                 )}
-
-                {verificationRequired &&
-                  !isPhoneVerified &&
-                  codeSentFor === customerPhone && (
-                    <div className="flex items-end gap-2">
-                      <Input
-                        label="WhatsApp code"
-                        helperText={
-                          devCode
-                            ? `Dev mode — code: ${devCode} (no WhatsApp account configured yet)`
-                            : 'Sent to your phone over WhatsApp'
-                        }
-                        value={verificationCode}
-                        onChange={(event) =>
-                          setVerificationCode(event.target.value)
-                        }
-                        className="flex-1"
-                      />
-                      <Button
-                        type="button"
-                        isLoading={confirmPhoneVerificationMutation.isPending}
-                        disabled={!verificationCode}
-                        onClick={handleVerifyCode}
-                        className="bg-brand-plum text-brand-paper hover:bg-brand-berry h-10 whitespace-nowrap"
-                      >
-                        Verify
-                      </Button>
-                    </div>
-                  )}
               </CardContent>
             </Card>
 
@@ -587,7 +454,7 @@ export default function CheckoutPage() {
               type="submit"
               size="lg"
               isLoading={placeOrderMutation.isPending}
-              disabled={!settings || isPricingDelivery}
+              disabled={isPricingDelivery}
               className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
             >
               Place order

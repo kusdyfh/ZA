@@ -10,18 +10,6 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export interface PhoneVerificationRequestResult {
-  phone: string;
-  expiresInSeconds: number;
-  /** Only present outside production (dev/test convenience — no real WhatsApp account yet). */
-  code?: string;
-}
-
-export interface PhoneVerificationConfirmResult {
-  phone: string;
-  verified: true;
-}
-
 export interface OrderItem {
   id: string;
   variantId: string | null;
@@ -94,11 +82,6 @@ export interface PlaceOrderInput {
   addressId?: string;
   /** Also make this phone the account phone (otherwise it is used for this order only). */
   savePhoneToAccount?: boolean;
-}
-
-export interface CheckoutSettings {
-  /** Whether the WhatsApp code step is needed (it can be switched off for testing, never in production). */
-  phoneVerificationRequired: boolean;
 }
 
 export interface InitiateCardCheckoutInput {

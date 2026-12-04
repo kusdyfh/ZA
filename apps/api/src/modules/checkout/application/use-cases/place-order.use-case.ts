@@ -7,15 +7,9 @@ import {
   type CartRepository,
 } from '../../domain/repositories/cart.repository';
 import {
-  PHONE_VERIFICATION_CODE_REPOSITORY,
-  type PhoneVerificationCodeRepository,
-} from '../../domain/repositories/phone-verification-code.repository';
-import {
   CustomerAccountRequiredError,
   InvalidPhoneNumberError,
-  PhoneNotVerifiedError,
 } from '../../domain/errors/checkout.errors';
-import { CHECKOUT_SETTINGS, type CheckoutSettings } from '../checkout-settings';
 import {
   PRODUCT_VARIANT_REPOSITORY,
   type ProductVariantRepository,
@@ -100,14 +94,11 @@ export class PlaceOrderUseCase {
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
     @Inject(SHIPMENT_REPOSITORY) private readonly shipments: ShipmentRepository,
-    @Inject(PHONE_VERIFICATION_CODE_REPOSITORY)
-    private readonly phoneVerificationCodes: PhoneVerificationCodeRepository,
     private readonly createStockReservation: CreateStockReservationUseCase,
     private readonly confirmStockReservation: ConfirmStockReservationUseCase,
     private readonly releaseStockReservation: ReleaseStockReservationUseCase,
     private readonly quoteShippingRate: QuoteShippingRateUseCase,
     private readonly storeContext: StoreContext,
-    @Inject(CHECKOUT_SETTINGS) private readonly settings: CheckoutSettings,
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<Order> {
@@ -130,20 +121,12 @@ export class PlaceOrderUseCase {
       country: input.shippingCountry,
     });
 
-    // Phone is required and WhatsApp-verified before an order can be
-    // placed (product decision — email is optional instead). Normalized
-    // to E.164 so it matches exactly what RequestPhoneVerificationUseCase/
-    // ConfirmPhoneVerificationUseCase stored the code under. Verification
-    // can be switched off for a testing phase (never in production).
+    // Phone is required (product decision — email is optional instead) but
+    // not verified: the signed-in account is what an order is tied to.
+    // Normalized to E.164 so every order stores the same format.
     const normalizedPhone = normalizeIraqiPhone(input.customerPhone);
     if (!normalizedPhone) {
       throw new InvalidPhoneNumberError();
-    }
-    const verification = this.settings.phoneVerificationRequired
-      ? await this.phoneVerificationCodes.findLatestByPhone(normalizedPhone)
-      : null;
-    if (this.settings.phoneVerificationRequired && (!verification || !verification.isUsableForOrder())) {
-      throw new PhoneNotVerifiedError();
     }
 
     const storeId = await this.storeContext.getCurrentStoreId();
@@ -280,12 +263,6 @@ export class PlaceOrderUseCase {
     });
 
     await this.carts.clear(cart.id);
-
-    // Single-use: this exact verification can't be replayed onto another order.
-    if (verification) {
-      verification.markConsumed();
-      await this.phoneVerificationCodes.save(verification);
-    }
 
     return order;
   }
