@@ -1,11 +1,13 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CreateProductVariantUseCase } from '../application/use-cases/create-product-variant.use-case';
 import { UpdateProductVariantUseCase } from '../application/use-cases/update-product-variant.use-case';
 import { DeleteProductVariantUseCase } from '../application/use-cases/delete-product-variant.use-case';
 import { ListProductVariantsUseCase } from '../application/use-cases/list-product-variants.use-case';
+import { SyncProductVariantsUseCase } from '../application/use-cases/sync-product-variants.use-case';
 import { CreateProductVariantDto } from '../application/dto/create-product-variant.dto';
 import { UpdateProductVariantDto } from '../application/dto/update-product-variant.dto';
+import { SyncProductVariantsDto } from '../application/dto/sync-product-variants.dto';
 import { ProductVariantResponseDto } from '../application/dto/product-variant-response.dto';
 import { RequirePermission } from '../../../shared/decorators/require-permission.decorator';
 import { PERMISSION_KEYS } from '../../identity/domain/constants/permissions.constants';
@@ -20,6 +22,7 @@ export class ProductVariantsController {
     private readonly updateProductVariant: UpdateProductVariantUseCase,
     private readonly deleteProductVariant: DeleteProductVariantUseCase,
     private readonly listProductVariants: ListProductVariantsUseCase,
+    private readonly syncProductVariants: SyncProductVariantsUseCase,
   ) {}
 
   @Post()
@@ -35,6 +38,23 @@ export class ProductVariantsController {
   @ApiOkResponse({ type: ProductVariantResponseDto, isArray: true })
   async listByProduct(@Param('productId') productId: string): Promise<ProductVariantResponseDto[]> {
     const variants = await this.listProductVariants.execute({ productId });
+    return variants.map((variant) => ProductVariantResponseDto.fromDomain(variant));
+  }
+
+  /**
+   * Replaces the product's whole variant set (the admin product builder):
+   * rows with an `id` are kept and updated, rows without one are created,
+   * and variants left out are removed. All-or-nothing; every problem found
+   * comes back in `error.details`, each naming its row.
+   */
+  @Put('by-product/:productId')
+  @RequirePermission(PERMISSION_KEYS.PRODUCTS_MANAGE)
+  @ApiOkResponse({ type: ProductVariantResponseDto, isArray: true })
+  async syncByProduct(
+    @Param('productId') productId: string,
+    @Body() dto: SyncProductVariantsDto,
+  ): Promise<ProductVariantResponseDto[]> {
+    const variants = await this.syncProductVariants.execute({ productId, variants: dto.variants });
     return variants.map((variant) => ProductVariantResponseDto.fromDomain(variant));
   }
 

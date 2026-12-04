@@ -19,6 +19,7 @@ import { AdjustStockUseCase } from './application/use-cases/adjust-stock.use-cas
 import { GetVariantStockUseCase } from './application/use-cases/get-variant-stock.use-case';
 import { ListLowStockVariantsUseCase } from './application/use-cases/list-low-stock-variants.use-case';
 import { SetLowStockThresholdUseCase } from './application/use-cases/set-low-stock-threshold.use-case';
+import { GetStockLevelsUseCase, SetStockLevelsUseCase } from './application/use-cases/stock-levels.use-cases';
 
 import { ProcessReturnUseCase } from './application/use-cases/process-return.use-case';
 import { ListStockMovementsUseCase } from './application/use-cases/list-stock-movements.use-case';
@@ -58,6 +59,8 @@ const USE_CASE_PROVIDERS = [
   ReceiveStockUseCase,
   AdjustStockUseCase,
   GetVariantStockUseCase,
+  GetStockLevelsUseCase,
+  SetStockLevelsUseCase,
   ListLowStockVariantsUseCase,
   SetLowStockThresholdUseCase,
 

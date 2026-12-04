@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../infrastructure/prisma/prisma.service';
 import { VariantStock } from '../../domain/entities/variant-stock.entity';
 import type {
@@ -27,12 +28,24 @@ export class PrismaVariantStockRepository implements VariantStockRepository {
   }
 
   async ensureExists(variantId: string, warehouseId: string): Promise<VariantStock> {
-    const record = await this.prisma.variantStock.upsert({
-      where: { variantId_warehouseId: { variantId, warehouseId } },
-      update: {},
-      create: { variantId, warehouseId, quantity: 0 },
-    });
-    return VariantStockMapper.toDomain(record);
+    const where = { variantId_warehouseId: { variantId, warehouseId } };
+    try {
+      const record = await this.prisma.variantStock.upsert({
+        where,
+        update: {},
+        create: { variantId, warehouseId, quantity: 0 },
+      });
+      return VariantStockMapper.toDomain(record);
+    } catch (error) {
+      // Prisma's upsert is a read-then-write, so two requests creating the first row for the same
+      // variant at once (e.g. reading and setting a new variant's stock together) can both try to
+      // insert; the loser gets a unique-constraint error although the row now exists. Read it.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const record = await this.prisma.variantStock.findUnique({ where });
+        if (record) return VariantStockMapper.toDomain(record);
+      }
+      throw error;
+    }
   }
 
   async listWithThreshold(warehouseId?: string): Promise<VariantStock[]> {

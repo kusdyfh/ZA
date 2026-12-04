@@ -10,10 +10,14 @@ test.describe('Products', () => {
 
     await page.getByText('Relaxed Fit Scrub Pants').click();
     await expect(page.getByRole('heading', { name: 'Relaxed Fit Scrub Pants' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Variants' })).toBeVisible();
+    // Details, variants, stock and photos are one product builder; specifications and tags stay as tabs.
+    await expect(page.getByRole('tab', { name: 'Product setup', selected: true })).toBeVisible();
+    const steps = page.getByRole('navigation', { name: 'Product setup steps' });
+    await steps.getByRole('button', { name: /Variants & stock/ }).click();
+    await expect(page.getByRole('textbox', { name: /^SKU for / }).first()).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Variants' }).click();
-    await expect(page.getByRole('tab', { name: 'Variants', selected: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Specifications' }).click();
+    await expect(page.getByRole('tab', { name: 'Specifications', selected: true })).toBeVisible();
   });
 
   test('creates a new product', async ({ page }) => {

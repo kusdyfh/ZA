@@ -13,11 +13,16 @@ import {
   COLOR_REPOSITORY,
   type ColorRepository,
 } from '../../domain/repositories/color.repository';
+import {
+  PRODUCT_VARIANT_REPOSITORY,
+  type ProductVariantRepository,
+} from '../../domain/repositories/product-variant.repository';
 import { ProductPolicy } from '../../domain/policies/product-policy';
 import { PRODUCT_MEDIA_TYPE } from '../../domain/constants/product-media-type.constants';
 import { SeoMetadata } from '../../domain/value-objects/seo-metadata.vo';
 import {
   ColorNotFoundError,
+  MediaColorNotOnProductError,
   ProductNotFoundError,
 } from '../../domain/errors/catalog.errors';
 
@@ -33,7 +38,9 @@ export interface SetProductMediaInput {
  * cover, cover must be an image, every image has alt text, and — if the
  * product is currently Active — the new set must still include a cover.
  * An entry may name the `colorId` it shows (the storefront gallery filters
- * on it); every referenced color must exist in the current store. Also
+ * on it); every referenced color must exist in the current store and be
+ * one of the product's own variant colors — an image for a color the
+ * product isn't sold in would never be shown, so it is a mistake. Also
  * keeps `Product.seo.ogImageUrl` synced to the cover image per
  * docs/product/03-PRODUCTS.md §SEO ("defaults to the primary product
  * image") — list/grid views only carry `ogImageUrl`, not the full media
@@ -46,6 +53,7 @@ export class SetProductMediaUseCase {
     private readonly media: ProductMediaRepository,
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
     @Inject(COLOR_REPOSITORY) private readonly colors: ColorRepository,
+    @Inject(PRODUCT_VARIANT_REPOSITORY) private readonly variants: ProductVariantRepository,
     private readonly storeContext: StoreContext,
   ) {}
 
@@ -69,6 +77,15 @@ export class SetProductMediaUseCase {
     for (const colorId of colorIds) {
       if (!(await this.colors.findById(storeId, colorId))) {
         throw new ColorNotFoundError(colorId);
+      }
+    }
+    if (colorIds.length > 0) {
+      const productColors = new Set(
+        (await this.variants.listByProduct(storeId, product.id)).map((variant) => variant.colorId),
+      );
+      const stray = colorIds.find((colorId) => !productColors.has(colorId));
+      if (stray) {
+        throw new MediaColorNotOnProductError(stray);
       }
     }
 

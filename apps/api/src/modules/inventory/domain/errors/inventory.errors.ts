@@ -1,3 +1,4 @@
+import type { ApiErrorDetail } from '@za/types';
 import { DomainError } from '../../../../shared/errors/domain-error';
 
 export class InvalidNameError extends DomainError {
@@ -81,5 +82,18 @@ export class ReservationNotReleasableError extends DomainError {
   readonly code = 'RESERVATION_NOT_RELEASABLE';
   constructor(status: string) {
     super(`Cannot release a reservation in "${status}" status.`);
+  }
+}
+
+/** One or more of the stock counts sent together are not acceptable; `details` names each row. */
+export class StockLevelsInvalidError extends DomainError {
+  readonly code = 'STOCK_LEVELS_INVALID';
+  constructor(details: ApiErrorDetail[]) {
+    super(
+      details.length === 1
+        ? (details[0]?.message ?? 'The stock counts are not valid.')
+        : `The stock counts have ${details.length} problems to fix.`,
+      details,
+    );
   }
 }

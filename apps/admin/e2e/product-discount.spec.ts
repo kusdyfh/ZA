@@ -16,8 +16,15 @@ test.describe('Product discount price', () => {
     await page.getByLabel('Price', { exact: true }).fill('100');
     await page.getByLabel('Discount price').fill('80');
     await page.getByLabel('Category').selectOption({ label: 'Bottoms' });
-    await page.getByRole('button', { name: 'Create product' }).click();
+    await page.getByRole('button', { name: /Create product & continue/ }).click();
+    await page.waitForURL(/\/products\/[^/]+\?step=variants/);
     await expect(page.getByRole('heading', { name: productName })).toBeVisible();
+
+    // Back to the details step of the product builder.
+    await page
+      .getByRole('navigation', { name: 'Product setup steps' })
+      .getByRole('button', { name: /Details/ })
+      .click();
     await expect(page.getByLabel('Discount price')).toHaveValue('80');
 
     // 0 is not a discount: the form refuses it and sends nothing.
@@ -28,7 +35,7 @@ test.describe('Product discount price', () => {
       }
     });
     await page.getByLabel('Discount price').fill('0');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: /Save & continue/ }).click();
     await expect(page.getByText(/must be greater than zero/i)).toBeVisible();
     expect(patchRequests).toBe(0);
 
@@ -38,7 +45,7 @@ test.describe('Product discount price', () => {
       (response) =>
         response.request().method() === 'PATCH' && /\/catalog\/products\/[^/]+$/.test(response.url()),
     );
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: /Save & continue/ }).click();
     const response = await saved;
 
     expect(response.request().postDataJSON()).not.toHaveProperty('discountPrice');

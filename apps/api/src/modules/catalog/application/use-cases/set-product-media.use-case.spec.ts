@@ -2,6 +2,8 @@ import { SetProductMediaUseCase } from './set-product-media.use-case';
 import type { ProductMediaRepository } from '../../domain/repositories/product-media.repository';
 import type { ProductRepository } from '../../domain/repositories/product.repository';
 import type { ColorRepository } from '../../domain/repositories/color.repository';
+import type { ProductVariantRepository } from '../../domain/repositories/product-variant.repository';
+import type { ProductVariant } from '../../domain/entities/product-variant.entity';
 import type { Color } from '../../domain/entities/color.entity';
 import type { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import {
@@ -15,6 +17,7 @@ import { PRODUCT_STATUS } from '../../domain/constants/product-status.constants'
 import { PRODUCT_MEDIA_TYPE } from '../../domain/constants/product-media-type.constants';
 import {
   ColorNotFoundError,
+  MediaColorNotOnProductError,
   ImageAltTextRequiredError,
   LastCoverImageOfActiveProductError,
   MultipleCoverImagesError,
@@ -53,6 +56,7 @@ describe('SetProductMediaUseCase', () => {
   let media: jest.Mocked<ProductMediaRepository>;
   let products: jest.Mocked<ProductRepository>;
   let colors: jest.Mocked<ColorRepository>;
+  let variants: Pick<jest.Mocked<ProductVariantRepository>, 'listByProduct'>;
   let storeContext: StoreContext;
   let useCase: SetProductMediaUseCase;
 
@@ -77,10 +81,20 @@ describe('SetProductMediaUseCase', () => {
       list: jest.fn(),
       delete: jest.fn(),
     };
+    // The product is sold in color-1 only.
+    variants = {
+      listByProduct: jest.fn().mockResolvedValue([{ colorId: 'color-1' } as ProductVariant]),
+    };
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
     } as unknown as StoreContext;
-    useCase = new SetProductMediaUseCase(media, products, colors, storeContext);
+    useCase = new SetProductMediaUseCase(
+      media,
+      products,
+      colors,
+      variants as unknown as ProductVariantRepository,
+      storeContext,
+    );
   });
 
   it('throws ProductNotFoundError when the product does not exist', async () => {
@@ -198,6 +212,37 @@ describe('SetProductMediaUseCase', () => {
     expect(colors.findById).toHaveBeenCalledTimes(1);
     expect(colors.findById).toHaveBeenCalledWith('store-1', 'color-1');
     expect(media.replaceForProduct).toHaveBeenCalledWith('prod-1', entries);
+  });
+
+  it("rejects an image for a color none of the product's variants has", async () => {
+    products.findById.mockResolvedValue(buildProduct());
+    colors.findById.mockResolvedValue({ id: 'color-2' } as Color);
+    await expect(
+      useCase.execute({
+        productId: 'prod-1',
+        media: [
+          {
+            type: PRODUCT_MEDIA_TYPE.IMAGE,
+            url: 'https://example.com/a.jpg',
+            altText: 'A',
+            isCover: true,
+            colorId: 'color-2',
+          },
+        ],
+      }),
+    ).rejects.toThrow(MediaColorNotOnProductError);
+    expect(media.replaceForProduct).not.toHaveBeenCalled();
+  });
+
+  it('does not look up variants when every image is shared by all colors', async () => {
+    products.findById.mockResolvedValue(buildProduct({ status: PRODUCT_STATUS.DRAFT }));
+    await useCase.execute({
+      productId: 'prod-1',
+      media: [
+        { type: PRODUCT_MEDIA_TYPE.IMAGE, url: 'https://example.com/a.jpg', altText: 'A', isCover: true, colorId: null },
+      ],
+    });
+    expect(variants.listByProduct).not.toHaveBeenCalled();
   });
 
   it('rejects media tagged with an unknown color before writing anything', async () => {

@@ -10,10 +10,12 @@ import { GetVariantStockUseCase } from '../application/use-cases/get-variant-sto
 import { ListLowStockVariantsUseCase } from '../application/use-cases/list-low-stock-variants.use-case';
 import { SetLowStockThresholdUseCase } from '../application/use-cases/set-low-stock-threshold.use-case';
 import { ListStockMovementsUseCase } from '../application/use-cases/list-stock-movements.use-case';
+import { GetStockLevelsUseCase, SetStockLevelsUseCase } from '../application/use-cases/stock-levels.use-cases';
 import { ReceiveStockDto } from '../application/dto/receive-stock.dto';
 import { AdjustStockDto } from '../application/dto/adjust-stock.dto';
 import { ProcessReturnDto } from '../application/dto/process-return.dto';
 import { SetLowStockThresholdDto } from '../application/dto/set-low-stock-threshold.dto';
+import { SetStockLevelsDto, StockLevelsQueryDto } from '../application/dto/stock-levels.dto';
 import { VariantStockResponseDto } from '../application/dto/variant-stock-response.dto';
 import { StockMovementResponseDto } from '../application/dto/stock-movement-response.dto';
 import { RequirePermission } from '../../../shared/decorators/require-permission.decorator';
@@ -43,6 +45,8 @@ export class StockController {
     private readonly listLowStockVariants: ListLowStockVariantsUseCase,
     private readonly setLowStockThreshold: SetLowStockThresholdUseCase,
     private readonly listStockMovements: ListStockMovementsUseCase,
+    private readonly getStockLevels: GetStockLevelsUseCase,
+    private readonly setStockLevels: SetStockLevelsUseCase,
   ) {}
 
   @Post('receive')
@@ -77,6 +81,26 @@ export class StockController {
       variantStock: VariantStockResponseDto.fromDomain(result.variantStock, result.variantStock.quantity, false),
       movement: StockMovementResponseDto.fromDomain(result.movement),
     };
+  }
+
+  /** Current stock for several variants in one request (the product builder's stock column). */
+  @Post('levels/query')
+  @RequirePermission(PERMISSION_KEYS.INVENTORY_VIEW)
+  @ApiOkResponse({ description: 'Current stock, available-to-sell, and low-stock status for each variant.' })
+  async queryLevels(@Body() dto: StockLevelsQueryDto) {
+    return this.getStockLevels.execute({ variantIds: dto.variantIds, warehouseId: dto.warehouseId });
+  }
+
+  /**
+   * Sets several variants to the on-hand counts given, recording RECEIVE /
+   * STOCKTAKE_CORRECTION movements for the differences. All-or-nothing;
+   * every problem comes back in `error.details`.
+   */
+  @Put('levels')
+  @RequirePermission(PERMISSION_KEYS.INVENTORY_ADJUST)
+  @ApiOkResponse({ description: 'The resulting stock for each variant that was sent.' })
+  async putLevels(@Body() dto: SetStockLevelsDto, @CurrentActor() actor: ActorRef) {
+    return this.setStockLevels.execute({ ...dto, actor });
   }
 
   @Get('low-stock')

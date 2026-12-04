@@ -8,6 +8,48 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.21 — Admin: One Guided Product Builder (2026-11-07)
+
+Setting up a product no longer means hopping between separate Details,
+Variants and Media tabs (and copying variant IDs into Inventory to add
+stock). Creating and editing a product now happen in one guided builder.
+
+- **Four steps, in order:** Details → Variants & stock → Photos → Review &
+  publish. A progress bar and step list show where you are, what is done,
+  what needs attention and what has unsaved changes. Later steps unlock once
+  the product exists; after that any step can be visited, and nothing typed
+  is lost by moving between steps (or to the Specifications/Tags tabs).
+  Leaving the page with unsaved work asks first.
+- **Variants & stock:** tick the colors and sizes and the builder lays out
+  every combination with a suggested SKU (`ZAYRA-PINK-M`), an optional price
+  override and an on-hand stock count, with "apply to all" for price and
+  stock. New colors and sizes can be added inline. Missing or repeated SKUs
+  and barcodes (letter case ignored), duplicate color+size pairs, a 0 price
+  override, and stock below what carts already hold are flagged on the row
+  before anything is sent. Unticking a color or size of a saved product
+  lists the variants (and stock) that saving would remove, with "Keep them".
+- **Photos:** drag-and-drop upload, the first photo becomes the cover, alt
+  text pre-filled from the file name and required, reorder, and each photo
+  can be tied to one of the product's own colors, with a per-color count
+  that highlights colors without a photo of their own.
+- **Review & publish:** a storefront-style preview and a checklist (required
+  vs recommended). Publish saves any unsaved step first and only goes live
+  when the required items pass; Save as draft, Unpublish and Archive are
+  there too.
+- **API (all-or-nothing, every problem reported per row):**
+  `PUT /catalog/product-variants/by-product/:productId` replaces a product's
+  variant set in one transaction (kept variants keep their stock and order
+  history; SKUs can even be swapped between them);
+  `POST /inventory/stock/levels/query` and `PUT /inventory/stock/levels`
+  read and set several variants' stock at once, recorded as RECEIVE /
+  STOCKTAKE_CORRECTION movements. Photos can only be assigned to a color the
+  product has (`MEDIA_COLOR_NOT_ON_PRODUCT`). Domain errors can now carry
+  `details`. Fixed a race where reading and setting a new variant's stock at
+  the same time failed with a 500.
+- Admin: optional `NEXT_PUBLIC_STOREFRONT_URL` (default
+  `http://localhost:3000`) so previews can show images stored as storefront
+  paths. No new dependencies; no database migration.
+
 ### Epic 14.20 — The Arabic Tagline Rises as You Scroll (2026-10-09)
 
 The calligraphy card on the homepage now reveals its lettering as the visitor

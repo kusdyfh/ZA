@@ -1,3 +1,4 @@
+import type { ApiErrorDetail } from '@za/types';
 import { DomainError } from '../../../../shared/errors/domain-error';
 
 export class InvalidNameError extends DomainError {
@@ -235,5 +236,32 @@ export class LastCoverImageOfActiveProductError extends DomainError {
   readonly code = 'LAST_COVER_IMAGE_OF_ACTIVE_PRODUCT';
   constructor() {
     super('Cannot remove the cover image of an Active product — archive or draft it first.');
+  }
+}
+
+/**
+ * A product's whole variant set, as sent by the product builder, has one or
+ * more problems (a missing or repeated SKU, two variants with the same
+ * color and size, an unknown color...). Every problem found is listed in
+ * `details`, each naming the row it is about (`variants[2].sku`).
+ */
+export class VariantSetInvalidError extends DomainError {
+  readonly code = 'VARIANT_SET_INVALID';
+  constructor(details: ApiErrorDetail[]) {
+    super(
+      details.length === 1
+        ? (details[0]?.message ?? 'The variants are not valid.')
+        : `The variants have ${details.length} problems to fix.`,
+      details,
+    );
+  }
+}
+
+export class MediaColorNotOnProductError extends DomainError {
+  readonly code = 'MEDIA_COLOR_NOT_ON_PRODUCT';
+  constructor(colorId: string) {
+    super(
+      `An image is set to a color (${colorId}) that none of this product's variants has. Pick one of the product's colors, or share the image with all colors.`,
+    );
   }
 }

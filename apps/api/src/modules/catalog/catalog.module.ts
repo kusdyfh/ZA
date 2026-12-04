@@ -7,6 +7,7 @@ import { PRODUCT_REPOSITORY } from './domain/repositories/product.repository';
 import { COLOR_REPOSITORY } from './domain/repositories/color.repository';
 import { SIZE_REPOSITORY } from './domain/repositories/size.repository';
 import { PRODUCT_VARIANT_REPOSITORY } from './domain/repositories/product-variant.repository';
+import { PRODUCT_VARIANT_SET_REPOSITORY } from './domain/repositories/product-variant-set.repository';
 import { PRODUCT_MEDIA_REPOSITORY } from './domain/repositories/product-media.repository';
 import { PRODUCT_SPECIFICATION_REPOSITORY } from './domain/repositories/product-specification.repository';
 import { PRODUCT_RELATION_REPOSITORY } from './domain/repositories/product-relation.repository';
@@ -68,6 +69,7 @@ import { CreateProductVariantUseCase } from './application/use-cases/create-prod
 import { UpdateProductVariantUseCase } from './application/use-cases/update-product-variant.use-case';
 import { DeleteProductVariantUseCase } from './application/use-cases/delete-product-variant.use-case';
 import { ListProductVariantsUseCase } from './application/use-cases/list-product-variants.use-case';
+import { SyncProductVariantsUseCase } from './application/use-cases/sync-product-variants.use-case';
 
 import { SetProductMediaUseCase } from './application/use-cases/set-product-media.use-case';
 import { ListProductMediaUseCase } from './application/use-cases/list-product-media.use-case';
@@ -126,6 +128,8 @@ const REPOSITORY_PROVIDERS = [
     provide: PRODUCT_VARIANT_REPOSITORY,
     useClass: PrismaProductVariantRepository,
   },
+  // The same Prisma repository also serves whole-set operations (the product builder).
+  { provide: PRODUCT_VARIANT_SET_REPOSITORY, useExisting: PRODUCT_VARIANT_REPOSITORY },
   { provide: PRODUCT_MEDIA_REPOSITORY, useClass: PrismaProductMediaRepository },
   {
     provide: PRODUCT_SPECIFICATION_REPOSITORY,
@@ -183,6 +187,7 @@ const USE_CASE_PROVIDERS = [
   UpdateProductVariantUseCase,
   DeleteProductVariantUseCase,
   ListProductVariantsUseCase,
+  SyncProductVariantsUseCase,
 
   SetProductMediaUseCase,
   ListProductMediaUseCase,
