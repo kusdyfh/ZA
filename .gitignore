@@ -53,3 +53,12 @@ apps/api/uploads/
 # Local-only raw source photos (not part of the app; used to upload product media manually)
 .heic-preview/
 صور المنتجات/
+
+# Next.js SWC cache
+.swc/
+
+# Stray duplicates left by copy-paste or file sync
+# (e.g. "page-Copy20261008094912.tsx", "packages/ui(2)/")
+*-Copy[0-9]*.*
+*([0-9])/
+*([0-9]).*
