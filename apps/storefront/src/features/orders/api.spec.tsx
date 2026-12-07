@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type * as ApiClient from '@/lib/api/client';
 import { apiFetch } from '@/lib/api/client';
-import { usePlaceOrderMutation } from './api';
+import { useCustomerAuth } from '@/lib/auth/auth-context';
+import {
+  ORDER_STATUS_REFRESH_MS,
+  useCustomerOrdersQuery,
+  usePlaceOrderMutation,
+} from './api';
 import type { PlaceOrderInput } from './types';
 
 jest.mock('@/lib/api/client', () => ({
@@ -13,6 +18,7 @@ jest.mock('@/lib/api/client', () => ({
 jest.mock('@/lib/auth/auth-context', () => ({ useCustomerAuth: jest.fn() }));
 
 const apiFetchMock = apiFetch as jest.Mock;
+const useCustomerAuthMock = useCustomerAuth as jest.Mock;
 
 function renderPlaceOrder() {
   const client = new QueryClient({
@@ -59,5 +65,49 @@ describe('usePlaceOrderMutation', () => {
     expect(client.getQueryState(['cart', 'customer-cart'])?.isInvalidated).toBe(
       true,
     );
+  });
+});
+
+describe('useCustomerOrdersQuery', () => {
+  function renderOrders(options?: { live?: boolean }) {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    return renderHook(() => useCustomerOrdersQuery(options), { wrapper });
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    apiFetchMock.mockReset();
+    apiFetchMock.mockResolvedValue([]);
+    useCustomerAuthMock.mockReturnValue({ isAuthenticated: true });
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it('re-checks the orders every minute on a live page, so a status the store changes shows up', async () => {
+    renderOrders({ live: true });
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      jest.advanceTimersByTime(ORDER_STATUS_REFRESH_MS);
+    });
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(2));
+    expect(apiFetchMock).toHaveBeenLastCalledWith('/customers/me/orders');
+  });
+
+  it('does not keep re-checking elsewhere', async () => {
+    renderOrders();
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      jest.advanceTimersByTime(ORDER_STATUS_REFRESH_MS * 3);
+    });
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
   });
 });

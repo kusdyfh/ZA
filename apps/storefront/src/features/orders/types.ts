@@ -56,6 +56,8 @@ export interface Order {
   currencyCode: string;
   paymentMethod: string;
   paymentStatus: string;
+  /** The delivery method chosen at checkout; null if it has since been deleted. */
+  shippingMethodId: string | null;
   cancelReason: string | null;
   items: OrderItem[];
   statusHistory: OrderStatusHistoryEntry[];

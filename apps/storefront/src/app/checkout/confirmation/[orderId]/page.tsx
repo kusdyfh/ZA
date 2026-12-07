@@ -20,13 +20,13 @@ export default function OrderConfirmationPage({
         <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
           <ErrorState
             title="We couldn't find that confirmation"
-            description="This page only works right after placing an order in this browser session. If you have an account, sign in to see your order in Order History."
+            description="This page only works right after placing an order in this browser session. Your order is in My orders, where you can follow it."
             action={
               <Button
                 onClick={() => router.push('/account/orders')}
                 className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
               >
-                Go to order history
+                Go to my orders
               </Button>
             }
             iconClassName="text-brand-dusty dark:text-neutral-500"
@@ -55,6 +55,10 @@ export default function OrderConfirmationPage({
           Order #{order.orderNumber} has been placed and will be paid via Cash
           on Delivery.
         </Text>
+        <Text muted className="mt-1">
+          You can follow it at every step, from preparing to delivery, in My
+          orders.
+        </Text>
 
         <Card className="rounded-brand-lg border-brand-petal-100 bg-brand-paper shadow-brand-tight mt-8 text-start dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none">
           <CardContent className="flex flex-col gap-3">
@@ -79,13 +83,19 @@ export default function OrderConfirmationPage({
           </CardContent>
         </Card>
 
-        <div className="mt-8 flex justify-center gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button
             variant="outline"
             onClick={() => router.push('/shop')}
             className="rounded-brand-pill border-brand-plum text-brand-plum hover:bg-brand-blush"
           >
             Continue shopping
+          </Button>
+          <Button
+            onClick={() => router.push(`/account/orders/${order.id}`)}
+            className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
+          >
+            Track your order
           </Button>
         </div>
       </div>

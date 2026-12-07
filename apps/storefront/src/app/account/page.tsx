@@ -23,6 +23,9 @@ import {
   useChangePasswordMutation,
   useUpdateProfileMutation,
 } from '@/features/customer/api';
+import { useCustomerOrdersQuery } from '@/features/orders/api';
+import { ActiveOrderCard } from '@/features/orders/components/order-card';
+import { orderStatusKind } from '@/features/orders/order-status';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -31,7 +34,10 @@ const profileSchema = z.object({
   phone: z
     .string()
     .optional()
-    .refine((value) => !value || isValidIraqiPhone(value), 'Enter an Iraqi mobile number, e.g. 07701234567'),
+    .refine(
+      (value) => !value || isValidIraqiPhone(value),
+      'Enter an Iraqi mobile number, e.g. 07701234567',
+    ),
   marketingOptIn: z.boolean().optional(),
 });
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -187,6 +193,37 @@ function ChangePasswordForm() {
   );
 }
 
+/** The newest order still on its way, up front — so following it is one tap from the account icon. */
+function OrderInProgress() {
+  const { data: orders } = useCustomerOrdersQuery({ live: true });
+  const inProgress =
+    orders?.filter((order) => orderStatusKind(order.status) === 'active') ?? [];
+  const [latest] = inProgress;
+  if (!latest) return null;
+
+  return (
+    <section aria-labelledby="order-in-progress" className="mb-6">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2
+          id="order-in-progress"
+          className="text-brand-ink font-display text-lg font-semibold dark:text-neutral-50"
+        >
+          Order in progress
+        </h2>
+        {inProgress.length > 1 && (
+          <Link
+            href="/account/orders"
+            className="text-brand-plum text-sm font-medium hover:underline dark:text-pink-300"
+          >
+            See all {inProgress.length}
+          </Link>
+        )}
+      </div>
+      <ActiveOrderCard order={latest} />
+    </section>
+  );
+}
+
 function AccountContent() {
   const { logout } = useCustomerAuth();
 
@@ -213,16 +250,16 @@ function AccountContent() {
 
         <nav className="mb-6 flex gap-4 text-sm">
           <Link
+            href="/account/orders"
+            className="text-brand-plum font-medium hover:underline dark:text-pink-300"
+          >
+            My orders
+          </Link>
+          <Link
             href="/account/addresses"
             className="text-brand-plum font-medium hover:underline dark:text-pink-300"
           >
             Addresses
-          </Link>
-          <Link
-            href="/account/orders"
-            className="text-brand-plum font-medium hover:underline dark:text-pink-300"
-          >
-            Order history
           </Link>
           <Link
             href="/account/wishlist"
@@ -231,6 +268,8 @@ function AccountContent() {
             Wishlist
           </Link>
         </nav>
+
+        <OrderInProgress />
 
         <div className="flex flex-col gap-6">
           <ProfileForm />

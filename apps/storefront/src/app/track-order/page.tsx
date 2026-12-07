@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -15,6 +16,7 @@ import {
   Spinner,
   Text,
 } from '@za/ui';
+import { useCustomerAuth } from '@/lib/auth/auth-context';
 import { useTrackShipmentQuery } from '@/features/shipping/api';
 import type { ShipmentStatus } from '@/features/shipping/types';
 
@@ -38,6 +40,7 @@ const trackSchema = z.object({
 type TrackFormValues = z.infer<typeof trackSchema>;
 
 export default function TrackOrderPage() {
+  const { isAuthenticated } = useCustomerAuth();
   const [submitted, setSubmitted] = useState<TrackFormValues | null>(null);
   const {
     register,
@@ -72,6 +75,19 @@ export default function TrackOrderPage() {
           Enter your order number and the email you used at checkout to see its
           shipping status.
         </Text>
+
+        {isAuthenticated && (
+          <p className="rounded-brand-md border-brand-petal-100 bg-brand-paper text-brand-ink mb-8 border p-4 text-sm dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
+            You&apos;re signed in, so there&apos;s no need to look an order up:{' '}
+            <Link
+              href="/account/orders"
+              className="text-brand-plum font-medium hover:underline dark:text-pink-300"
+            >
+              My orders
+            </Link>{' '}
+            shows every order you placed, with each step as it happens.
+          </p>
+        )}
 
         <Card className="rounded-brand-lg border-brand-petal-100 bg-brand-paper shadow-brand-tight mb-8 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none">
           <CardContent>

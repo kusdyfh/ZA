@@ -616,7 +616,11 @@ export default function OrderDetailPage() {
             options={ADVANCE_TARGETS.map((value) => ({ value, label: value }))}
             {...advanceForm.register('status')}
           />
-          <Input label="Note (optional)" {...advanceForm.register('note')} />
+          <Input
+            label="Note (optional)"
+            helperText="The customer sees this note under the new status on their order page."
+            {...advanceForm.register('note')}
+          />
           <Button
             type="submit"
             isLoading={advanceMutation.isPending}

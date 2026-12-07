@@ -43,12 +43,30 @@ export function useOrderConfirmationQuery(orderId: string) {
   });
 }
 
-export function useCustomerOrdersQuery() {
+/** How often an open orders page re-checks for a status the store changed. */
+export const ORDER_STATUS_REFRESH_MS = 60_000;
+
+interface CustomerOrdersQueryOptions {
+  /**
+   * Keep the orders current while the page is open: re-check every
+   * minute (paused while the tab is hidden) and on returning to the tab,
+   * so a status changed in the admin shows up without a reload.
+   */
+  live?: boolean;
+}
+
+export function useCustomerOrdersQuery({
+  live = false,
+}: CustomerOrdersQueryOptions = {}) {
   const { isAuthenticated } = useCustomerAuth();
   return useQuery({
     queryKey: [ORDERS_KEY],
     queryFn: () => apiFetch<Order[]>('/customers/me/orders'),
     enabled: isAuthenticated,
+    ...(live && {
+      refetchInterval: ORDER_STATUS_REFRESH_MS,
+      refetchOnWindowFocus: true,
+    }),
   });
 }
 
@@ -58,8 +76,11 @@ export function useCustomerOrdersQuery() {
  * detail view finds the order in that same list rather than fabricating
  * a lookup the API doesn't offer.
  */
-export function useCustomerOrderQuery(orderId: string) {
-  const ordersQuery = useCustomerOrdersQuery();
+export function useCustomerOrderQuery(
+  orderId: string,
+  options?: CustomerOrdersQueryOptions,
+) {
+  const ordersQuery = useCustomerOrdersQuery(options);
   return {
     ...ordersQuery,
     data: ordersQuery.data?.find((order) => order.id === orderId),
