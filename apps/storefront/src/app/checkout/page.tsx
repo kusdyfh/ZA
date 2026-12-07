@@ -106,6 +106,7 @@ export default function CheckoutPage() {
     register,
     handleSubmit,
     setValue,
+    clearErrors,
     watch,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
@@ -155,9 +156,14 @@ export default function CheckoutPage() {
     Boolean(shippingGovernorate) &&
     (typedGovernorate !== (shippingGovernorate ?? '').trim() || isQuoteLoading);
 
+  // A "Place order" pressed before delivery was confirmed leaves an error on
+  // this hidden field, and react-hook-form doesn't re-check a value set in
+  // code — so drop that error once a method for the governorate is found.
+  const shippingMethodId = shippingMethod?.id ?? '';
   useEffect(() => {
-    setValue('shippingMethodId', shippingMethod?.id ?? '');
-  }, [shippingMethod?.id, setValue]);
+    setValue('shippingMethodId', shippingMethodId);
+    if (shippingMethodId) clearErrors('shippingMethodId');
+  }, [shippingMethodId, setValue, clearErrors]);
 
   useEffect(() => {
     if (customer) {
@@ -195,7 +201,10 @@ export default function CheckoutPage() {
     if (preferred) {
       fillAddress(preferred);
     } else {
-      setValue('shippingFullName', `${customer.firstName} ${customer.lastName}`);
+      setValue(
+        'shippingFullName',
+        `${customer.firstName} ${customer.lastName}`,
+      );
       if (customer.phone) setValue('shippingPhone', customer.phone);
     }
   }, [customer, addressesLoaded, addresses, setValue, fillAddress]);

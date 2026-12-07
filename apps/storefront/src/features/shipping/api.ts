@@ -53,7 +53,7 @@ export function useAutoShippingMethod(
   governorate: string,
   subtotal: number | null,
 ): AutoShippingChoice {
-  const { data: methods } = useShippingMethodsQuery();
+  const { data: methods, isError: methodsFailed } = useShippingMethodsQuery();
   const isEnabled = Boolean(governorate) && subtotal !== null;
   const quotes = useQueries({
     queries: (methods ?? []).map((method) => ({
@@ -73,12 +73,22 @@ export function useAutoShippingMethod(
     })),
   });
 
-  if (!isEnabled || !methods) {
+  if (!isEnabled) {
     return {
       method: null,
       quote: null,
       isChecking: false,
       isUnavailable: false,
+    };
+  }
+  // The method list itself hasn't arrived: still checking, or — if it can't
+  // be loaded — delivery can't be priced right now.
+  if (!methods) {
+    return {
+      method: null,
+      quote: null,
+      isChecking: !methodsFailed,
+      isUnavailable: methodsFailed,
     };
   }
 

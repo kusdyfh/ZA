@@ -30,7 +30,9 @@ jest.mock('@/features/addresses/api', () => ({ useAddressesQuery: jest.fn() }));
 jest.mock('@/features/orders/api', () => ({
   usePlaceOrderMutation: jest.fn(),
 }));
-jest.mock('@/features/shipping/api', () => ({ useAutoShippingMethod: jest.fn() }));
+jest.mock('@/features/shipping/api', () => ({
+  useAutoShippingMethod: jest.fn(),
+}));
 
 const useCustomerAuthMock = useCustomerAuth as jest.Mock;
 const useCartTokenMock = useCartToken as jest.Mock;
@@ -40,7 +42,14 @@ const usePlaceOrderMutationMock = usePlaceOrderMutation as jest.Mock;
 const useAutoShippingMethodMock = useAutoShippingMethod as jest.Mock;
 
 const CART = {
-  items: [{ variantId: 'v1', productName: 'Scrub Top', quantity: 2, lineTotal: 90000 }],
+  items: [
+    {
+      variantId: 'v1',
+      productName: 'Scrub Top',
+      quantity: 2,
+      lineTotal: 90000,
+    },
+  ],
   subtotal: 90000,
   currencyCode: 'IQD',
 };
@@ -70,7 +79,11 @@ const SAVED_BASRA = {
 };
 
 function signedIn(customer = CUSTOMER) {
-  useCustomerAuthMock.mockReturnValue({ customer, isInitializing: false, refreshCustomer: refreshCustomerMock });
+  useCustomerAuthMock.mockReturnValue({
+    customer,
+    isInitializing: false,
+    refreshCustomer: refreshCustomerMock,
+  });
 }
 
 describe('CheckoutPage', () => {
@@ -92,11 +105,15 @@ describe('CheckoutPage', () => {
       isUnavailable: false,
     });
     placeOrder = jest.fn().mockResolvedValue({ id: 'order-1' });
-    usePlaceOrderMutationMock.mockReturnValue({ mutateAsync: placeOrder, isPending: false });
+    usePlaceOrderMutationMock.mockReturnValue({
+      mutateAsync: placeOrder,
+      isPending: false,
+    });
   });
 
   /** What the n-th placed order sent. */
-  const sent = (n: number) => (placeOrder.mock.calls[n] as [Record<string, unknown>])[0];
+  const sent = (n: number) =>
+    (placeOrder.mock.calls[n] as [Record<string, unknown>])[0];
 
   /** Presses "Place order" once it is enabled (it waits while the delivery fee is worked out). */
   async function placeOrderWhenReady(user: ReturnType<typeof userEvent.setup>) {
@@ -106,34 +123,53 @@ describe('CheckoutPage', () => {
   }
 
   async function fillNewAddress(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText('Address line 1'), 'Al-Rasheed Street 123');
+    await user.type(
+      screen.getByLabelText('Address line 1'),
+      'Al-Rasheed Street 123',
+    );
     await user.selectOptions(screen.getByLabelText('Governorate'), 'Basra');
     await user.selectOptions(screen.getByLabelText('City'), 'Basra');
   }
 
   it('sends a signed-out visitor to sign in, to come back to their cart', () => {
-    useCustomerAuthMock.mockReturnValue({ customer: null, isInitializing: false, refreshCustomer: jest.fn() });
+    useCustomerAuthMock.mockReturnValue({
+      customer: null,
+      isInitializing: false,
+      refreshCustomer: jest.fn(),
+    });
     render(<CheckoutPage />);
 
-    expect(replaceMock).toHaveBeenCalledWith('/login?redirect=%2Fcart&reason=checkout');
-    expect(screen.queryByRole('button', { name: 'Place order' })).not.toBeInTheDocument();
+    expect(replaceMock).toHaveBeenCalledWith(
+      '/login?redirect=%2Fcart&reason=checkout',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Place order' }),
+    ).not.toBeInTheDocument();
   });
 
   it('waits for the sign-in check instead of redirecting a customer who is still loading', () => {
-    useCustomerAuthMock.mockReturnValue({ customer: null, isInitializing: true, refreshCustomer: jest.fn() });
+    useCustomerAuthMock.mockReturnValue({
+      customer: null,
+      isInitializing: true,
+      refreshCustomer: jest.fn(),
+    });
     render(<CheckoutPage />);
     expect(replaceMock).not.toHaveBeenCalled();
   });
 
-  it("fills in the account phone and name, and places the order", async () => {
+  it('fills in the account phone and name, and places the order', async () => {
     const user = userEvent.setup();
     render(<CheckoutPage />);
 
     const [contactPhone, deliveryPhone] = screen.getAllByLabelText('Phone');
     expect(contactPhone).toHaveValue('+9647700000000');
     expect(deliveryPhone).toHaveValue('+9647700000000');
-    expect(screen.queryByRole('button', { name: /send code/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/make this my account phone/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /send code/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/make this my account phone/i),
+    ).not.toBeInTheDocument();
 
     await fillNewAddress(user);
     await placeOrderWhenReady(user);
@@ -153,36 +189,61 @@ describe('CheckoutPage', () => {
   });
 
   it('starts from the default saved address and sends its id so it is updated, not duplicated', async () => {
-    useAddressesQueryMock.mockReturnValue({ data: [SAVED_BASRA], isSuccess: true });
+    useAddressesQueryMock.mockReturnValue({
+      data: [SAVED_BASRA],
+      isSuccess: true,
+    });
     const user = userEvent.setup();
     render(<CheckoutPage />);
 
-    await waitFor(() => expect(screen.getByLabelText('Address line 1')).toHaveValue('Al-Ashar Street 12'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Address line 1')).toHaveValue(
+        'Al-Ashar Street 12',
+      ),
+    );
     expect(screen.getByLabelText('Governorate')).toHaveValue('Basra');
-    expect(screen.getByText('Changes here also update this saved address for your next order.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Changes here also update this saved address for your next order.',
+      ),
+    ).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Address line 1'));
-    await user.type(screen.getByLabelText('Address line 1'), 'Al-Ashar Street 40');
+    await user.type(
+      screen.getByLabelText('Address line 1'),
+      'Al-Ashar Street 40',
+    );
     await placeOrderWhenReady(user);
 
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
-    expect(sent(0)).toMatchObject({ addressId: 'addr-1', shippingLine1: 'Al-Ashar Street 40' });
+    expect(sent(0)).toMatchObject({
+      addressId: 'addr-1',
+      shippingLine1: 'Al-Ashar Street 40',
+    });
   });
 
   it('uses a changed phone for this order only, unless the customer chooses to save it', async () => {
-    useAddressesQueryMock.mockReturnValue({ data: [SAVED_BASRA], isSuccess: true });
+    useAddressesQueryMock.mockReturnValue({
+      data: [SAVED_BASRA],
+      isSuccess: true,
+    });
     const user = userEvent.setup();
     render(<CheckoutPage />);
     const [contactPhone] = screen.getAllByLabelText('Phone');
 
     await user.clear(contactPhone!);
     await user.type(contactPhone!, '07809998877');
-    const saveBox = screen.getByLabelText('Also make this my account phone number');
+    const saveBox = screen.getByLabelText(
+      'Also make this my account phone number',
+    );
     expect(saveBox).not.toBeChecked();
 
     await placeOrderWhenReady(user);
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
-    expect(sent(0)).toMatchObject({ customerPhone: '07809998877', savePhoneToAccount: false });
+    expect(sent(0)).toMatchObject({
+      customerPhone: '07809998877',
+      savePhoneToAccount: false,
+    });
     expect(refreshCustomerMock).not.toHaveBeenCalled();
 
     await user.click(saveBox);
@@ -201,7 +262,9 @@ describe('CheckoutPage', () => {
     await fillNewAddress(user);
     await placeOrderWhenReady(user);
 
-    expect(await screen.findByText('Enter an Iraqi mobile number, e.g. 07701234567')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Enter an Iraqi mobile number, e.g. 07701234567'),
+    ).toBeInTheDocument();
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
@@ -209,22 +272,36 @@ describe('CheckoutPage', () => {
     const user = userEvent.setup();
     render(<CheckoutPage />);
 
-    expect(screen.queryByRole('button', { name: /send code/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /send code/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/whatsapp code/i)).not.toBeInTheDocument();
 
     await fillNewAddress(user);
     await placeOrderWhenReady(user);
 
     await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
-    expect(sent(0)).toEqual(expect.objectContaining({ customerPhone: '+9647700000000' }));
+    expect(sent(0)).toEqual(
+      expect.objectContaining({ customerPhone: '+9647700000000' }),
+    );
   });
 
   it('keeps "Place order" disabled while the delivery fee is still being worked out', async () => {
-    useAddressesQueryMock.mockReturnValue({ data: [SAVED_BASRA], isSuccess: true });
-    useAutoShippingMethodMock.mockReturnValue({ method: null, quote: null, isChecking: true, isUnavailable: false });
+    useAddressesQueryMock.mockReturnValue({
+      data: [SAVED_BASRA],
+      isSuccess: true,
+    });
+    useAutoShippingMethodMock.mockReturnValue({
+      method: null,
+      quote: null,
+      isChecking: true,
+      isUnavailable: false,
+    });
     const { rerender } = render(<CheckoutPage />);
 
-    await waitFor(() => expect(screen.getByLabelText('Governorate')).toHaveValue('Basra'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Governorate')).toHaveValue('Basra'),
+    );
     expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
 
     useAutoShippingMethodMock.mockReturnValue({
@@ -234,7 +311,50 @@ describe('CheckoutPage', () => {
       isUnavailable: false,
     });
     rerender(<CheckoutPage />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled(),
+    );
+  });
+
+  it('drops the delivery error once the governorate is priced, after an early "Place order"', async () => {
+    // Like the real hook: no delivery method until a governorate is chosen and priced.
+    useAutoShippingMethodMock.mockImplementation((governorate: string) =>
+      governorate
+        ? {
+            method: { id: 'method-1' },
+            quote: { fee: 5000 },
+            isChecking: false,
+            isUnavailable: false,
+          }
+        : {
+            method: null,
+            quote: null,
+            isChecking: false,
+            isUnavailable: false,
+          },
+    );
+    const user = userEvent.setup();
+    render(<CheckoutPage />);
+
+    await placeOrderWhenReady(user);
+    expect(
+      await screen.findByText('Governorate is required'),
+    ).toBeInTheDocument();
+    expect(placeOrder).not.toHaveBeenCalled();
+
+    await fillNewAddress(user);
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/couldn't confirm delivery to this governorate/),
+      ).not.toBeInTheDocument(),
+    );
+
+    await placeOrderWhenReady(user);
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(1));
+    expect(sent(0)).toMatchObject({
+      shippingGovernorate: 'Basra',
+      shippingMethodId: 'method-1',
+    });
   });
 
   it('offers Cash on Delivery only', () => {

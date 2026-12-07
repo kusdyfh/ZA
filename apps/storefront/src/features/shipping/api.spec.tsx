@@ -94,6 +94,28 @@ describe('useAutoShippingMethod', () => {
     await waitFor(() => expect(result.current.method?.id).toBe('express'));
   });
 
+  it('keeps checking while the list of delivery methods is still loading', async () => {
+    apiFetchMock.mockImplementation(() => new Promise(() => undefined));
+    const { result } = renderChoice('Basra', 10000);
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    expect(result.current).toEqual({
+      method: null,
+      quote: null,
+      isChecking: true,
+      isUnavailable: false,
+    });
+  });
+
+  it('reports delivery as unavailable when the delivery methods cannot be loaded', async () => {
+    apiFetchMock.mockRejectedValue(new Error('Network down'));
+    const { result } = renderChoice('Basra', 10000);
+
+    await waitFor(() => expect(result.current.isUnavailable).toBe(true));
+    expect(result.current.isChecking).toBe(false);
+    expect(result.current.method).toBeNull();
+  });
+
   it('reports delivery as unavailable when no method has a rate for the governorate', async () => {
     mockApi({ express: 'no-rate', standard: 'no-rate', economy: 'no-rate' });
     const { result } = renderChoice('Nowhere', 10000);
