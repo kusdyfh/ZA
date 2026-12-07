@@ -26,6 +26,10 @@ export function usePlaceOrderMutation() {
         queryClient.invalidateQueries({ queryKey: [ORDERS_KEY] }),
       ]);
     },
+    // A refused order often means the cart changed underneath the page (an
+    // item removed, or its product's colors and sizes rebuilt in the admin):
+    // reload it so checkout shows the cart as it really is.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
   });
 }
 
