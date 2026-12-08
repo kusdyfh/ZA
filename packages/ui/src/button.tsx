@@ -11,10 +11,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-pink-500 text-white hover:bg-pink-600 active:bg-pink-700 shadow-sm hover:shadow-md dark:bg-pink-600 dark:hover:bg-pink-500 dark:active:bg-pink-400',
-        secondary: 'bg-pink-100 text-pink-800 hover:bg-pink-200 dark:bg-pink-900/40 dark:text-pink-200 dark:hover:bg-pink-900/60',
-        outline: 'border border-neutral-300 bg-transparent text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800',
-        ghost: 'bg-transparent text-neutral-900 hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-800',
+        primary:
+          'bg-pink-500 text-white hover:bg-pink-600 active:bg-pink-700 shadow-sm hover:shadow-md dark:bg-pink-600 dark:hover:bg-pink-500 dark:active:bg-pink-400',
+        secondary:
+          'bg-pink-100 text-pink-800 hover:bg-pink-200 dark:bg-pink-900/40 dark:text-pink-200 dark:hover:bg-pink-900/60',
+        outline:
+          'border border-neutral-300 bg-transparent text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800',
+        ghost:
+          'bg-transparent text-neutral-900 hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-800',
         destructive: 'bg-danger-500 text-white hover:opacity-90',
         link: 'bg-transparent text-pink-700 underline-offset-4 hover:underline dark:text-pink-300',
       },
@@ -32,7 +36,8 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   isLoading?: boolean;
   leadingIcon?: ReactNode;
@@ -40,7 +45,16 @@ export interface ButtonProps
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, isLoading = false, leadingIcon, children, disabled, ...props },
+    {
+      className,
+      variant,
+      size,
+      isLoading = false,
+      leadingIcon,
+      children,
+      disabled,
+      ...props
+    },
     ref,
   ) => {
     return (
@@ -59,7 +73,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ) : (
           leadingIcon
         )}
-        {children}
+        {/*
+          The label sits in its own element so the spinner/icon above is
+          always inserted next to an element, never next to the label's bare
+          text. Browser page translation (Chrome's "Translate") swaps text
+          nodes for <font> elements behind React's back, so inserting before
+          the original text node threw "Failed to execute 'insertBefore' on
+          'Node'" the moment a translated button started loading.
+          `contents` keeps the layout exactly as before.
+        */}
+        <span className="contents">{children}</span>
       </button>
     );
   },
