@@ -6,7 +6,6 @@ import { Menu, LogOut, UserCircle } from 'lucide-react';
 import { ThemeToggle } from '@za/ui';
 import { ALL_NAV_ITEMS, navMessages } from '@/lib/nav-items';
 import { commonMessages, useMessages } from '@/lib/i18n';
-import { LanguageSwitch } from './language-switch';
 import { shellMessages } from './shell-messages';
 import { useAuth } from '@/lib/auth/auth-context';
 
@@ -45,7 +44,6 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <LanguageSwitch />
         <ThemeToggle />
         <div className="relative">
           <button
