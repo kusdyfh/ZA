@@ -2,11 +2,22 @@
 
 import { useState, type InputHTMLAttributes } from 'react';
 import { Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { Button, Callout, Card, CardContent, CardHeader, CardTitle, Input, useToast } from '@za/ui';
+import {
+  Button,
+  Callout,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  useToast,
+} from '@za/ui';
 import { cn } from '@za/shared';
 import { ApiError } from '@/lib/api/client';
 import { useCreateColorMutation, type Color } from '@/features/colors/api';
 import { useCreateSizeMutation, type Size } from '@/features/sizes/api';
+import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
+import { productMessages } from '../messages';
 import { axesOf, buildMatrix, type NamedOption } from './matrix';
 import { comboKey, parseStock, type DraftVariant } from './model';
 import type { RowErrors, StepCheck, VariantField } from './validation';
@@ -33,7 +44,9 @@ function CellInput({
         aria-invalid={error ? true : undefined}
         className={cn(
           'h-9 w-full rounded-md border bg-white px-2 text-sm text-neutral-900 outline-none focus:ring-2 focus:ring-pink-500/40 dark:bg-neutral-900 dark:text-neutral-100',
-          error ? 'border-danger-500' : 'border-neutral-300 dark:border-neutral-700',
+          error
+            ? 'border-danger-500'
+            : 'border-neutral-300 dark:border-neutral-700',
           className,
         )}
       />
@@ -66,7 +79,10 @@ export function VariantsStep({
   showErrors: boolean;
   stockEnabled: boolean;
 }) {
-  const colorOptions: NamedOption[] = colors.map((color) => ({ id: color.id, name: color.name }));
+  const colorOptions: NamedOption[] = colors.map((color) => ({
+    id: color.id,
+    name: color.name,
+  }));
   const sizeOptions: NamedOption[] = [...sizes]
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
     .map((size) => ({ id: size.id, name: size.label }));
@@ -76,18 +92,27 @@ export function VariantsStep({
   const [bulkPrice, setBulkPrice] = useState('');
   const [bulkStock, setBulkStock] = useState('');
   const { showToast } = useToast();
+  const t = useMessages(productMessages).variants;
 
   /** Inventory → Stock (movements, returns, thresholds) still looks variants up by id. */
   async function copyId(id: string) {
     try {
       await navigator.clipboard.writeText(id);
-      showToast({ tone: 'success', title: 'Variant ID copied', description: 'Paste it into Inventory → Stock.' });
+      showToast({
+        tone: 'success',
+        title: t.idCopied,
+        description: t.idCopiedDescription,
+      });
     } catch {
-      showToast({ tone: 'danger', title: 'Could not copy to clipboard' });
+      showToast({ tone: 'danger', title: t.couldNotCopy });
     }
   }
 
-  function relayout(chosenColors: NamedOption[], chosenSizes: NamedOption[], excluded = draft.excluded) {
+  function relayout(
+    chosenColors: NamedOption[],
+    chosenSizes: NamedOption[],
+    excluded = draft.excluded,
+  ) {
     const { rows, dropped } = buildMatrix({
       productSku,
       colors: chosenColors,
@@ -106,42 +131,67 @@ export function VariantsStep({
   }
 
   function updateRow(key: string, patch: Partial<DraftVariant>) {
-    onChange({ ...draft, rows: draft.rows.map((row) => (row.key === key ? { ...row, ...patch } : row)) });
+    onChange({
+      ...draft,
+      rows: draft.rows.map((row) =>
+        row.key === key ? { ...row, ...patch } : row,
+      ),
+    });
   }
 
   function removeRow(row: DraftVariant) {
-    const excluded = new Set(draft.excluded).add(comboKey(row.colorId, row.sizeId));
-    onChange({ rows: draft.rows.filter((item) => item.key !== row.key), parked: [...draft.parked, row], excluded });
+    const excluded = new Set(draft.excluded).add(
+      comboKey(row.colorId, row.sizeId),
+    );
+    onChange({
+      rows: draft.rows.filter((item) => item.key !== row.key),
+      parked: [...draft.parked, row],
+      excluded,
+    });
   }
 
   function restoreAll() {
     relayout(
-      axesOf([...draft.rows, ...draft.parked], colorOptions, sizeOptions).colors,
+      axesOf([...draft.rows, ...draft.parked], colorOptions, sizeOptions)
+        .colors,
       axesOf([...draft.rows, ...draft.parked], colorOptions, sizeOptions).sizes,
       new Set(),
     );
   }
 
   function applyToAll(field: 'priceOverride' | 'stock', value: string) {
-    onChange({ ...draft, rows: draft.rows.map((row) => ({ ...row, [field]: value })) });
+    onChange({
+      ...draft,
+      rows: draft.rows.map((row) => ({ ...row, [field]: value })),
+    });
   }
 
   const goingAway = draft.parked.filter((row) => row.id);
-  const stockGoingAway = goingAway.reduce((sum, row) => sum + (row.savedStock ?? 0), 0);
-  const errorsFor = (key: string) => ({ ...(showErrors ? check.rowErrors[key] : {}), ...serverErrors[key] });
+  const stockGoingAway = goingAway.reduce(
+    (sum, row) => sum + (row.savedStock ?? 0),
+    0,
+  );
+  const errorsFor = (key: string) => ({
+    ...(showErrors ? check.rowErrors[key] : {}),
+    ...serverErrors[key],
+  });
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Colors</CardTitle>
+            <CardTitle>{t.colors}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="mb-3 text-sm text-neutral-500 dark:text-neutral-400">
-              Tick every color this product comes in. None if it has no color choice.
+              {t.colorsHelp}
             </p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Colors">
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label={t.colors}
+            >
               {colors.map((color) => {
                 const isOn = axes.colors.some((item) => item.id === color.id);
                 return (
@@ -149,7 +199,12 @@ export function VariantsStep({
                     key={color.id}
                     type="button"
                     aria-pressed={isOn}
-                    onClick={() => relayout(toggle(axes.colors, colorOptions, color), axes.sizes)}
+                    onClick={() =>
+                      relayout(
+                        toggle(axes.colors, colorOptions, color),
+                        axes.sizes,
+                      )
+                    }
                     className={cn(
                       'flex items-center gap-2 rounded-full border py-1 pe-3 ps-1 text-sm',
                       isOn
@@ -162,7 +217,9 @@ export function VariantsStep({
                       style={{ backgroundColor: color.hexCode }}
                       aria-hidden="true"
                     >
-                      {isOn && <Check className="h-3.5 w-3.5 text-white mix-blend-difference" />}
+                      {isOn && (
+                        <Check className="h-3.5 w-3.5 text-white mix-blend-difference" />
+                      )}
                     </span>
                     {color.name}
                   </button>
@@ -170,7 +227,10 @@ export function VariantsStep({
               })}
               <NewColor
                 onCreated={(color) =>
-                  relayout([...axes.colors, { id: color.id, name: color.name }], axes.sizes)
+                  relayout(
+                    [...axes.colors, { id: color.id, name: color.name }],
+                    axes.sizes,
+                  )
                 }
               />
             </div>
@@ -179,13 +239,17 @@ export function VariantsStep({
 
         <Card>
           <CardHeader>
-            <CardTitle>Sizes</CardTitle>
+            <CardTitle>{t.sizes}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="mb-3 text-sm text-neutral-500 dark:text-neutral-400">
-              Tick every size it is sold in. None for one-size items.
+              {t.sizesHelp}
             </p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Sizes">
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label={t.sizes}
+            >
               {sizeOptions.map((size) => {
                 const isOn = axes.sizes.some((item) => item.id === size.id);
                 return (
@@ -193,7 +257,12 @@ export function VariantsStep({
                     key={size.id}
                     type="button"
                     aria-pressed={isOn}
-                    onClick={() => relayout(axes.colors, toggle(axes.sizes, sizeOptions, size))}
+                    onClick={() =>
+                      relayout(
+                        axes.colors,
+                        toggle(axes.sizes, sizeOptions, size),
+                      )
+                    }
                     className={cn(
                       'min-w-[2.75rem] rounded-full border px-3 py-1.5 text-sm font-medium',
                       isOn
@@ -205,7 +274,14 @@ export function VariantsStep({
                   </button>
                 );
               })}
-              <NewSize onCreated={(size) => relayout(axes.colors, [...axes.sizes, { id: size.id, name: size.label }])} />
+              <NewSize
+                onCreated={(size) =>
+                  relayout(axes.colors, [
+                    ...axes.sizes,
+                    { id: size.id, name: size.label },
+                  ])
+                }
+              />
             </div>
           </CardContent>
         </Card>
@@ -215,20 +291,29 @@ export function VariantsStep({
         <Callout tone="warning">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              {goingAway.length === 1 ? '1 saved variant' : `${goingAway.length} saved variants`} will be removed when
-              you save
-              {stockGoingAway > 0 ? `, with ${stockGoingAway} units of stock` : ''}:{' '}
-              {goingAway
-                .map((row) =>
-                  [row.colorId && colorById.get(row.colorId)?.name, row.sizeId && sizeById.get(row.sizeId)?.label]
-                    .filter(Boolean)
-                    .join(' / ') || row.sku,
-                )
-                .join(', ')}
-              .
+              {t.goingAway(
+                goingAway.length,
+                stockGoingAway,
+                goingAway
+                  .map(
+                    (row) =>
+                      [
+                        row.colorId && colorById.get(row.colorId)?.name,
+                        row.sizeId && sizeById.get(row.sizeId)?.label,
+                      ]
+                        .filter(Boolean)
+                        .join(' / ') || row.sku,
+                  )
+                  .join(t.listSeparator),
+              )}
             </span>
-            <Button size="sm" variant="outline" leadingIcon={<RotateCcw className="h-4 w-4" />} onClick={restoreAll}>
-              Keep them
+            <Button
+              size="sm"
+              variant="outline"
+              leadingIcon={<RotateCcw className="h-4 w-4" />}
+              onClick={restoreAll}
+            >
+              {t.keepThem}
             </Button>
           </div>
         </Callout>
@@ -237,16 +322,28 @@ export function VariantsStep({
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>Variants</CardTitle>
-            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400" aria-live="polite">
+            <CardTitle>{t.title}</CardTitle>
+            <p
+              className="mt-1 text-sm text-neutral-500 dark:text-neutral-400"
+              aria-live="polite"
+            >
               {axes.colors.length > 0 && axes.sizes.length > 0
-                ? `${axes.colors.length} colors × ${axes.sizes.length} sizes = ${draft.rows.length} variants`
-                : `${draft.rows.length} ${draft.rows.length === 1 ? 'variant' : 'variants'}`}
+                ? t.matrixSummary(
+                    axes.colors.length,
+                    axes.sizes.length,
+                    draft.rows.length,
+                  )
+                : t.variantCount(draft.rows.length)}
             </p>
           </div>
           {draft.excluded.size > 0 && (
-            <Button size="sm" variant="ghost" leadingIcon={<RotateCcw className="h-4 w-4" />} onClick={restoreAll}>
-              Bring back removed combinations
+            <Button
+              size="sm"
+              variant="ghost"
+              leadingIcon={<RotateCcw className="h-4 w-4" />}
+              onClick={restoreAll}
+            >
+              {t.bringBack}
             </Button>
           )}
         </CardHeader>
@@ -256,23 +353,26 @@ export function VariantsStep({
               <div className="flex items-end gap-2">
                 <div className="flex-1">
                   <Input
-                    label="Price override for all"
+                    label={t.priceForAll}
                     type="number"
                     step="0.01"
-                    placeholder="Empty = product price"
+                    placeholder={t.emptyIsProductPrice}
                     value={bulkPrice}
                     onChange={(event) => setBulkPrice(event.target.value)}
                   />
                 </div>
-                <Button variant="outline" onClick={() => applyToAll('priceOverride', bulkPrice)}>
-                  Apply
+                <Button
+                  variant="outline"
+                  onClick={() => applyToAll('priceOverride', bulkPrice)}
+                >
+                  {t.apply}
                 </Button>
               </div>
               {stockEnabled && (
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <Input
-                      label="Stock for all"
+                      label={t.stockForAll}
                       type="number"
                       min={0}
                       step={1}
@@ -280,41 +380,61 @@ export function VariantsStep({
                       onChange={(event) => setBulkStock(event.target.value)}
                     />
                   </div>
-                  <Button variant="outline" disabled={parseStock(bulkStock) === null} onClick={() => applyToAll('stock', bulkStock)}>
-                    Apply
+                  <Button
+                    variant="outline"
+                    disabled={parseStock(bulkStock) === null}
+                    onClick={() => applyToAll('stock', bulkStock)}
+                  >
+                    {t.apply}
                   </Button>
                 </div>
               )}
             </div>
           )}
 
-          {showErrors && check.formErrors.map((message) => (
-            <p key={message} className="text-danger-500 mb-3 text-sm" role="alert">
-              {message}
-            </p>
-          ))}
+          {showErrors &&
+            check.formErrors.map((message) => (
+              <p
+                key={message}
+                className="text-danger-500 mb-3 text-sm"
+                role="alert"
+              >
+                {message}
+              </p>
+            ))}
 
           {draft.rows.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead>
-                  <tr className="border-b border-neutral-200 text-left text-xs font-medium uppercase text-neutral-500 dark:border-neutral-800">
-                    <th className="py-2 pe-3">Variant</th>
-                    <th className="py-2 pe-3">SKU</th>
-                    <th className="py-2 pe-3">Barcode</th>
-                    <th className="py-2 pe-3">Price override</th>
-                    {stockEnabled && <th className="py-2 pe-3">Stock</th>}
-                    <th className="w-20 py-2"><span className="sr-only">Actions</span></th>
+                  <tr className="border-b border-neutral-200 text-start text-xs font-medium uppercase text-neutral-500 dark:border-neutral-800">
+                    <th className="py-2 pe-3">{t.variant}</th>
+                    <th className="py-2 pe-3">{t.sku}</th>
+                    <th className="py-2 pe-3">{t.barcode}</th>
+                    <th className="py-2 pe-3">{t.priceOverride}</th>
+                    {stockEnabled && <th className="py-2 pe-3">{t.stock}</th>}
+                    <th className="w-20 py-2">
+                      <span className="sr-only">{t.actions}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {draft.rows.map((row) => {
-                    const color = row.colorId ? colorById.get(row.colorId) : undefined;
-                    const size = row.sizeId ? sizeById.get(row.sizeId) : undefined;
-                    const label = [color?.name, size?.label].filter(Boolean).join(' / ') || 'One option';
+                    const color = row.colorId
+                      ? colorById.get(row.colorId)
+                      : undefined;
+                    const size = row.sizeId
+                      ? sizeById.get(row.sizeId)
+                      : undefined;
+                    const label =
+                      [color?.name, size?.label].filter(Boolean).join(' / ') ||
+                      t.oneOption;
                     const errors = errorsFor(row.key);
                     return (
-                      <tr key={row.key} className="border-b border-neutral-100 align-top dark:border-neutral-800/70">
+                      <tr
+                        key={row.key}
+                        className="border-b border-neutral-100 align-top dark:border-neutral-800/70"
+                      >
                         <td className="py-2 pe-3">
                           <div className="flex items-center gap-2 pt-1.5">
                             {color && (
@@ -324,58 +444,86 @@ export function VariantsStep({
                                 aria-hidden="true"
                               />
                             )}
-                            <span className="font-medium text-neutral-900 dark:text-neutral-100">{label}</span>
+                            <span className="font-medium text-neutral-900 dark:text-neutral-100">
+                              {label}
+                            </span>
                             {!row.id && (
                               <span className="rounded bg-pink-100 px-1.5 text-[10px] font-semibold uppercase text-pink-800 dark:bg-pink-900/50 dark:text-pink-200">
-                                New
+                                {t.newBadge}
                               </span>
                             )}
                           </div>
-                          {errors.combination && <p className="text-danger-500 mt-1 text-xs">{errors.combination}</p>}
+                          {errors.combination && (
+                            <p className="text-danger-500 mt-1 text-xs">
+                              {errors.combination}
+                            </p>
+                          )}
                         </td>
                         <td className="py-2 pe-3">
                           <CellInput
-                            aria-label={`SKU for ${label}`}
+                            aria-label={t.skuFor(label)}
+                            dir="ltr"
                             value={row.sku}
                             error={errors.sku}
-                            onChange={(event) => updateRow(row.key, { sku: event.target.value })}
+                            onChange={(event) =>
+                              updateRow(row.key, { sku: event.target.value })
+                            }
                           />
                         </td>
                         <td className="py-2 pe-3">
                           <CellInput
-                            aria-label={`Barcode for ${label}`}
-                            placeholder="Optional"
+                            aria-label={t.barcodeFor(label)}
+                            dir="ltr"
+                            placeholder={t.optional}
                             value={row.barcode}
                             error={errors.barcode}
-                            onChange={(event) => updateRow(row.key, { barcode: event.target.value })}
+                            onChange={(event) =>
+                              updateRow(row.key, {
+                                barcode: event.target.value,
+                              })
+                            }
                           />
                         </td>
                         <td className="py-2 pe-3">
                           <CellInput
-                            aria-label={`Price override for ${label}`}
+                            aria-label={t.priceOverrideFor(label)}
                             type="number"
                             step="0.01"
                             inputMode="decimal"
-                            placeholder={productPrice ? String(productPrice) : 'Product price'}
+                            placeholder={
+                              productPrice
+                                ? String(productPrice)
+                                : t.productPrice
+                            }
                             value={row.priceOverride}
                             error={errors.priceOverride}
-                            onChange={(event) => updateRow(row.key, { priceOverride: event.target.value })}
+                            onChange={(event) =>
+                              updateRow(row.key, {
+                                priceOverride: event.target.value,
+                              })
+                            }
                           />
                         </td>
                         {stockEnabled && (
                           <td className="py-2 pe-3">
                             <CellInput
-                              aria-label={`Stock for ${label}`}
+                              aria-label={t.stockFor(label)}
                               type="number"
                               min={0}
                               step={1}
                               inputMode="numeric"
                               value={row.stock}
                               error={errors.stock}
-                              onChange={(event) => updateRow(row.key, { stock: event.target.value })}
+                              onChange={(event) =>
+                                updateRow(row.key, {
+                                  stock: event.target.value,
+                                })
+                              }
                             />
                             {row.reserved > 0 && !errors.stock && (
-                              <p className="mt-1 text-xs text-neutral-500">{row.reserved} in carts</p>
+                              <p className="mt-1 text-xs text-neutral-500">
+                                {t.inCarts(row.reserved)}
+                              </p>
                             )}
                           </td>
                         )}
@@ -383,8 +531,8 @@ export function VariantsStep({
                           {row.id && (
                             <button
                               type="button"
-                              aria-label={`Copy the variant ID of ${label}`}
-                              title="Copy variant ID (for Inventory → Stock)"
+                              aria-label={t.copyIdOf(label)}
+                              title={t.copyIdTitle}
                               onClick={() => void copyId(row.id!)}
                               className="mt-0.5 rounded-md p-2 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                             >
@@ -393,8 +541,8 @@ export function VariantsStep({
                           )}
                           <button
                             type="button"
-                            aria-label={`Remove ${label}`}
-                            title="Remove this combination"
+                            aria-label={t.removeNamed(label)}
+                            title={t.removeTitle}
                             onClick={() => removeRow(row)}
                             className="hover:bg-danger-500/10 hover:text-danger-500 mt-0.5 rounded-md p-2 text-neutral-500"
                           >
@@ -412,10 +560,13 @@ export function VariantsStep({
           {draft.rows.length === 0 && (
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-neutral-300 px-6 py-8 text-center dark:border-neutral-700">
               <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                Tick colors and sizes above, or sell it as a single item.
+                {t.emptyHelp}
               </p>
-              <Button variant="outline" onClick={() => relayout([], [], new Set())}>
-                Sell as one item
+              <Button
+                variant="outline"
+                onClick={() => relayout([], [], new Set())}
+              >
+                {t.sellAsOne}
               </Button>
             </div>
           )}
@@ -436,23 +587,31 @@ export function VariantsStep({
 function NewColor({ onCreated }: { onCreated: (color: Color) => void }) {
   const createMutation = useCreateColorMutation();
   const { showToast } = useToast();
+  const t = useMessages(productMessages).variants;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState('');
   const [hex, setHex] = useState('#E8567F');
   const [error, setError] = useState<string | null>(null);
 
   async function add() {
-    if (!name.trim()) return setError('Give the color a name');
-    if (!HEX_PATTERN.test(hex)) return setError('Use a 6-digit hex code, e.g. #E8567F');
+    if (!name.trim()) return setError(t.nameColor);
+    if (!HEX_PATTERN.test(hex)) return setError(t.hexInvalid);
     try {
-      const color = await createMutation.mutateAsync({ name: name.trim(), hexCode: hex.toUpperCase() });
-      showToast({ tone: 'success', title: `Color "${color.name}" added` });
+      const color = await createMutation.mutateAsync({
+        name: name.trim(),
+        hexCode: hex.toUpperCase(),
+      });
+      showToast({ tone: 'success', title: t.colorAdded(color.name) });
       onCreated(color);
       setIsOpen(false);
       setName('');
       setError(null);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not add the color.');
+      setError(
+        caught instanceof ApiError ? describeError(caught) : t.couldNotAddColor,
+      );
     }
   }
 
@@ -463,7 +622,7 @@ function NewColor({ onCreated }: { onCreated: (color: Color) => void }) {
         onClick={() => setIsOpen(true)}
         className="flex items-center gap-1 rounded-full border border-dashed border-neutral-400 px-3 py-1 text-sm text-neutral-600 hover:border-pink-500 hover:text-pink-600 dark:text-neutral-400"
       >
-        <Plus className="h-4 w-4" aria-hidden="true" /> New color
+        <Plus className="h-4 w-4" aria-hidden="true" /> {t.newColor}
       </button>
     );
   }
@@ -471,18 +630,23 @@ function NewColor({ onCreated }: { onCreated: (color: Color) => void }) {
     <div className="flex w-full flex-wrap items-end gap-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-700">
       <input
         type="color"
-        aria-label="Shade"
+        aria-label={t.shade}
         value={HEX_PATTERN.test(hex) ? hex : '#000000'}
         onChange={(event) => setHex(event.target.value.toUpperCase())}
         className="h-10 w-12 cursor-pointer rounded-sm border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
       />
       <div className="w-28">
-        <Input label="Hex" value={hex} onChange={(event) => setHex(event.target.value.trim())} />
+        <Input
+          label={t.hex}
+          dir="ltr"
+          value={hex}
+          onChange={(event) => setHex(event.target.value.trim())}
+        />
       </div>
       <div className="min-w-[10rem] flex-1">
         <Input
-          label="Name"
-          placeholder="e.g. وردي فاتح / Dusty Rose"
+          label={t.name}
+          placeholder={t.colorNamePlaceholder}
           value={name}
           autoFocus
           onChange={(event) => setName(event.target.value)}
@@ -495,10 +659,10 @@ function NewColor({ onCreated }: { onCreated: (color: Color) => void }) {
         />
       </div>
       <Button variant="outline" onClick={() => setIsOpen(false)}>
-        Cancel
+        {common.actions.cancel}
       </Button>
       <Button isLoading={createMutation.isPending} onClick={() => void add()}>
-        Add
+        {common.actions.add}
       </Button>
       {error && <p className="text-danger-500 w-full text-xs">{error}</p>}
     </div>
@@ -507,12 +671,15 @@ function NewColor({ onCreated }: { onCreated: (color: Color) => void }) {
 
 function NewSize({ onCreated }: { onCreated: (size: Size) => void }) {
   const createMutation = useCreateSizeMutation();
+  const t = useMessages(productMessages).variants;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
   const [isOpen, setIsOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   async function add() {
-    if (!label.trim()) return setError('Give the size a label');
+    if (!label.trim()) return setError(t.nameSize);
     try {
       const size = await createMutation.mutateAsync({ label: label.trim() });
       onCreated(size);
@@ -520,7 +687,9 @@ function NewSize({ onCreated }: { onCreated: (size: Size) => void }) {
       setLabel('');
       setError(null);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not add the size.');
+      setError(
+        caught instanceof ApiError ? describeError(caught) : t.couldNotAddSize,
+      );
     }
   }
 
@@ -531,7 +700,7 @@ function NewSize({ onCreated }: { onCreated: (size: Size) => void }) {
         onClick={() => setIsOpen(true)}
         className="flex items-center gap-1 rounded-full border border-dashed border-neutral-400 px-3 py-1.5 text-sm text-neutral-600 hover:border-pink-500 hover:text-pink-600 dark:text-neutral-400"
       >
-        <Plus className="h-4 w-4" aria-hidden="true" /> New size
+        <Plus className="h-4 w-4" aria-hidden="true" /> {t.newSize}
       </button>
     );
   }
@@ -539,8 +708,8 @@ function NewSize({ onCreated }: { onCreated: (size: Size) => void }) {
     <div className="flex w-full items-end gap-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-700">
       <div className="flex-1">
         <Input
-          label="Size label"
-          placeholder="e.g. 3XL"
+          label={t.sizeLabel}
+          placeholder={t.sizePlaceholder}
           value={label}
           autoFocus
           onChange={(event) => setLabel(event.target.value)}
@@ -553,10 +722,10 @@ function NewSize({ onCreated }: { onCreated: (size: Size) => void }) {
         />
       </div>
       <Button variant="outline" onClick={() => setIsOpen(false)}>
-        Cancel
+        {common.actions.cancel}
       </Button>
       <Button isLoading={createMutation.isPending} onClick={() => void add()}>
-        Add
+        {common.actions.add}
       </Button>
       {error && <p className="text-danger-500 w-full text-xs">{error}</p>}
     </div>

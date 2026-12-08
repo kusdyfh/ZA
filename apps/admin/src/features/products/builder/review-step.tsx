@@ -5,10 +5,23 @@ import { Badge, Card, CardContent, CardHeader, CardTitle } from '@za/ui';
 import { formatCurrency } from '@za/shared';
 import type { Color } from '@/features/colors/api';
 import type { Size } from '@/features/sizes/api';
+import {
+  commonMessages,
+  labelFor,
+  useFormat,
+  useLocale,
+  useMessages,
+} from '@/lib/i18n';
+import { productMessages } from '../messages';
 import type { ProductStatus } from '../types';
 import type { DetailsValues } from './details-step';
 import { MediaPreview } from './media-preview';
-import { parseOverride, parseStock, type DraftMedia, type DraftVariant } from './model';
+import {
+  parseOverride,
+  parseStock,
+  type DraftMedia,
+  type DraftVariant,
+} from './model';
 import type { StepKey } from './stepper';
 import type { ReadinessItem } from './validation';
 
@@ -46,6 +59,10 @@ export function ReviewStep({
   unsavedSteps: string[];
   onGoTo: (step: StepKey) => void;
 }) {
+  const t = useMessages(productMessages).review;
+  const common = useMessages(commonMessages);
+  const format = useFormat();
+  const { locale } = useLocale();
   const cover = media.find((entry) => entry.isCover && entry.type === 'IMAGE');
   const colorIds = new Set(variants.map((row) => row.colorId));
   const sizeIds = new Set(variants.map((row) => row.sizeId));
@@ -55,65 +72,92 @@ export function ReviewStep({
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const price = Number(details.price) || 0;
   const discount = details.discountPrice;
-  const hasDiscount = discount !== undefined && discount > 0 && discount < price;
-  const money = (value: number) => formatCurrency(value, { currency });
+  const hasDiscount =
+    discount !== undefined && discount > 0 && discount < price;
+  const money = (value: number) =>
+    locale === 'ar'
+      ? format.money(value, currency)
+      : formatCurrency(value, { currency });
   const overrides = variants
     .map((row) => parseOverride(row.priceOverride))
-    .filter((value): value is number => value !== undefined && !Number.isNaN(value));
-  const totalStock = variants.reduce((sum, row) => sum + (parseStock(row.stock) ?? row.savedStock ?? 0), 0);
+    .filter(
+      (value): value is number => value !== undefined && !Number.isNaN(value),
+    );
+  const totalStock = variants.reduce(
+    (sum, row) => sum + (parseStock(row.stock) ?? row.savedStock ?? 0),
+    0,
+  );
   const blockers = items.filter((item) => item.blocking && !item.ok);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <Card>
         <CardHeader>
-          <CardTitle>Storefront preview</CardTitle>
+          <CardTitle>{t.storefrontPreview}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
             <div className="relative aspect-[4/5] bg-neutral-100 dark:bg-neutral-800">
               {cover ? (
-                <MediaPreview url={cover.url} alt={cover.altText} className="object-cover" />
+                <MediaPreview
+                  url={cover.url}
+                  alt={cover.altText}
+                  className="object-cover"
+                />
               ) : (
-                <div className="flex h-full items-center justify-center text-sm text-neutral-500">No cover image</div>
+                <div className="flex h-full items-center justify-center text-sm text-neutral-500">
+                  {t.noCover}
+                </div>
               )}
               {hasDiscount && (
                 <span className="bg-danger-500 absolute start-3 top-3 rounded-full px-2 py-0.5 text-xs font-semibold text-white">
-                  Sale
+                  {t.sale}
                 </span>
               )}
             </div>
             <div className="flex flex-col gap-2 p-4">
               <p className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-                {details.name || 'Untitled product'}
+                {details.name || t.untitled}
               </p>
               <p className="flex items-baseline gap-2">
                 {hasDiscount ? (
                   <>
-                    <span className="text-danger-500 font-semibold">{money(discount)}</span>
-                    <span className="text-sm text-neutral-400 line-through">{money(price)}</span>
+                    <span className="text-danger-500 font-semibold">
+                      {money(discount)}
+                    </span>
+                    <span className="text-sm text-neutral-400 line-through">
+                      {money(price)}
+                    </span>
                   </>
                 ) : (
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">{money(price)}</span>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    {money(price)}
+                  </span>
                 )}
               </p>
               {overrides.length > 0 && (
                 <p className="text-xs text-neutral-500">
-                  {overrides.length} {overrides.length === 1 ? 'variant has' : 'variants have'} its own price (
-                  {money(Math.min(...overrides))}
-                  {overrides.length > 1 && Math.max(...overrides) !== Math.min(...overrides)
-                    ? ` – ${money(Math.max(...overrides))}`
-                    : ''}
-                  )
+                  {t.ownPrice(
+                    overrides.length,
+                    `${money(Math.min(...overrides))}${
+                      overrides.length > 1 &&
+                      Math.max(...overrides) !== Math.min(...overrides)
+                        ? ` – ${money(Math.max(...overrides))}`
+                        : ''
+                    }`,
+                  )}
                 </p>
               )}
               {details.shortDescription && (
-                <p dir="auto" className="text-sm text-neutral-600 dark:text-neutral-400">
+                <p
+                  dir="auto"
+                  className="text-sm text-neutral-600 dark:text-neutral-400"
+                >
                   {details.shortDescription}
                 </p>
               )}
               {shownColors.length > 0 && (
-                <div className="flex flex-wrap gap-1.5" aria-label="Colors">
+                <div className="flex flex-wrap gap-1.5" aria-label={t.colors}>
                   {shownColors.map((color) => (
                     <span
                       key={color.id}
@@ -125,7 +169,7 @@ export function ReviewStep({
                 </div>
               )}
               {shownSizes.length > 0 && (
-                <div className="flex flex-wrap gap-1.5" aria-label="Sizes">
+                <div className="flex flex-wrap gap-1.5" aria-label={t.sizes}>
                   {shownSizes.map((size) => (
                     <span
                       key={size.id}
@@ -140,16 +184,18 @@ export function ReviewStep({
           </div>
           <dl className="mt-4 grid grid-cols-3 gap-3 text-center text-sm">
             <div className="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-900">
-              <dt className="text-xs text-neutral-500">Variants</dt>
+              <dt className="text-xs text-neutral-500">{t.variants}</dt>
               <dd className="text-lg font-semibold">{variants.length}</dd>
             </div>
             <div className="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-900">
-              <dt className="text-xs text-neutral-500">In stock</dt>
+              <dt className="text-xs text-neutral-500">{t.inStock}</dt>
               <dd className="text-lg font-semibold">{totalStock}</dd>
             </div>
             <div className="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-900">
-              <dt className="text-xs text-neutral-500">Photos</dt>
-              <dd className="text-lg font-semibold">{media.filter((entry) => entry.type === 'IMAGE').length}</dd>
+              <dt className="text-xs text-neutral-500">{t.photos}</dt>
+              <dd className="text-lg font-semibold">
+                {media.filter((entry) => entry.type === 'IMAGE').length}
+              </dd>
             </div>
           </dl>
         </CardContent>
@@ -157,8 +203,12 @@ export function ReviewStep({
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">
-          <CardTitle>Ready to publish?</CardTitle>
-          {status && <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'}>{status}</Badge>}
+          <CardTitle>{t.readyToPublish}</CardTitle>
+          {status && (
+            <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'}>
+              {labelFor(common.productStatus, status)}
+            </Badge>
+          )}
         </CardHeader>
         <CardContent>
           <ul className="flex flex-col gap-2">
@@ -167,18 +217,33 @@ export function ReviewStep({
                 <button
                   type="button"
                   onClick={() => onGoTo(ITEM_STEP[item.key] ?? 'details')}
-                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-900"
                 >
                   {item.ok ? (
-                    <CheckCircle2 className="text-success-500 h-5 w-5 shrink-0" aria-hidden="true" />
+                    <CheckCircle2
+                      className="text-success-500 h-5 w-5 shrink-0"
+                      aria-hidden="true"
+                    />
                   ) : item.blocking ? (
-                    <CircleAlert className="text-danger-500 h-5 w-5 shrink-0" aria-hidden="true" />
+                    <CircleAlert
+                      className="text-danger-500 h-5 w-5 shrink-0"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <CircleDashed className="text-warning-500 h-5 w-5 shrink-0" aria-hidden="true" />
+                    <CircleDashed
+                      className="text-warning-500 h-5 w-5 shrink-0"
+                      aria-hidden="true"
+                    />
                   )}
-                  <span className="flex-1 text-sm text-neutral-800 dark:text-neutral-200">{item.label}</span>
+                  <span className="flex-1 text-sm text-neutral-800 dark:text-neutral-200">
+                    {item.label}
+                  </span>
                   <span className="text-xs text-neutral-500">
-                    {item.ok ? 'Done' : item.blocking ? 'Required' : 'Recommended'}
+                    {item.ok
+                      ? t.done
+                      : item.blocking
+                        ? t.required
+                        : t.recommended}
                   </span>
                 </button>
               </li>
@@ -186,15 +251,15 @@ export function ReviewStep({
           </ul>
           {unsavedSteps.length > 0 && (
             <p className="text-warning-500 mt-4 text-sm">
-              Unsaved changes in: {unsavedSteps.join(', ')}. They are saved first when you save or publish.
+              {t.unsavedIn(unsavedSteps.join(t.listSeparator))}
             </p>
           )}
           <p className="mt-4 text-sm text-neutral-500 dark:text-neutral-400">
             {blockers.length > 0
-              ? `${blockers.length} required ${blockers.length === 1 ? 'item is' : 'items are'} missing — the product can be saved as a draft, but not published yet.`
+              ? t.blockersMissing(blockers.length)
               : status === 'ACTIVE'
-                ? 'This product is live. Saving updates it on the storefront straight away.'
-                : 'Everything required is in place. Publish to show it on the storefront.'}
+                ? t.isLive
+                : t.allInPlace}
           </p>
         </CardContent>
       </Card>

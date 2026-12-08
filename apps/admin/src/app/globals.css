@@ -25,4 +25,25 @@
     background-color: var(--surface-page);
     color: var(--text-primary);
   }
+
+  /* Arabic interface: IBM Plex Sans Arabic first, the usual fonts behind it. */
+  html[lang='ar'] .font-sans,
+  html[lang='ar'] body {
+    font-family: var(--font-arabic), var(--font-sans), ui-sans-serif, sans-serif;
+  }
+
+  html[lang='ar'] .font-display {
+    font-family: var(--font-arabic), var(--font-display), ui-serif, serif;
+  }
+
+  /* Arabic script has no capitals; letter-spacing breaks its joined letters. */
+  html[lang='ar'] .uppercase {
+    letter-spacing: 0;
+  }
+
+  html[lang='ar'] .tracking-wide,
+  html[lang='ar'] .tracking-wider,
+  html[lang='ar'] .tracking-widest {
+    letter-spacing: 0;
+  }
 }

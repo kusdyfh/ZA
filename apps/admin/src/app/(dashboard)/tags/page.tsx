@@ -1,14 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
-import { Button, DataTable, Dialog, ErrorState, Input, Pagination, useToast } from '@za/ui';
+import {
+  Button,
+  DataTable,
+  Dialog,
+  ErrorState,
+  Input,
+  Pagination,
+  useToast,
+} from '@za/ui';
 import { PageHeader } from '@/components/page-header';
 import { useTableState } from '@/lib/hooks/use-table-state';
-import { ApiError } from '@/lib/api/client';
+import { catalogMessages } from '@/features/catalog-messages';
+import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 import {
   type Tag,
   useTagsQuery,
@@ -17,12 +26,14 @@ import {
   useUpdateTagMutation,
 } from '@/features/tags/api';
 
-const tagSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  slug: z.string().optional(),
-});
+function buildTagSchema(nameRequired: string) {
+  return z.object({
+    name: z.string().min(1, nameRequired),
+    slug: z.string().optional(),
+  });
+}
 
-type TagFormValues = z.infer<typeof tagSchema>;
+type TagFormValues = z.infer<ReturnType<typeof buildTagSchema>>;
 
 function TagForm({
   defaultValues,
@@ -33,31 +44,68 @@ function TagForm({
   onSubmit: (values: TagFormValues) => Promise<void>;
   isSubmitting: boolean;
 }) {
+  const c = useMessages(catalogMessages);
+  const common = useMessages(commonMessages);
+  const tagSchema = useMemo(() => buildTagSchema(c.nameRequired), [c]);
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<TagFormValues>({ resolver: zodResolver(tagSchema), defaultValues });
+  } = useForm<TagFormValues>({
+    resolver: zodResolver(tagSchema),
+    defaultValues,
+  });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <Input label="Name" errorText={errors.name?.message} {...register('name')} />
-      <Input label="Slug" helperText="Leave blank to auto-generate" {...register('slug')} />
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+    >
+      <Input
+        label={common.fields.name}
+        errorText={errors.name?.message}
+        {...register('name')}
+      />
+      <Input
+        label={common.fields.slug}
+        dir="ltr"
+        helperText={c.slugHelper}
+        {...register('slug')}
+      />
       <Button type="submit" isLoading={isSubmitting} className="self-end">
-        Save
+        {common.actions.save}
       </Button>
     </form>
   );
 }
 
 export default function TagsPage() {
-  const { page, limit, search, sort, setPage, setLimit, setSearch, toggleSort, sortParam } =
-    useTableState();
-  const { data, isLoading, isError } = useTagsQuery({ page, limit, search, sort: sortParam });
+  const {
+    page,
+    limit,
+    search,
+    sort,
+    setPage,
+    setLimit,
+    setSearch,
+    toggleSort,
+    sortParam,
+  } = useTableState();
+  const { data, isLoading, isError } = useTagsQuery({
+    page,
+    limit,
+    search,
+    sort: sortParam,
+  });
   const createMutation = useCreateTagMutation();
   const updateMutation = useUpdateTagMutation();
   const deleteMutation = useDeleteTagMutation();
   const { showToast } = useToast();
+  const c = useMessages(catalogMessages);
+  const E = c.tags;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<Tag | null>(null);
@@ -66,10 +114,14 @@ export default function TagsPage() {
   async function handleCreate(values: TagFormValues) {
     try {
       await createMutation.mutateAsync(values);
-      showToast({ tone: 'success', title: 'Tag created' });
+      showToast({ tone: 'success', title: E.created });
       setIsCreateOpen(false);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not create tag', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: E.couldNotCreate,
+        description: describeError(error),
+      });
     }
   }
 
@@ -77,10 +129,14 @@ export default function TagsPage() {
     if (!editingTag) return;
     try {
       await updateMutation.mutateAsync({ id: editingTag.id, values });
-      showToast({ tone: 'success', title: 'Tag updated' });
+      showToast({ tone: 'success', title: E.updated });
       setEditingTag(null);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not update tag', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: E.couldNotUpdate,
+        description: describeError(error),
+      });
     }
   }
 
@@ -88,10 +144,14 @@ export default function TagsPage() {
     if (!deletingTag) return;
     try {
       await deleteMutation.mutateAsync(deletingTag.id);
-      showToast({ tone: 'success', title: 'Tag deleted' });
+      showToast({ tone: 'success', title: E.deleted });
       setDeletingTag(null);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not delete tag', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: E.couldNotDelete,
+        description: describeError(error),
+      });
     }
   }
 
@@ -102,26 +162,38 @@ export default function TagsPage() {
   return (
     <div>
       <PageHeader
-        title="Tags"
-        description="Freeform labels used to group and filter products."
+        title={E.title}
+        description={E.description}
         action={
-          <Button leadingIcon={<Plus className="h-4 w-4" />} onClick={() => setIsCreateOpen(true)}>
-            Add tag
+          <Button
+            leadingIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setIsCreateOpen(true)}
+          >
+            {E.add}
           </Button>
         }
       />
       <div className="mb-4 max-w-xs">
         <Input
-          placeholder="Search tags..."
+          placeholder={E.searchPlaceholder}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Search tags"
+          aria-label={E.searchLabel}
         />
       </div>
       <DataTable
         columns={[
-          { key: 'name', header: 'Name', sortable: true, render: (row: Tag) => row.name },
-          { key: 'slug', header: 'Slug', render: (row: Tag) => row.slug },
+          {
+            key: 'name',
+            header: common.fields.name,
+            sortable: true,
+            render: (row: Tag) => row.name,
+          },
+          {
+            key: 'slug',
+            header: common.fields.slug,
+            render: (row: Tag) => row.slug,
+          },
           {
             key: 'actions',
             header: '',
@@ -130,7 +202,7 @@ export default function TagsPage() {
               <div className="flex justify-end gap-1">
                 <button
                   type="button"
-                  aria-label={`Edit ${row.name}`}
+                  aria-label={c.editNamed(row.name)}
                   onClick={() => setEditingTag(row)}
                   className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
                 >
@@ -138,9 +210,9 @@ export default function TagsPage() {
                 </button>
                 <button
                   type="button"
-                  aria-label={`Delete ${row.name}`}
+                  aria-label={c.deleteNamed(row.name)}
                   onClick={() => setDeletingTag(row)}
-                  className="rounded-md p-1.5 text-neutral-500 hover:bg-danger-500/10 hover:text-danger-500 dark:text-neutral-400"
+                  className="hover:bg-danger-500/10 hover:text-danger-500 rounded-md p-1.5 text-neutral-500 dark:text-neutral-400"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -153,44 +225,67 @@ export default function TagsPage() {
         isLoading={isLoading}
         sort={sort}
         onSortChange={toggleSort}
-        emptyTitle="No tags yet"
-        emptyDescription="Create your first tag to start labelling products."
-        emptyAction={<Button onClick={() => setIsCreateOpen(true)}>Add tag</Button>}
+        emptyTitle={E.empty}
+        emptyDescription={E.emptyDescription}
+        emptyAction={
+          <Button onClick={() => setIsCreateOpen(true)}>{E.add}</Button>
+        }
       />
       {data && (
-        <Pagination page={page} totalPages={data.meta.totalPages} limit={limit} onPageChange={setPage} onLimitChange={setLimit} />
+        <Pagination
+          page={page}
+          totalPages={data.meta.totalPages}
+          limit={limit}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+        />
       )}
 
-      <Dialog open={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Add tag">
-        <TagForm onSubmit={handleCreate} isSubmitting={createMutation.isPending} />
+      <Dialog
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title={E.add}
+      >
+        <TagForm
+          onSubmit={handleCreate}
+          isSubmitting={createMutation.isPending}
+        />
       </Dialog>
 
-      <Dialog open={editingTag !== null} onClose={() => setEditingTag(null)} title="Edit tag">
+      <Dialog
+        open={editingTag !== null}
+        onClose={() => setEditingTag(null)}
+        title={E.edit}
+      >
         {editingTag && (
-          <TagForm defaultValues={editingTag} onSubmit={handleUpdate} isSubmitting={updateMutation.isPending} />
+          <TagForm
+            defaultValues={editingTag}
+            onSubmit={handleUpdate}
+            isSubmitting={updateMutation.isPending}
+          />
         )}
       </Dialog>
 
       <Dialog
         open={deletingTag !== null}
         onClose={() => setDeletingTag(null)}
-        title="Delete tag"
-        description={`Are you sure you want to delete "${deletingTag?.name}"? This cannot be undone.`}
+        title={E.delete}
+        description={deletingTag ? c.deleteConfirm(deletingTag.name) : ''}
         footer={
           <>
             <Button variant="outline" onClick={() => setDeletingTag(null)}>
-              Cancel
+              {common.actions.cancel}
             </Button>
-            <Button variant="destructive" isLoading={deleteMutation.isPending} onClick={handleDelete}>
-              Delete
+            <Button
+              variant="destructive"
+              isLoading={deleteMutation.isPending}
+              onClick={handleDelete}
+            >
+              {common.actions.delete}
             </Button>
           </>
         }
       />
     </div>
   );
-}
-
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
 }

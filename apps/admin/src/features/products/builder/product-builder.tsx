@@ -9,6 +9,7 @@ import { Button, Spinner, useToast } from '@za/ui';
 import { ApiError } from '@/lib/api/client';
 import { useColorsQuery } from '@/features/colors/api';
 import { useSizesQuery } from '@/features/sizes/api';
+import { useApiErrorMessage, useMessages } from '@/lib/i18n';
 import {
   useChangeProductStatusMutation,
   useCreateProductMutation,
@@ -16,9 +17,19 @@ import {
 } from '../api';
 import { useProductMediaQuery, useSetProductMediaMutation } from '../media-api';
 import { useProductVariantsQuery } from '../variants-api';
+import { productMessages } from '../messages';
 import type { Product, ProductStatus } from '../types';
-import { useSetStockLevelsMutation, useStockLevelsQuery, useSyncVariantsMutation } from './api';
-import { DetailsStep, detailsDefaults, detailsSchema, type DetailsValues } from './details-step';
+import {
+  useSetStockLevelsMutation,
+  useStockLevelsQuery,
+  useSyncVariantsMutation,
+} from './api';
+import {
+  buildDetailsSchema,
+  DetailsStep,
+  detailsDefaults,
+  type DetailsValues,
+} from './details-step';
 import { MediaStep } from './media-step';
 import {
   comboKey,
@@ -33,25 +44,29 @@ import {
 } from './model';
 import { ReviewStep } from './review-step';
 import { Stepper, type StepInfo, type StepKey } from './stepper';
-import { checkMedia, checkVariants, readiness, type RowErrors, type VariantField } from './validation';
+import {
+  checkMedia,
+  checkVariants,
+  readiness,
+  type RowErrors,
+  type VariantField,
+} from './validation';
 import { VariantsStep, type VariantsDraft } from './variants-step';
 
 const STEP_ORDER: StepKey[] = ['details', 'variants', 'media', 'review'];
-const STEP_LABELS: Record<StepKey, string> = {
-  details: 'Details',
-  variants: 'Variants & stock',
-  media: 'Photos',
-  review: 'Review & publish',
-};
-
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
-}
 
 /** Compared to know whether the variants have unsaved changes. */
 function variantsSignature(rows: DraftVariant[]): string {
   return JSON.stringify(
-    rows.map((row) => [row.id ?? null, row.colorId, row.sizeId, row.sku.trim(), row.barcode.trim(), row.priceOverride.trim(), row.stock.trim()]),
+    rows.map((row) => [
+      row.id ?? null,
+      row.colorId,
+      row.sizeId,
+      row.sku.trim(),
+      row.barcode.trim(),
+      row.priceOverride.trim(),
+      row.stock.trim(),
+    ]),
   );
 }
 
@@ -60,7 +75,10 @@ function mediaSignature(entries: DraftMedia[]): string {
 }
 
 /** Where a server-reported variant problem belongs: `variants[3].sku` → row 3's SKU cell. */
-function mapServerVariantErrors(error: unknown, rows: DraftVariant[]): RowErrors<VariantField> {
+function mapServerVariantErrors(
+  error: unknown,
+  rows: DraftVariant[],
+): RowErrors<VariantField> {
   const mapped: RowErrors<VariantField> = {};
   if (!(error instanceof ApiError) || !error.details) return mapped;
   for (const detail of error.details) {
@@ -68,7 +86,11 @@ function mapServerVariantErrors(error: unknown, rows: DraftVariant[]): RowErrors
     const row = match ? rows[Number(match[1])] : undefined;
     if (!match || !row) continue;
     const field: VariantField =
-      match[2] === 'sku' || match[2] === 'barcode' || match[2] === 'priceOverride' ? match[2] : 'combination';
+      match[2] === 'sku' ||
+      match[2] === 'barcode' ||
+      match[2] === 'priceOverride'
+        ? match[2]
+        : 'combination';
     (mapped[row.key] ??= {})[field] = detail.message.replace(/^Row \d+: /, '');
   }
   return mapped;
@@ -87,12 +109,22 @@ export function ProductBuilder({ product }: { product?: Product }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
+  const messages = useMessages(productMessages);
+  const t = messages.builder;
+  const STEP_LABELS = t.steps;
+  const describeError = useApiErrorMessage();
+  const detailsSchema = useMemo(
+    () => buildDetailsSchema(messages.details),
+    [messages],
+  );
   const isNew = !product;
   const productId = product?.id ?? '';
 
   const requested = searchParams.get('step') as StepKey | null;
   const [step, setStep] = useState<StepKey>(
-    requested && STEP_ORDER.includes(requested) && !isNew ? requested : 'details',
+    requested && STEP_ORDER.includes(requested) && !isNew
+      ? requested
+      : 'details',
   );
   const [shown, setShown] = useState<Record<StepKey, boolean>>({
     details: false,
@@ -100,7 +132,8 @@ export function ProductBuilder({ product }: { product?: Product }) {
     media: false,
     review: false,
   });
-  const reveal = (key: StepKey) => setShown((current) => ({ ...current, [key]: true }));
+  const reveal = (key: StepKey) =>
+    setShown((current) => ({ ...current, [key]: true }));
 
   const form = useForm<DetailsValues>({
     resolver: zodResolver(detailsSchema),
@@ -117,7 +150,10 @@ export function ProductBuilder({ product }: { product?: Product }) {
   const sizes = useMemo(() => sizesPage?.data ?? [], [sizesPage]);
 
   const variantsQuery = useProductVariantsQuery(productId);
-  const variantIds = useMemo(() => (variantsQuery.data ?? []).map((variant) => variant.id), [variantsQuery.data]);
+  const variantIds = useMemo(
+    () => (variantsQuery.data ?? []).map((variant) => variant.id),
+    [variantsQuery.data],
+  );
   const stockQuery = useStockLevelsQuery(variantIds);
   const mediaQuery = useProductMediaQuery(productId);
   const stockEnabled = !stockQuery.isError;
@@ -126,20 +162,30 @@ export function ProductBuilder({ product }: { product?: Product }) {
     isNew ? { rows: [], parked: [], excluded: new Set() } : null,
   );
   const [savedVariants, setSavedVariants] = useState(variantsSignature([]));
-  const [serverVariantErrors, setServerVariantErrors] = useState<RowErrors<VariantField>>({});
+  const [serverVariantErrors, setServerVariantErrors] = useState<
+    RowErrors<VariantField>
+  >({});
   const [media, setMedia] = useState<DraftMedia[] | null>(isNew ? [] : null);
   const [savedMedia, setSavedMedia] = useState(mediaSignature([]));
 
   // Load the saved variants (with their stock) and media once, into the working copy.
-  const stockSettled = variantIds.length === 0 || stockQuery.isSuccess || stockQuery.isError;
+  const stockSettled =
+    variantIds.length === 0 || stockQuery.isSuccess || stockQuery.isError;
   useEffect(() => {
     if (variants !== null || !variantsQuery.data || !stockSettled) return;
-    const levels = new Map((stockQuery.data ?? []).map((level) => [level.variantId, level]));
+    const levels = new Map(
+      (stockQuery.data ?? []).map((level) => [level.variantId, level]),
+    );
     const rows = variantsQuery.data.map((variant) => {
       const level = levels.get(variant.id);
       return variantToDraft(
         variant,
-        level ? { quantity: level.quantity, reserved: Math.max(0, level.quantity - level.available) } : undefined,
+        level
+          ? {
+              quantity: level.quantity,
+              reserved: Math.max(0, level.quantity - level.available),
+            }
+          : undefined,
       );
     });
     setVariants({ rows, parked: [], excluded: new Set() });
@@ -149,7 +195,13 @@ export function ProductBuilder({ product }: { product?: Product }) {
   useEffect(() => {
     if (media !== null || !mediaQuery.data) return;
     const entries = mediaQuery.data.map((item) =>
-      mediaToDraft({ type: item.type, url: item.url, altText: item.altText ?? '', isCover: item.isCover, colorId: item.colorId }),
+      mediaToDraft({
+        type: item.type,
+        url: item.url,
+        altText: item.altText ?? '',
+        isCover: item.isCover,
+        colorId: item.colorId,
+      }),
     );
     setMedia(entries);
     setSavedMedia(mediaSignature(entries));
@@ -157,23 +209,51 @@ export function ProductBuilder({ product }: { product?: Product }) {
 
   const rows = useMemo(() => variants?.rows ?? [], [variants]);
   const entries = useMemo(() => media ?? [], [media]);
-  const variantsDirty = variants !== null && variantsSignature(rows) !== savedVariants;
+  const variantsDirty =
+    variants !== null && variantsSignature(rows) !== savedVariants;
   const mediaDirty = media !== null && mediaSignature(entries) !== savedMedia;
 
-  const variantCheck = useMemo(() => checkVariants(rows, { trackStock: stockEnabled }), [rows, stockEnabled]);
+  const variantCheck = useMemo(
+    () =>
+      checkVariants(rows, {
+        trackStock: stockEnabled,
+        messages: messages.validation,
+      }),
+    [rows, stockEnabled, messages],
+  );
   const productColorIds = useMemo(
-    () => new Set(rows.map((row) => row.colorId).filter((id): id is string => id !== null)),
+    () =>
+      new Set(
+        rows
+          .map((row) => row.colorId)
+          .filter((id): id is string => id !== null),
+      ),
     [rows],
   );
-  const productColors = useMemo(() => colors.filter((color) => productColorIds.has(color.id)), [colors, productColorIds]);
-  const colorName = (id: string) => colors.find((color) => color.id === id)?.name ?? 'a removed color';
-  const mediaCheck = checkMedia(entries, productColorIds, colorName);
+  const productColors = useMemo(
+    () => colors.filter((color) => productColorIds.has(color.id)),
+    [colors, productColorIds],
+  );
+  const colorName = (id: string) =>
+    colors.find((color) => color.id === id)?.name ?? t.removedColor;
+  const mediaCheck = checkMedia(
+    entries,
+    productColorIds,
+    colorName,
+    messages.validation,
+  );
   const checklist = readiness({
-    details: { name: details.name ?? '', sku: details.sku ?? '', categoryId: details.categoryId ?? '', price: Number(details.price) || 0 },
+    details: {
+      name: details.name ?? '',
+      sku: details.sku ?? '',
+      categoryId: details.categoryId ?? '',
+      price: Number(details.price) || 0,
+    },
     variants: rows,
     media: entries,
     variantCheck,
     mediaCheck,
+    messages: messages.validation,
   });
 
   const createMutation = useCreateProductMutation();
@@ -221,7 +301,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
     const isValid = await form.trigger();
     const parsed = detailsSchema.safeParse(form.getValues());
     if (!isValid || !parsed.success) {
-      showToast({ tone: 'danger', title: 'Check the highlighted fields' });
+      showToast({ tone: 'danger', title: t.checkFields });
       return false;
     }
     // Empty optional fields are left out: no slug lets the server derive it, no brand means none.
@@ -234,16 +314,27 @@ export function ProductBuilder({ product }: { product?: Product }) {
     try {
       if (isNew) {
         const created = await createMutation.mutateAsync(values);
-        showToast({ tone: 'success', title: 'Product created', description: 'Now add its colors, sizes and stock.' });
+        showToast({
+          tone: 'success',
+          title: t.created,
+          description: t.createdDescription,
+        });
         router.replace(`/products/${created.id}?step=variants`);
         return false;
       }
-      const updated = await updateMutation.mutateAsync({ id: productId, values });
+      const updated = await updateMutation.mutateAsync({
+        id: productId,
+        values,
+      });
       form.reset(detailsDefaults(updated));
-      setNotice('Details saved');
+      setNotice(t.detailsSaved);
       return true;
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not save the details', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: t.couldNotSaveDetails,
+        description: describeError(error),
+      });
       return false;
     }
   }
@@ -252,18 +343,32 @@ export function ProductBuilder({ product }: { product?: Product }) {
     reveal('variants');
     if (!variants) return false;
     if (!variantCheck.isValid) {
-      showToast({ tone: 'danger', title: 'Fix the variants marked in red first' });
+      showToast({ tone: 'danger', title: t.fixVariants });
       return false;
     }
     let next: DraftVariant[];
     try {
-      const saved = await syncMutation.mutateAsync(toVariantSyncPayload(variants.rows));
-      const byCombo = new Map(saved.map((variant) => [comboKey(variant.colorId, variant.sizeId), variant]));
-      next = variants.rows.map((row) => ({ ...row, id: byCombo.get(comboKey(row.colorId, row.sizeId))?.id ?? row.id }));
+      const saved = await syncMutation.mutateAsync(
+        toVariantSyncPayload(variants.rows),
+      );
+      const byCombo = new Map(
+        saved.map((variant) => [
+          comboKey(variant.colorId, variant.sizeId),
+          variant,
+        ]),
+      );
+      next = variants.rows.map((row) => ({
+        ...row,
+        id: byCombo.get(comboKey(row.colorId, row.sizeId))?.id ?? row.id,
+      }));
       setServerVariantErrors({});
     } catch (error) {
       setServerVariantErrors(mapServerVariantErrors(error, variants.rows));
-      showToast({ tone: 'danger', title: 'Could not save the variants', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: t.couldNotSaveVariants,
+        description: describeError(error),
+      });
       return false;
     }
 
@@ -271,33 +376,52 @@ export function ProductBuilder({ product }: { product?: Product }) {
     if (stockEnabled) {
       const changes = stockChanges(next);
       try {
-        const levels = changes.length > 0 ? await stockMutation.mutateAsync(changes) : [];
+        const levels =
+          changes.length > 0 ? await stockMutation.mutateAsync(changes) : [];
         const byId = new Map(levels.map((level) => [level.variantId, level]));
         next = next.map((row) => {
           const level = row.id ? byId.get(row.id) : undefined;
           if (level) {
-            return { ...row, stock: String(level.quantity), savedStock: level.quantity, reserved: Math.max(0, level.quantity - level.available) };
+            return {
+              ...row,
+              stock: String(level.quantity),
+              savedStock: level.quantity,
+              reserved: Math.max(0, level.quantity - level.available),
+            };
           }
           // New variants with no stock entered start at 0.
-          return row.savedStock === null ? { ...row, savedStock: parseStock(row.stock) ?? 0 } : row;
+          return row.savedStock === null
+            ? { ...row, savedStock: parseStock(row.stock) ?? 0 }
+            : row;
         });
       } catch (error) {
         stockFailed = true;
         showToast({
           tone: 'danger',
-          title: 'Variants saved, but the stock was not updated',
+          title: t.stockNotUpdated,
           description: describeError(error),
         });
       }
     }
 
-    setVariants({ rows: next, parked: variants.parked.filter((row) => !row.id), excluded: variants.excluded });
+    setVariants({
+      rows: next,
+      parked: variants.parked.filter((row) => !row.id),
+      excluded: variants.excluded,
+    });
     if (!stockFailed) {
       setSavedVariants(variantsSignature(next));
-      setNotice('Variants saved');
+      setNotice(t.variantsSaved);
     } else {
       // The variants themselves are saved; only the stock column stays unsaved.
-      setSavedVariants(variantsSignature(next.map((row) => ({ ...row, stock: row.savedStock === null ? '' : String(row.savedStock) }))));
+      setSavedVariants(
+        variantsSignature(
+          next.map((row) => ({
+            ...row,
+            stock: row.savedStock === null ? '' : String(row.savedStock),
+          })),
+        ),
+      );
     }
     return !stockFailed;
   }
@@ -311,16 +435,20 @@ export function ProductBuilder({ product }: { product?: Product }) {
       return false;
     }
     if (!mediaCheck.isValid) {
-      showToast({ tone: 'danger', title: 'Fix the photos marked in red first' });
+      showToast({ tone: 'danger', title: t.fixPhotos });
       return false;
     }
     try {
       await mediaMutation.mutateAsync(toMediaPayload(media));
       setSavedMedia(mediaSignature(media));
-      setNotice('Photos saved');
+      setNotice(t.photosSaved);
       return true;
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not save the photos', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: t.couldNotSavePhotos,
+        description: describeError(error),
+      });
       return false;
     }
   }
@@ -348,7 +476,11 @@ export function ProductBuilder({ product }: { product?: Product }) {
       if (status === 'ACTIVE') {
         const missing = checklist.find((item) => item.blocking && !item.ok);
         if (missing) {
-          showToast({ tone: 'danger', title: 'Not ready to publish', description: `Still needed: ${missing.label}.` });
+          showToast({
+            tone: 'danger',
+            title: t.notReady,
+            description: t.stillNeeded(missing.label),
+          });
           return;
         }
       }
@@ -357,7 +489,11 @@ export function ProductBuilder({ product }: { product?: Product }) {
       }
       setNotice(successTitle);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not change the status', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: t.couldNotChangeStatus,
+        description: describeError(error),
+      });
     } finally {
       setIsPublishing(false);
     }
@@ -365,13 +501,28 @@ export function ProductBuilder({ product }: { product?: Product }) {
 
   async function saveAndContinue() {
     const index = STEP_ORDER.indexOf(step);
-    const save = step === 'details' ? saveDetails : step === 'variants' ? saveVariants : saveMedia;
-    const isDirty = step === 'details' ? detailsDirty : step === 'variants' ? variantsDirty : mediaDirty;
-    const isValid = step === 'details' ? detailsValid : step === 'variants' ? variantCheck.isValid : mediaCheck.isValid;
+    const save =
+      step === 'details'
+        ? saveDetails
+        : step === 'variants'
+          ? saveVariants
+          : saveMedia;
+    const isDirty =
+      step === 'details'
+        ? detailsDirty
+        : step === 'variants'
+          ? variantsDirty
+          : mediaDirty;
+    const isValid =
+      step === 'details'
+        ? detailsValid
+        : step === 'variants'
+          ? variantCheck.isValid
+          : mediaCheck.isValid;
     if (!isDirty && !isNew) {
       if (!isValid) {
         reveal(step);
-        showToast({ tone: 'danger', title: 'This step needs attention before moving on' });
+        showToast({ tone: 'danger', title: t.stepNeedsAttention });
         return;
       }
       goTo(STEP_ORDER[index + 1]!);
@@ -387,14 +538,19 @@ export function ProductBuilder({ product }: { product?: Product }) {
     {
       key: 'details',
       label: STEP_LABELS.details,
-      hint: 'Name, price, category',
+      hint: t.detailsHint,
       isDirty: detailsDirty,
-      state: !detailsValid && (shown.details || !isNew) ? 'attention' : !isNew && !detailsDirty ? 'complete' : 'todo',
+      state:
+        !detailsValid && (shown.details || !isNew)
+          ? 'attention'
+          : !isNew && !detailsDirty
+            ? 'complete'
+            : 'todo',
     },
     {
       key: 'variants',
       label: STEP_LABELS.variants,
-      hint: `${rows.length} ${rows.length === 1 ? 'variant' : 'variants'}`,
+      hint: t.variantCount(rows.length),
       isDirty: variantsDirty,
       state: isNew
         ? 'locked'
@@ -407,7 +563,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
     {
       key: 'media',
       label: STEP_LABELS.media,
-      hint: `${entries.length} ${entries.length === 1 ? 'item' : 'items'}`,
+      hint: t.itemCount(entries.length),
       isDirty: mediaDirty,
       state: isNew
         ? 'locked'
@@ -420,9 +576,18 @@ export function ProductBuilder({ product }: { product?: Product }) {
     {
       key: 'review',
       label: STEP_LABELS.review,
-      hint: product?.status === 'ACTIVE' ? 'Live on the storefront' : blockersOpen ? 'Not ready yet' : 'Ready to publish',
+      hint:
+        product?.status === 'ACTIVE'
+          ? t.liveHint
+          : blockersOpen
+            ? t.notReadyHint
+            : t.readyHint,
       isDirty: false,
-      state: isNew ? 'locked' : product?.status === 'ACTIVE' && !anyDirty && !blockersOpen ? 'complete' : 'todo',
+      state: isNew
+        ? 'locked'
+        : product?.status === 'ACTIVE' && !anyDirty && !blockersOpen
+          ? 'complete'
+          : 'todo',
     },
   ];
 
@@ -440,7 +605,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
 
       <section aria-labelledby="builder-step-title">
         <h2 id="builder-step-title" className="sr-only">
-          Step {index + 1}: {STEP_LABELS[step]}
+          {t.stepHeading(index + 1, STEP_LABELS[step])}
         </h2>
 
         {step === 'details' && <DetailsStep form={form} isNew={isNew} />}
@@ -498,8 +663,12 @@ export function ProductBuilder({ product }: { product?: Product }) {
       <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 dark:border-neutral-800 dark:bg-neutral-950/95">
         <div>
           {index > 0 && (
-            <Button variant="outline" leadingIcon={<ArrowLeft className="h-4 w-4 rtl:rotate-180" />} onClick={() => goTo(STEP_ORDER[index - 1]!)}>
-              Back
+            <Button
+              variant="outline"
+              leadingIcon={<ArrowLeft className="h-4 w-4 rtl:rotate-180" />}
+              onClick={() => goTo(STEP_ORDER[index - 1]!)}
+            >
+              {t.back}
             </Button>
           )}
         </div>
@@ -508,7 +677,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
             {notice ? (
               <span className="text-success-500">{notice}</span>
             ) : anyDirty ? (
-              <span className="text-warning-500">Unsaved changes</span>
+              <span className="text-warning-500">{t.unsavedChanges}</span>
             ) : null}
           </span>
           {step !== 'review' ? (
@@ -517,30 +686,63 @@ export function ProductBuilder({ product }: { product?: Product }) {
               disabled={isLoadingDrafts && step !== 'details'}
               onClick={() => void saveAndContinue()}
             >
-              {isNew ? 'Create product & continue' : (step === 'details' ? detailsDirty : step === 'variants' ? variantsDirty : mediaDirty) ? 'Save & continue' : 'Continue'}
-              <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+              {isNew
+                ? t.createAndContinue
+                : (
+                      step === 'details'
+                        ? detailsDirty
+                        : step === 'variants'
+                          ? variantsDirty
+                          : mediaDirty
+                    )
+                  ? t.saveAndContinue
+                  : t.continue}
+              <ArrowRight
+                className="ms-2 h-4 w-4 rtl:rotate-180"
+                aria-hidden="true"
+              />
             </Button>
           ) : product?.status === 'ACTIVE' ? (
             <>
-              <Button variant="outline" isLoading={isSaving} onClick={() => void changeStatus('DRAFT', 'Moved back to draft')}>
-                Unpublish
+              <Button
+                variant="outline"
+                isLoading={isSaving}
+                onClick={() => void changeStatus('DRAFT', t.movedToDraft)}
+              >
+                {t.unpublish}
               </Button>
-              <Button isLoading={isSaving} disabled={!anyDirty} onClick={() => void changeStatus('ACTIVE', 'Changes are live')}>
-                Save changes
+              <Button
+                isLoading={isSaving}
+                disabled={!anyDirty}
+                onClick={() => void changeStatus('ACTIVE', t.changesLive)}
+              >
+                {t.saveChanges}
               </Button>
             </>
           ) : (
             <>
               {product?.status === 'DRAFT' && (
-                <Button variant="ghost" isLoading={isSaving} onClick={() => void changeStatus('ARCHIVED', 'Product archived')}>
-                  Archive
+                <Button
+                  variant="ghost"
+                  isLoading={isSaving}
+                  onClick={() => void changeStatus('ARCHIVED', t.archived)}
+                >
+                  {t.archive}
                 </Button>
               )}
-              <Button variant="outline" isLoading={isSaving} onClick={() => void changeStatus('DRAFT', 'Draft saved')}>
-                Save as draft
+              <Button
+                variant="outline"
+                isLoading={isSaving}
+                onClick={() => void changeStatus('DRAFT', t.draftSaved)}
+              >
+                {t.saveDraft}
               </Button>
-              <Button isLoading={isSaving} disabled={blockersOpen} onClick={() => void changeStatus('ACTIVE', 'Product published')}>
-                Publish
+              <Button
+                isLoading={isSaving}
+                disabled={blockersOpen}
+                onClick={() => void changeStatus('ACTIVE', t.published)}
+              >
+                {t.publish}
               </Button>
             </>
           )}

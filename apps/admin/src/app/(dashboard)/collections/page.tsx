@@ -1,12 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Button, Callout, Card, CardContent, CardHeader, CardTitle, Input, Spinner, Text, Textarea, useToast } from '@za/ui';
+import {
+  Button,
+  Callout,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Spinner,
+  Text,
+  Textarea,
+  useToast,
+} from '@za/ui';
 import { PageHeader } from '@/components/page-header';
-import { ApiError } from '@/lib/api/client';
 import {
   type Collection,
   useCollectionProductsQuery,
@@ -16,58 +27,100 @@ import {
   useSetCollectionProductsMutation,
   useUpdateCollectionMutation,
 } from '@/features/collections/api';
+import { catalogMessages } from '@/features/catalog-messages';
+import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 
-const collectionSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  slug: z.string().optional(),
-  description: z.string().optional(),
-  startsAt: z.string().optional(),
-  endsAt: z.string().optional(),
-});
-
-type CollectionFormValues = z.infer<typeof collectionSchema>;
-
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
+function buildCollectionSchema(nameRequired: string) {
+  return z.object({
+    name: z.string().min(1, nameRequired),
+    slug: z.string().optional(),
+    description: z.string().optional(),
+    startsAt: z.string().optional(),
+    endsAt: z.string().optional(),
+  });
 }
 
-function CreateCollectionCard({ onCreated }: { onCreated: (collection: Collection) => void }) {
+type CollectionFormValues = z.infer<ReturnType<typeof buildCollectionSchema>>;
+
+function useCollectionCopy() {
+  const c = useMessages(catalogMessages);
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
+  const collectionSchema = useMemo(
+    () => buildCollectionSchema(c.nameRequired),
+    [c],
+  );
+  return { c, m: c.collections, common, describeError, collectionSchema };
+}
+
+function CreateCollectionCard({
+  onCreated,
+}: {
+  onCreated: (collection: Collection) => void;
+}) {
   const createMutation = useCreateCollectionMutation();
   const { showToast } = useToast();
+  const { c, m, common, describeError, collectionSchema } = useCollectionCopy();
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CollectionFormValues>({ resolver: zodResolver(collectionSchema) });
+  } = useForm<CollectionFormValues>({
+    resolver: zodResolver(collectionSchema),
+  });
 
   const onSubmit = handleSubmit(async (values) => {
     try {
       const created = await createMutation.mutateAsync(values);
-      showToast({ tone: 'success', title: 'Collection created', description: `id: ${created.id}` });
+      showToast({
+        tone: 'success',
+        title: m.created,
+        description: m.createdId(created.id),
+      });
       onCreated(created);
       reset();
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not create collection', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotCreate,
+        description: describeError(error),
+      });
     }
   });
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create a collection</CardTitle>
+        <CardTitle>{m.createTitle}</CardTitle>
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-          <Input label="Name" errorText={errors.name?.message} {...register('name')} />
-          <Input label="Slug" helperText="Leave blank to auto-generate" {...register('slug')} />
-          <Textarea label="Description" {...register('description')} />
+          <Input
+            label={common.fields.name}
+            errorText={errors.name?.message}
+            {...register('name')}
+          />
+          <Input
+            label={common.fields.slug}
+            dir="ltr"
+            helperText={c.slugHelper}
+            {...register('slug')}
+          />
+          <Textarea
+            label={common.fields.description}
+            {...register('description')}
+          />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label="Starts at" type="date" {...register('startsAt')} />
-            <Input label="Ends at" type="date" {...register('endsAt')} />
+            <Input label={m.startsAt} type="date" {...register('startsAt')} />
+            <Input label={m.endsAt} type="date" {...register('endsAt')} />
           </div>
-          <Button type="submit" isLoading={createMutation.isPending} className="self-end">
-            Create
+          <Button
+            type="submit"
+            isLoading={createMutation.isPending}
+            className="self-end"
+          >
+            {common.actions.create}
           </Button>
         </form>
       </CardContent>
@@ -79,26 +132,34 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
   const [collectionId, setCollectionId] = useState(initialId);
   const [lookupId, setLookupId] = useState(initialId || null);
   const { showToast } = useToast();
+  const { c, m, common, describeError, collectionSchema } = useCollectionCopy();
+  const couldNotChangeStatus = c.couldNotChangeStatus;
 
-  const productsQuery = useCollectionProductsQuery(lookupId ?? '', Boolean(lookupId));
+  const productsQuery = useCollectionProductsQuery(
+    lookupId ?? '',
+    Boolean(lookupId),
+  );
   const updateMutation = useUpdateCollectionMutation();
   const setActiveMutation = useSetCollectionActiveMutation();
   const setProductsMutation = useSetCollectionProductsMutation();
   const deleteMutation = useDeleteCollectionMutation();
 
-  const {
-    register,
-    handleSubmit,
-  } = useForm<CollectionFormValues>({ resolver: zodResolver(collectionSchema.partial()) });
+  const { register, handleSubmit } = useForm<CollectionFormValues>({
+    resolver: zodResolver(collectionSchema.partial()),
+  });
   const [productIdsText, setProductIdsText] = useState('');
 
   const onUpdate = handleSubmit(async (values) => {
     if (!lookupId) return;
     try {
       await updateMutation.mutateAsync({ id: lookupId, values });
-      showToast({ tone: 'success', title: 'Collection updated' });
+      showToast({ tone: 'success', title: m.updated });
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not update collection', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotUpdate,
+        description: describeError(error),
+      });
     }
   });
 
@@ -106,9 +167,16 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
     if (!lookupId) return;
     try {
       await setActiveMutation.mutateAsync({ id: lookupId, isActive });
-      showToast({ tone: 'success', title: isActive ? 'Collection activated' : 'Collection deactivated' });
+      showToast({
+        tone: 'success',
+        title: isActive ? m.activated : m.deactivated,
+      });
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not change status', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: couldNotChangeStatus,
+        description: describeError(error),
+      });
     }
   }
 
@@ -120,9 +188,13 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
       .filter(Boolean);
     try {
       await setProductsMutation.mutateAsync({ id: lookupId, productIds });
-      showToast({ tone: 'success', title: 'Product set updated' });
+      showToast({ tone: 'success', title: m.productsUpdated });
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not update products', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotUpdateProducts,
+        description: describeError(error),
+      });
     }
   }
 
@@ -130,33 +202,37 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
     if (!lookupId) return;
     try {
       await deleteMutation.mutateAsync(lookupId);
-      showToast({ tone: 'success', title: 'Collection deleted' });
+      showToast({ tone: 'success', title: m.deleted });
       setLookupId(null);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not delete collection', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotDelete,
+        description: describeError(error),
+      });
     }
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Manage an existing collection</CardTitle>
+        <CardTitle>{m.manageTitle}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <Callout>
-          There is no endpoint to list or look up a collection&rsquo;s own fields by id — only its
-          product set is publicly readable. Enter a known collection id to manage it; edits are
-          applied blind (the form doesn&rsquo;t prefill) but the server confirms each change.
-        </Callout>
+        <Callout>{m.manageCallout}</Callout>
         <div className="flex items-end gap-3">
           <Input
-            label="Collection ID"
+            label={m.collectionId}
+            dir="ltr"
             value={collectionId}
             onChange={(event) => setCollectionId(event.target.value)}
             className="flex-1"
           />
-          <Button variant="outline" onClick={() => setLookupId(collectionId || null)}>
-            Load
+          <Button
+            variant="outline"
+            onClick={() => setLookupId(collectionId || null)}
+          >
+            {m.load}
           </Button>
         </div>
 
@@ -164,17 +240,17 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
           <>
             <div>
               <Text size="sm" muted>
-                Products currently in this collection
+                {m.productsInCollection}
               </Text>
               {productsQuery.isLoading && <Spinner className="mt-2" />}
               {productsQuery.isError && (
-                <Text size="sm" className="mt-2 text-danger-500">
-                  Could not load — check the collection id is correct.
+                <Text size="sm" className="text-danger-500 mt-2">
+                  {m.couldNotLoad}
                 </Text>
               )}
               {productsQuery.data && (
                 <ul className="mt-2 list-inside list-disc text-sm text-neutral-700 dark:text-neutral-300">
-                  {productsQuery.data.length === 0 && <li>No products in this collection yet.</li>}
+                  {productsQuery.data.length === 0 && <li>{m.noProducts}</li>}
                   {productsQuery.data.map((product) => (
                     <li key={product.id}>
                       {product.name} ({product.sku})
@@ -184,38 +260,70 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
               )}
             </div>
 
-            <form className="flex flex-col gap-4 border-t border-neutral-200 pt-4 dark:border-neutral-800" onSubmit={onUpdate} noValidate>
+            <form
+              className="flex flex-col gap-4 border-t border-neutral-200 pt-4 dark:border-neutral-800"
+              onSubmit={onUpdate}
+              noValidate
+            >
               <Text size="sm" muted>
-                Update fields (leave blank to leave unchanged)
+                {m.updateFields}
               </Text>
-              <Input label="Name" {...register('name')} />
-              <Input label="Slug" {...register('slug')} />
-              <Textarea label="Description" {...register('description')} />
-              <Button type="submit" isLoading={updateMutation.isPending} className="self-end">
-                Save fields
+              <Input label={common.fields.name} {...register('name')} />
+              <Input
+                label={common.fields.slug}
+                dir="ltr"
+                {...register('slug')}
+              />
+              <Textarea
+                label={common.fields.description}
+                {...register('description')}
+              />
+              <Button
+                type="submit"
+                isLoading={updateMutation.isPending}
+                className="self-end"
+              >
+                {m.saveFields}
               </Button>
             </form>
 
             <div className="flex flex-wrap gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-              <Button variant="outline" onClick={() => handleSetActive(true)} isLoading={setActiveMutation.isPending}>
-                Activate
+              <Button
+                variant="outline"
+                onClick={() => handleSetActive(true)}
+                isLoading={setActiveMutation.isPending}
+              >
+                {m.activate}
               </Button>
-              <Button variant="outline" onClick={() => handleSetActive(false)} isLoading={setActiveMutation.isPending}>
-                Deactivate
+              <Button
+                variant="outline"
+                onClick={() => handleSetActive(false)}
+                isLoading={setActiveMutation.isPending}
+              >
+                {m.deactivate}
               </Button>
-              <Button variant="destructive" onClick={handleDelete} isLoading={deleteMutation.isPending}>
-                Delete collection
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                isLoading={deleteMutation.isPending}
+              >
+                {m.deleteCollection}
               </Button>
             </div>
 
             <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
               <Textarea
-                label="Product IDs (comma-separated) — replaces the full set"
+                label={m.productIds}
+                dir="ltr"
                 value={productIdsText}
                 onChange={(event) => setProductIdsText(event.target.value)}
               />
-              <Button onClick={handleSetProducts} isLoading={setProductsMutation.isPending} className="self-end">
-                Set products
+              <Button
+                onClick={handleSetProducts}
+                isLoading={setProductsMutation.isPending}
+                className="self-end"
+              >
+                {m.setProducts}
               </Button>
             </div>
           </>
@@ -227,15 +335,15 @@ function ManageCollectionCard({ initialId }: { initialId: string }) {
 
 export default function CollectionsPage() {
   const [lastCreatedId, setLastCreatedId] = useState('');
+  const m = useMessages(catalogMessages).collections;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Collections"
-        description="Curated, time-boxed product groupings (e.g. seasonal launches)."
-      />
+      <PageHeader title={m.title} description={m.description} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <CreateCollectionCard onCreated={(collection) => setLastCreatedId(collection.id)} />
+        <CreateCollectionCard
+          onCreated={(collection) => setLastCreatedId(collection.id)}
+        />
         <ManageCollectionCard key={lastCreatedId} initialId={lastCreatedId} />
       </div>
     </div>

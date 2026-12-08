@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -19,7 +19,8 @@ import {
 } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
 import { useTableState } from '@/lib/hooks/use-table-state';
-import { ApiError } from '@/lib/api/client';
+import { catalogMessages } from '@/features/catalog-messages';
+import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 import {
   type Category,
   useAllCategoriesQuery,
@@ -30,20 +31,22 @@ import {
   useUpdateCategoryMutation,
 } from '@/features/categories/api';
 
-const categorySchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  slug: z.string().optional(),
-  description: z.string().optional(),
-  sortOrder: z.coerce.number().int().optional(),
-  parentId: z
-    .string()
-    .optional()
-    .or(z.literal('').transform(() => undefined)),
-  metaTitle: z.string().optional(),
-  metaDescription: z.string().optional(),
-});
+function buildCategorySchema(nameRequired: string) {
+  return z.object({
+    name: z.string().min(1, nameRequired),
+    slug: z.string().optional(),
+    description: z.string().optional(),
+    sortOrder: z.coerce.number().int().optional(),
+    parentId: z
+      .string()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    metaTitle: z.string().optional(),
+    metaDescription: z.string().optional(),
+  });
+}
 
-type CategoryFormValues = z.infer<typeof categorySchema>;
+type CategoryFormValues = z.infer<ReturnType<typeof buildCategorySchema>>;
 
 function CategoryForm({
   defaultValues,
@@ -57,6 +60,12 @@ function CategoryForm({
   isSubmitting: boolean;
 }) {
   const { data: allCategories } = useAllCategoriesQuery();
+  const c = useMessages(catalogMessages);
+  const common = useMessages(commonMessages);
+  const categorySchema = useMemo(
+    () => buildCategorySchema(c.nameRequired),
+    [c],
+  );
   const {
     register,
     handleSubmit,
@@ -77,25 +86,29 @@ function CategoryForm({
       noValidate
     >
       <Input
-        label="Name"
+        label={common.fields.name}
         errorText={errors.name?.message}
         {...register('name')}
       />
       <Input
-        label="Slug"
-        helperText="Leave blank to auto-generate"
+        label={common.fields.slug}
+        dir="ltr"
+        helperText={c.slugHelper}
         {...register('slug')}
       />
-      <Textarea label="Description" {...register('description')} />
+      <Textarea
+        label={common.fields.description}
+        {...register('description')}
+      />
       <Select
-        label="Parent category"
-        placeholder="No parent (top-level)"
+        label={c.parentCategory}
+        placeholder={c.noParent}
         options={parentOptions}
         {...register('parentId')}
       />
-      <Input label="Sort order" type="number" {...register('sortOrder')} />
+      <Input label={c.sortOrder} type="number" {...register('sortOrder')} />
       <Button type="submit" isLoading={isSubmitting} className="self-end">
-        Save
+        {common.actions.save}
       </Button>
     </form>
   );
@@ -124,6 +137,10 @@ export default function CategoriesPage() {
   const setActiveMutation = useSetCategoryActiveMutation();
   const deleteMutation = useDeleteCategoryMutation();
   const { showToast } = useToast();
+  const c = useMessages(catalogMessages);
+  const E = c.categories;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -134,12 +151,12 @@ export default function CategoriesPage() {
   async function handleCreate(values: CategoryFormValues) {
     try {
       await createMutation.mutateAsync(values);
-      showToast({ tone: 'success', title: 'Category created' });
+      showToast({ tone: 'success', title: E.created });
       setIsCreateOpen(false);
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not create category',
+        title: E.couldNotCreate,
         description: describeError(error),
       });
     }
@@ -149,12 +166,12 @@ export default function CategoriesPage() {
     if (!editingCategory) return;
     try {
       await updateMutation.mutateAsync({ id: editingCategory.id, values });
-      showToast({ tone: 'success', title: 'Category updated' });
+      showToast({ tone: 'success', title: E.updated });
       setEditingCategory(null);
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not update category',
+        title: E.couldNotUpdate,
         description: describeError(error),
       });
     }
@@ -169,7 +186,7 @@ export default function CategoriesPage() {
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not change status',
+        title: c.couldNotChangeStatus,
         description: describeError(error),
       });
     }
@@ -179,12 +196,12 @@ export default function CategoriesPage() {
     if (!deletingCategory) return;
     try {
       await deleteMutation.mutateAsync(deletingCategory.id);
-      showToast({ tone: 'success', title: 'Category deleted' });
+      showToast({ tone: 'success', title: E.deleted });
       setDeletingCategory(null);
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not delete category',
+        title: E.couldNotDelete,
         description: describeError(error),
       });
     }
@@ -197,49 +214,53 @@ export default function CategoriesPage() {
   return (
     <div>
       <PageHeader
-        title="Categories"
-        description="The hierarchy products are organized under."
+        title={E.title}
+        description={E.description}
         action={
           <Button
             leadingIcon={<Plus className="h-4 w-4" />}
             onClick={() => setIsCreateOpen(true)}
           >
-            Add category
+            {E.add}
           </Button>
         }
       />
       <div className="mb-4 max-w-xs">
         <Input
-          placeholder="Search categories..."
+          placeholder={E.searchPlaceholder}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Search categories"
+          aria-label={E.searchLabel}
         />
       </div>
       <DataTable
         columns={[
           {
             key: 'name',
-            header: 'Name',
+            header: common.fields.name,
             sortable: true,
             render: (row: Category) => row.name,
           },
-          { key: 'slug', header: 'Slug', render: (row: Category) => row.slug },
+          {
+            key: 'slug',
+            header: common.fields.slug,
+            render: (row: Category) => row.slug,
+          },
           {
             key: 'sortOrder',
-            header: 'Sort order',
+            header: c.sortOrder,
             sortable: true,
             align: 'right',
             render: (row: Category) => row.sortOrder ?? '—',
           },
           {
             key: 'isActive',
-            header: 'Active',
+            header: c.active,
             render: (row: Category) => (
               <Switch
                 checked={row.isActive}
                 onChange={() => handleToggleActive(row)}
-                label={row.isActive ? 'Active' : 'Inactive'}
+                label={row.isActive ? c.active : c.inactive}
               />
             ),
           },
@@ -251,7 +272,7 @@ export default function CategoriesPage() {
               <div className="flex justify-end gap-1">
                 <button
                   type="button"
-                  aria-label={`Edit ${row.name}`}
+                  aria-label={c.editNamed(row.name)}
                   onClick={() => setEditingCategory(row)}
                   className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
                 >
@@ -259,7 +280,7 @@ export default function CategoriesPage() {
                 </button>
                 <button
                   type="button"
-                  aria-label={`Delete ${row.name}`}
+                  aria-label={c.deleteNamed(row.name)}
                   onClick={() => setDeletingCategory(row)}
                   className="hover:bg-danger-500/10 hover:text-danger-500 rounded-md p-1.5 text-neutral-500 dark:text-neutral-400"
                 >
@@ -274,10 +295,10 @@ export default function CategoriesPage() {
         isLoading={isLoading}
         sort={sort}
         onSortChange={toggleSort}
-        emptyTitle="No categories yet"
-        emptyDescription="Create your first category to start organizing products."
+        emptyTitle={E.empty}
+        emptyDescription={E.emptyDescription}
         emptyAction={
-          <Button onClick={() => setIsCreateOpen(true)}>Add category</Button>
+          <Button onClick={() => setIsCreateOpen(true)}>{E.add}</Button>
         }
       />
       {data && (
@@ -293,7 +314,7 @@ export default function CategoriesPage() {
       <Dialog
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        title="Add category"
+        title={E.add}
         size="lg"
       >
         <CategoryForm
@@ -305,7 +326,7 @@ export default function CategoriesPage() {
       <Dialog
         open={editingCategory !== null}
         onClose={() => setEditingCategory(null)}
-        title="Edit category"
+        title={E.edit}
         size="lg"
       >
         {editingCategory && (
@@ -329,27 +350,25 @@ export default function CategoriesPage() {
       <Dialog
         open={deletingCategory !== null}
         onClose={() => setDeletingCategory(null)}
-        title="Delete category"
-        description={`Are you sure you want to delete "${deletingCategory?.name}"? This cannot be undone.`}
+        title={E.delete}
+        description={
+          deletingCategory ? c.deleteConfirm(deletingCategory.name) : ''
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setDeletingCategory(null)}>
-              Cancel
+              {common.actions.cancel}
             </Button>
             <Button
               variant="destructive"
               isLoading={deleteMutation.isPending}
               onClick={handleDelete}
             >
-              Delete
+              {common.actions.delete}
             </Button>
           </>
         }
       />
     </div>
   );
-}
-
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
 }

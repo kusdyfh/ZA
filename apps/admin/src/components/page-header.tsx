@@ -6,7 +6,8 @@ export function PageHeader({
   description,
   action,
 }: {
-  title: string;
+  /** Text, or text with an order number or code that must not break across lines. */
+  title: ReactNode;
   description?: string;
   action?: ReactNode;
 }) {

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@za/shared';
+import { useUiStrings } from './ui-strings';
 
 /**
  * Modal per docs/09-DESIGN-SYSTEM.md §7 (Dialogs) — "modal for a
@@ -22,8 +23,17 @@ export interface DialogProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function Dialog({ open, onClose, title, description, children, footer, size = 'md' }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = 'md',
+}: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const strings = useUiStrings();
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -73,24 +83,33 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 id="dialog-title" className="font-display text-xl font-semibold text-neutral-900 dark:text-neutral-50">
+            <h2
+              id="dialog-title"
+              className="font-display text-xl font-semibold text-neutral-900 dark:text-neutral-50"
+            >
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{description}</p>
+              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                {description}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={strings.closeDialog}
             className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         {children}
-        {footer && <div className="mt-6 flex items-center justify-end gap-3">{footer}</div>}
+        {footer && (
+          <div className="mt-6 flex items-center justify-end gap-3">
+            {footer}
+          </div>
+        )}
       </div>
     </div>,
     document.body,

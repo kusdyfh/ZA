@@ -4,14 +4,22 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, type LucideIcon } from 'lucide-react';
 import { cn } from '@za/shared';
-import { DASHBOARD_ITEM, NAV_GROUPS } from '@/lib/nav-items';
+import { DASHBOARD_ITEM, NAV_GROUPS, navMessages } from '@/lib/nav-items';
+import { commonMessages, useMessages } from '@/lib/i18n';
+import { shellMessages } from './shell-messages';
 
 interface SidebarProps {
   isMobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-function NavLink({ href, label, Icon, isActive, onClick }: {
+function NavLink({
+  href,
+  label,
+  Icon,
+  isActive,
+  onClick,
+}: {
   href: string;
   label: string;
   Icon: LucideIcon;
@@ -34,16 +42,24 @@ function NavLink({ href, label, Icon, isActive, onClick }: {
   );
 }
 
-function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function SidebarContent({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const nav = useMessages(navMessages);
+  const common = useMessages(commonMessages);
   return (
     <>
-      <div className="flex h-16 items-center px-6 font-display text-lg font-semibold text-pink-700 dark:text-pink-300">
-        ZA Store
+      <div className="font-display flex h-16 items-center px-6 text-lg font-semibold text-pink-700 dark:text-pink-300">
+        {common.brand}
       </div>
       <nav className="flex flex-col gap-4 px-3 pb-6">
         <NavLink
           href={DASHBOARD_ITEM.href}
-          label={DASHBOARD_ITEM.label}
+          label={nav[DASHBOARD_ITEM.label]}
           Icon={DASHBOARD_ITEM.icon}
           isActive={pathname === DASHBOARD_ITEM.href}
           onClick={onNavigate}
@@ -51,15 +67,17 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="flex flex-col gap-1">
             <p className="px-3 text-xs font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-              {group.label}
+              {nav[group.label]}
             </p>
             {group.items.map((item) => (
               <NavLink
                 key={item.href}
                 href={item.href}
-                label={item.label}
+                label={nav[item.label]}
                 Icon={item.icon}
-                isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                isActive={
+                  pathname === item.href || pathname.startsWith(`${item.href}/`)
+                }
                 onClick={onNavigate}
               />
             ))}
@@ -72,21 +90,26 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
 
 export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
+  const shell = useMessages(shellMessages);
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 overflow-y-auto border-e border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 md:block">
+      <aside className="hidden w-64 shrink-0 overflow-y-auto border-e border-neutral-200 bg-white md:block dark:border-neutral-800 dark:bg-neutral-900">
         <SidebarContent pathname={pathname} />
       </aside>
 
       {isMobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-neutral-900/50" onClick={onCloseMobile} aria-hidden="true" />
+          <div
+            className="absolute inset-0 bg-neutral-900/50"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
           <aside className="relative z-10 h-full w-64 overflow-y-auto bg-white dark:bg-neutral-900">
             <div className="flex justify-end px-3 pt-3">
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={shell.closeMenu}
                 onClick={onCloseMobile}
                 className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
               >

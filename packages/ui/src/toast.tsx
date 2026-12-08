@@ -1,10 +1,18 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { cn } from '@za/shared';
+import { useUiStrings } from './ui-strings';
 
 export type ToastTone = 'success' | 'danger' | 'info';
 
@@ -44,6 +52,7 @@ const TONE_CLASSES: Record<ToastTone, string> = {
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const strings = useUiStrings();
   // `document` already exists during the client's first (hydration) render,
   // so gating the portal on `typeof document !== 'undefined'` alone renders
   // it immediately on that pass — one render ahead of the server's markup,
@@ -67,7 +76,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [dismissToast],
   );
 
-  const value = useMemo(() => ({ toasts, showToast, dismissToast }), [toasts, showToast, dismissToast]);
+  const value = useMemo(
+    () => ({ toasts, showToast, dismissToast }),
+    [toasts, showToast, dismissToast],
+  );
 
   return (
     <ToastContext.Provider value={value}>
@@ -87,16 +99,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     TONE_CLASSES[toast.tone],
                   )}
                 >
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Icon
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">{toast.title}</p>
+                    <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
+                      {toast.title}
+                    </p>
                     {toast.description && (
-                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">{toast.description}</p>
+                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                        {toast.description}
+                      </p>
                     )}
                   </div>
                   <button
                     type="button"
-                    aria-label="Dismiss notification"
+                    aria-label={strings.dismissNotification}
                     onClick={() => dismissToast(toast.id)}
                     className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
                   >

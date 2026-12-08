@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -22,7 +22,14 @@ import {
   useToast,
 } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
-import { ApiError } from '@/lib/api/client';
+import { orderMessages } from '@/features/orders/messages';
+import {
+  commonMessages,
+  labelFor,
+  useApiErrorMessage,
+  useFormat,
+  useMessages,
+} from '@/lib/i18n';
 import {
   useAddOrderNoteMutation,
   useAdvanceOrderStatusMutation,
@@ -88,27 +95,38 @@ const advanceSchema = z.object({
   status: z.enum(ORDER_STATUSES),
   note: z.string().optional(),
 });
-const cancelSchema = z.object({
-  reason: z.string().min(1, 'A reason is required'),
-});
-const noteSchema = z.object({
-  body: z.string().min(1, 'Note cannot be empty'),
-  isInternal: z.boolean().optional(),
-});
-const refundSchema = z.object({
-  amount: z.coerce.number().positive('Amount must be greater than 0'),
-  reason: z.string().min(1, 'A reason is required'),
-});
 
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
+function buildSchemas(m: (typeof orderMessages)['en']) {
+  return {
+    cancelSchema: z.object({
+      reason: z.string().min(1, m.reasonRequired),
+    }),
+    noteSchema: z.object({
+      body: z.string().min(1, m.noteEmpty),
+      isInternal: z.boolean().optional(),
+    }),
+    refundSchema: z.object({
+      amount: z.coerce.number().positive(m.amountPositive),
+      reason: z.string().min(1, m.reasonRequired),
+    }),
+  };
 }
+
+type Schemas = ReturnType<typeof buildSchemas>;
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
   const orderId = params.id;
   const { data: order, isLoading, isError } = useOrderQuery(orderId);
   const { showToast } = useToast();
+  const m = useMessages(orderMessages);
+  const common = useMessages(commonMessages);
+  const format = useFormat();
+  const describeError = useApiErrorMessage();
+  const { cancelSchema, noteSchema, refundSchema } = useMemo(
+    () => buildSchemas(m),
+    [m],
+  );
 
   const [isAdvanceOpen, setIsAdvanceOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
@@ -126,26 +144,26 @@ export default function OrderDetailPage() {
   const advanceForm = useForm<z.infer<typeof advanceSchema>>({
     resolver: zodResolver(advanceSchema),
   });
-  const cancelForm = useForm<z.infer<typeof cancelSchema>>({
+  const cancelForm = useForm<z.infer<Schemas['cancelSchema']>>({
     resolver: zodResolver(cancelSchema),
   });
-  const noteForm = useForm<z.infer<typeof noteSchema>>({
+  const noteForm = useForm<z.infer<Schemas['noteSchema']>>({
     resolver: zodResolver(noteSchema),
   });
-  const refundForm = useForm<z.infer<typeof refundSchema>>({
+  const refundForm = useForm<z.infer<Schemas['refundSchema']>>({
     resolver: zodResolver(refundSchema),
   });
 
   const onAdvance = advanceForm.handleSubmit(async (values) => {
     try {
       await advanceMutation.mutateAsync({ id: orderId, ...values });
-      showToast({ tone: 'success', title: 'Order status updated' });
+      showToast({ tone: 'success', title: m.statusUpdated });
       setIsAdvanceOpen(false);
       advanceForm.reset();
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not update status',
+        title: m.couldNotUpdateStatus,
         description: describeError(error),
       });
     }
@@ -154,13 +172,13 @@ export default function OrderDetailPage() {
   const onCancel = cancelForm.handleSubmit(async (values) => {
     try {
       await cancelMutation.mutateAsync({ id: orderId, ...values });
-      showToast({ tone: 'success', title: 'Order cancelled' });
+      showToast({ tone: 'success', title: m.orderCancelled });
       setIsCancelOpen(false);
       cancelForm.reset();
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not cancel order',
+        title: m.couldNotCancel,
         description: describeError(error),
       });
     }
@@ -169,13 +187,13 @@ export default function OrderDetailPage() {
   const onAddNote = noteForm.handleSubmit(async (values) => {
     try {
       await noteMutation.mutateAsync({ id: orderId, ...values });
-      showToast({ tone: 'success', title: 'Note added' });
+      showToast({ tone: 'success', title: m.noteAdded });
       setIsNoteOpen(false);
       noteForm.reset();
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not add note',
+        title: m.couldNotAddNote,
         description: describeError(error),
       });
     }
@@ -184,11 +202,11 @@ export default function OrderDetailPage() {
   async function handleVerifyManualPayment() {
     try {
       await verifyManualPaymentMutation.mutateAsync(orderId);
-      showToast({ tone: 'success', title: 'Payment verified' });
+      showToast({ tone: 'success', title: m.paymentVerified });
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not verify payment',
+        title: m.couldNotVerifyPayment,
         description: describeError(error),
       });
     }
@@ -197,13 +215,13 @@ export default function OrderDetailPage() {
   const onIssueRefund = refundForm.handleSubmit(async (values) => {
     try {
       await issueRefundMutation.mutateAsync({ orderId, ...values });
-      showToast({ tone: 'success', title: 'Refund issued' });
+      showToast({ tone: 'success', title: m.refundIssued });
       setIsRefundOpen(false);
       refundForm.reset();
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not issue refund',
+        title: m.couldNotIssueRefund,
         description: describeError(error),
       });
     }
@@ -219,10 +237,7 @@ export default function OrderDetailPage() {
 
   if (isError || !order) {
     return (
-      <ErrorState
-        title="Order not found"
-        description="It may have been deleted, or the id is wrong."
-      />
+      <ErrorState title={m.notFound} description={m.notFoundDescription} />
     );
   }
 
@@ -239,12 +254,20 @@ export default function OrderDetailPage() {
   return (
     <div>
       <PageHeader
-        title={`Order ${order.orderNumber}`}
-        description={`Placed ${new Date(order.createdAt).toLocaleString()}`}
+        title={
+          <>
+            {m.orderTitle}{' '}
+            {/* One unit, so the number never splits across lines or reorders next to Arabic. */}
+            <span dir="ltr" className="inline-block">
+              {order.orderNumber}
+            </span>
+          </>
+        }
+        description={m.placedAt(format.dateTime(order.createdAt))}
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setIsNoteOpen(true)}>
-              Add note
+              {m.addNote}
             </Button>
             {canVerifyManualPayment && (
               <Button
@@ -252,22 +275,22 @@ export default function OrderDetailPage() {
                 isLoading={verifyManualPaymentMutation.isPending}
                 onClick={handleVerifyManualPayment}
               >
-                Verify manual payment
+                {m.verifyManualPayment}
               </Button>
             )}
             <Button variant="outline" onClick={() => setIsRefundOpen(true)}>
-              Issue refund
+              {m.issueRefund}
             </Button>
             {canCancel && (
               <Button
                 variant="destructive"
                 onClick={() => setIsCancelOpen(true)}
               >
-                Cancel order
+                {m.cancelOrder}
               </Button>
             )}
             <Button onClick={() => setIsAdvanceOpen(true)}>
-              Advance status
+              {m.advanceStatus}
             </Button>
           </div>
         }
@@ -276,103 +299,119 @@ export default function OrderDetailPage() {
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-4">
         <Card>
           <Text size="sm" muted>
-            Status
+            {common.fields.status}
           </Text>
           <div className="mt-1 flex flex-wrap gap-2">
-            <Badge tone={STATUS_TONE[order.status]}>{order.status}</Badge>
+            <Badge tone={STATUS_TONE[order.status]}>
+              {labelFor(common.orderStatus, order.status)}
+            </Badge>
             <Badge tone="neutral">
-              {order.paymentMethod} · {order.paymentStatus}
+              {labelFor(common.paymentMethod, order.paymentMethod)} ·{' '}
+              {labelFor(common.paymentStatus, order.paymentStatus)}
             </Badge>
           </div>
           {order.cancelReason && (
             <Text size="sm" className="text-danger-500 mt-2">
-              Reason: {order.cancelReason}
+              {m.reasonLabel(order.cancelReason)}
             </Text>
           )}
         </Card>
         <Card>
           <Text size="sm" muted>
-            Customer
+            {common.fields.customer}
           </Text>
           <p className="font-medium text-neutral-900 dark:text-neutral-50">
             {order.customerNameSnapshot}
           </p>
           <Text size="sm" muted>
-            {order.customerEmailSnapshot ?? 'No email provided'} ·{' '}
-            {order.customerPhoneSnapshot}
+            {order.customerEmailSnapshot ? (
+              <span dir="ltr">{order.customerEmailSnapshot}</span>
+            ) : (
+              m.noEmail
+            )}{' '}
+            ·{' '}
+            <span dir="ltr" className="inline-block">
+              {order.customerPhoneSnapshot}
+            </span>
           </Text>
         </Card>
         <Card>
           <Text size="sm" muted>
-            Shipment
+            {m.shipment}
           </Text>
           {shipment ? (
             <>
               <div className="mt-1">
                 <Badge tone={SHIPMENT_STATUS_TONE[shipment.status]}>
-                  {shipment.status}
+                  {labelFor(common.shipmentStatus, shipment.status)}
                 </Badge>
               </div>
               <Link
                 href={`/shipping/shipments/${shipment.id}`}
                 className="mt-1 inline-block text-sm text-pink-600 hover:underline dark:text-pink-400"
               >
-                View shipment →
+                {m.viewShipment}
               </Link>
             </>
           ) : (
             <Text size="sm" muted className="mt-1">
-              Not yet available
+              {m.notYetAvailable}
             </Text>
           )}
         </Card>
         <Card>
           <Text size="sm" muted>
-            Shipping to
+            {m.shippingTo}
           </Text>
           <p className="text-neutral-900 dark:text-neutral-50">
-            {order.shippingFullName}, {order.shippingLine1}
-            {order.shippingLine2 ? `, ${order.shippingLine2}` : ''},{' '}
-            {order.shippingCity}, {order.shippingGovernorate},{' '}
-            {order.shippingCountry}
+            {[
+              order.shippingFullName,
+              order.shippingLine1,
+              order.shippingLine2,
+              order.shippingCity,
+              labelFor(common.governorate, order.shippingGovernorate),
+              labelFor(common.country, order.shippingCountry),
+            ]
+              .filter(Boolean)
+              .join(common.listSeparator)}
           </p>
         </Card>
       </div>
 
       <Text size="sm" className="mb-2 font-medium">
-        Items
+        {m.items}
       </Text>
       <DataTable
         columns={[
           {
             key: 'productNameSnapshot',
-            header: 'Product',
+            header: m.product,
             render: (row: OrderItem) => row.productNameSnapshot,
           },
           {
             key: 'skuSnapshot',
-            header: 'SKU',
+            header: m.sku,
             render: (row: OrderItem) => row.skuSnapshot,
           },
           {
             key: 'quantity',
-            header: 'Qty',
+            header: m.qty,
             align: 'right',
             render: (row: OrderItem) => row.quantity,
           },
           {
             key: 'unitPrice',
-            header: 'Unit price',
+            header: m.unitPrice,
             align: 'right',
             render: (row: OrderItem) =>
-              `${order.currencyCode} ${row.unitPrice}`,
+              format.money(row.unitPrice, order.currencyCode),
           },
           {
             key: 'lineTotal',
-            header: 'Line total',
+            header: m.lineTotal,
             align: 'right',
             render: (row: OrderItem) =>
-              `${order.currencyCode} ${row.lineTotal}`,
+              format.money(row.lineTotal, order.currencyCode),
           },
         ]}
         rows={order.items}
@@ -383,41 +422,39 @@ export default function OrderDetailPage() {
         <div className="w-full max-w-xs space-y-1 text-sm">
           <div className="flex justify-between">
             <Text size="sm" muted>
-              Subtotal
+              {m.subtotal}
             </Text>
             <Text size="sm">
-              {order.currencyCode} {order.subtotal}
+              {format.money(order.subtotal, order.currencyCode)}
             </Text>
           </div>
           <div className="flex justify-between">
             <Text size="sm" muted>
-              Discount
+              {m.discount}
             </Text>
             <Text size="sm">
-              -{order.currencyCode} {order.discountTotal}
+              -{format.money(order.discountTotal, order.currencyCode)}
             </Text>
           </div>
           <div className="flex justify-between">
             <Text size="sm" muted>
-              Shipping
+              {m.shipping}
             </Text>
             <Text size="sm">
-              {order.currencyCode} {order.shippingFee}
+              {format.money(order.shippingFee, order.currencyCode)}
             </Text>
           </div>
           <div className="flex justify-between">
             <Text size="sm" muted>
-              Tax
+              {m.tax}
             </Text>
             <Text size="sm">
-              {order.currencyCode} {order.taxTotal}
+              {format.money(order.taxTotal, order.currencyCode)}
             </Text>
           </div>
           <div className="flex justify-between border-t border-neutral-200 pt-1 font-semibold dark:border-neutral-800">
-            <Text>Total</Text>
-            <Text>
-              {order.currencyCode} {order.total}
-            </Text>
+            <Text>{common.fields.total}</Text>
+            <Text>{format.money(order.total, order.currencyCode)}</Text>
           </div>
         </div>
       </div>
@@ -425,65 +462,66 @@ export default function OrderDetailPage() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
           <Text size="sm" className="mb-2 font-medium">
-            Status history
+            {m.statusHistory}
           </Text>
           <DataTable
             columns={[
               {
                 key: 'status',
-                header: 'Status',
+                header: common.fields.status,
                 render: (row: OrderStatusHistoryEntry) => (
-                  <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>
+                  <Badge tone={STATUS_TONE[row.status]}>
+                    {labelFor(common.orderStatus, row.status)}
+                  </Badge>
                 ),
               },
               {
                 key: 'note',
-                header: 'Note',
+                header: common.fields.note,
                 render: (row: OrderStatusHistoryEntry) => row.note ?? '—',
               },
               {
                 key: 'createdAt',
-                header: 'When',
+                header: m.when,
                 render: (row: OrderStatusHistoryEntry) =>
-                  new Date(row.createdAt).toLocaleString(),
+                  format.dateTime(row.createdAt),
               },
             ]}
             rows={order.statusHistory}
             rowKey={(row) => row.id}
-            emptyTitle="No history yet"
+            emptyTitle={m.noHistory}
           />
         </div>
         <div>
           <Text size="sm" className="mb-2 font-medium">
-            Notes
+            {m.notes}
           </Text>
           <DataTable
             columns={[
               {
                 key: 'body',
-                header: 'Note',
+                header: common.fields.note,
                 render: (row: OrderNote) => row.body,
               },
               {
                 key: 'isInternal',
-                header: 'Visibility',
+                header: m.visibility,
                 render: (row: OrderNote) =>
                   row.isInternal ? (
-                    <Badge tone="neutral">Internal</Badge>
+                    <Badge tone="neutral">{m.internal}</Badge>
                   ) : (
-                    <Badge tone="info">Customer-visible</Badge>
+                    <Badge tone="info">{m.customerVisible}</Badge>
                   ),
               },
               {
                 key: 'createdAt',
-                header: 'When',
-                render: (row: OrderNote) =>
-                  new Date(row.createdAt).toLocaleString(),
+                header: m.when,
+                render: (row: OrderNote) => format.dateTime(row.createdAt),
               },
             ]}
             rows={order.notes}
             rowKey={(row) => row.id}
-            emptyTitle="No notes yet"
+            emptyTitle={m.noNotes}
           />
         </div>
       </div>
@@ -491,134 +529,146 @@ export default function OrderDetailPage() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
           <Text size="sm" className="mb-2 font-medium">
-            Payment transactions
+            {m.paymentTransactions}
           </Text>
           <DataTable
             columns={[
               {
                 key: 'type',
-                header: 'Type',
-                render: (row: PaymentTransaction) => row.type,
+                header: m.type,
+                render: (row: PaymentTransaction) =>
+                  labelFor(m.transactionType, row.type),
               },
               {
                 key: 'provider',
-                header: 'Provider',
-                render: (row: PaymentTransaction) => row.provider,
+                header: m.provider,
+                render: (row: PaymentTransaction) =>
+                  labelFor(m.provider_, row.provider),
               },
               {
                 key: 'status',
-                header: 'Status',
+                header: common.fields.status,
                 render: (row: PaymentTransaction) => (
-                  <Badge tone="neutral">{row.status}</Badge>
+                  <Badge tone="neutral">
+                    {labelFor(m.transactionStatus, row.status)}
+                  </Badge>
                 ),
               },
               {
                 key: 'amount',
-                header: 'Amount',
+                header: m.amount,
                 align: 'right',
                 render: (row: PaymentTransaction) =>
-                  `${row.currencyCode} ${row.amount}`,
+                  format.money(row.amount, row.currencyCode),
               },
               {
                 key: 'createdAt',
-                header: 'When',
+                header: m.when,
                 render: (row: PaymentTransaction) =>
-                  new Date(row.createdAt).toLocaleString(),
+                  format.dateTime(row.createdAt),
               },
             ]}
             rows={paymentSummary?.transactions ?? []}
             rowKey={(row) => row.id}
-            emptyTitle="No payment transactions yet"
+            emptyTitle={m.noTransactions}
           />
         </div>
         <div>
           <Text size="sm" className="mb-2 font-medium">
-            Payment status history
+            {m.paymentStatusHistory}
           </Text>
           <DataTable
             columns={[
               {
                 key: 'status',
-                header: 'Status',
+                header: common.fields.status,
                 render: (row: PaymentStatusHistoryEntry) => (
-                  <Badge tone="neutral">{row.status}</Badge>
+                  <Badge tone="neutral">
+                    {labelFor(common.paymentStatus, row.status)}
+                  </Badge>
                 ),
               },
               {
                 key: 'note',
-                header: 'Note',
+                header: common.fields.note,
                 render: (row: PaymentStatusHistoryEntry) => row.note ?? '—',
               },
               {
                 key: 'createdAt',
-                header: 'When',
+                header: m.when,
                 render: (row: PaymentStatusHistoryEntry) =>
-                  new Date(row.createdAt).toLocaleString(),
+                  format.dateTime(row.createdAt),
               },
             ]}
             rows={paymentSummary?.statusHistory ?? []}
             rowKey={(row) => row.id}
-            emptyTitle="No payment history yet"
+            emptyTitle={m.noPaymentHistory}
           />
         </div>
       </div>
 
       <div className="mt-8">
         <Text size="sm" className="mb-2 font-medium">
-          Refunds
+          {m.refunds}
         </Text>
         <DataTable
           columns={[
             {
               key: 'amount',
-              header: 'Amount',
+              header: m.amount,
               align: 'right',
-              render: (row: Refund) => `${order.currencyCode} ${row.amount}`,
+              render: (row: Refund) =>
+                format.money(row.amount, order.currencyCode),
             },
             {
               key: 'reason',
-              header: 'Reason',
+              header: common.fields.reason,
               render: (row: Refund) => row.reason,
             },
             {
               key: 'status',
-              header: 'Status',
+              header: common.fields.status,
               render: (row: Refund) => (
-                <Badge tone="neutral">{row.status}</Badge>
+                <Badge tone="neutral">
+                  {labelFor(m.refundStatus, row.status)}
+                </Badge>
               ),
             },
             {
               key: 'method',
-              header: 'Method',
-              render: (row: Refund) => row.method,
+              header: m.method,
+              render: (row: Refund) => labelFor(m.refundMethod, row.method),
             },
             {
               key: 'createdAt',
-              header: 'When',
-              render: (row: Refund) => new Date(row.createdAt).toLocaleString(),
+              header: m.when,
+              render: (row: Refund) => format.dateTime(row.createdAt),
             },
           ]}
           rows={paymentSummary?.refunds ?? []}
           rowKey={(row) => row.id}
-          emptyTitle="No refunds issued"
+          emptyTitle={m.noRefunds}
         />
       </div>
 
       <Dialog
         open={isAdvanceOpen}
         onClose={() => setIsAdvanceOpen(false)}
-        title="Advance order status"
+        title={m.advanceOrderStatus}
       >
         <form className="flex flex-col gap-4" onSubmit={onAdvance} noValidate>
           <Select
-            label="New status"
-            placeholder="Choose a status"
-            options={ADVANCE_TARGETS.map((value) => ({ value, label: value }))}
+            label={m.newStatus}
+            placeholder={m.chooseStatus}
+            options={ADVANCE_TARGETS.map((value) => ({
+              value,
+              label: labelFor(common.orderStatus, value),
+            }))}
             {...advanceForm.register('status')}
           />
           <Input
-            label="Note (optional)"
-            helperText="The customer sees this note under the new status on their order page."
+            label={m.noteOptional}
+            helperText={m.customerSeesNote}
             {...advanceForm.register('note')}
           />
           <Button
@@ -626,7 +676,7 @@ export default function OrderDetailPage() {
             isLoading={advanceMutation.isPending}
             className="self-end"
           >
-            Update status
+            {m.updateStatus}
           </Button>
         </form>
       </Dialog>
@@ -634,11 +684,11 @@ export default function OrderDetailPage() {
       <Dialog
         open={isCancelOpen}
         onClose={() => setIsCancelOpen(false)}
-        title="Cancel order"
+        title={m.cancelOrder}
       >
         <form className="flex flex-col gap-4" onSubmit={onCancel} noValidate>
           <Textarea
-            label="Reason"
+            label={common.fields.reason}
             errorText={cancelForm.formState.errors.reason?.message}
             {...cancelForm.register('reason')}
           />
@@ -648,7 +698,7 @@ export default function OrderDetailPage() {
             isLoading={cancelMutation.isPending}
             className="self-end"
           >
-            Cancel order
+            {m.cancelOrder}
           </Button>
         </form>
       </Dialog>
@@ -656,7 +706,7 @@ export default function OrderDetailPage() {
       <Dialog
         open={isRefundOpen}
         onClose={() => setIsRefundOpen(false)}
-        title="Issue refund"
+        title={m.issueRefund}
       >
         <form
           className="flex flex-col gap-4"
@@ -664,13 +714,13 @@ export default function OrderDetailPage() {
           noValidate
         >
           <Input
-            label="Amount"
+            label={m.amount}
             type="number"
             errorText={refundForm.formState.errors.amount?.message}
             {...refundForm.register('amount')}
           />
           <Textarea
-            label="Reason"
+            label={common.fields.reason}
             errorText={refundForm.formState.errors.reason?.message}
             {...refundForm.register('reason')}
           />
@@ -679,7 +729,7 @@ export default function OrderDetailPage() {
             isLoading={issueRefundMutation.isPending}
             className="self-end"
           >
-            Issue refund
+            {m.issueRefund}
           </Button>
         </form>
       </Dialog>
@@ -687,16 +737,16 @@ export default function OrderDetailPage() {
       <Dialog
         open={isNoteOpen}
         onClose={() => setIsNoteOpen(false)}
-        title="Add a note"
+        title={m.addANote}
       >
         <form className="flex flex-col gap-4" onSubmit={onAddNote} noValidate>
           <Textarea
-            label="Note"
+            label={common.fields.note}
             errorText={noteForm.formState.errors.body?.message}
             {...noteForm.register('body')}
           />
           <Checkbox
-            label="Internal note (not shown to the customer)"
+            label={m.internalNote}
             {...noteForm.register('isInternal')}
           />
           <Button
@@ -704,7 +754,7 @@ export default function OrderDetailPage() {
             isLoading={noteMutation.isPending}
             className="self-end"
           >
-            Add note
+            {m.addNote}
           </Button>
         </form>
       </Dialog>

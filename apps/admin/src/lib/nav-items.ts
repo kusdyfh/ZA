@@ -23,15 +23,79 @@ import {
   Coins,
   type LucideIcon,
 } from 'lucide-react';
+import { defineMessages } from './i18n/define-messages';
+
+export const navMessages = defineMessages(
+  {
+    dashboard: 'Dashboard',
+    catalog: 'Catalog',
+    products: 'Products',
+    categories: 'Categories',
+    collections: 'Collections',
+    brands: 'Brands',
+    tags: 'Tags',
+    colors: 'Colors',
+    sizes: 'Sizes',
+    operations: 'Operations',
+    orders: 'Orders',
+    inventory: 'Inventory',
+    customers: 'Customers',
+    marketing: 'Marketing',
+    reviews: 'Reviews',
+    cms: 'CMS',
+    shipping: 'Shipping',
+    shipments: 'Shipments',
+    zones: 'Zones',
+    methods: 'Methods',
+    rates: 'Rates',
+    system: 'System',
+    notifications: 'Notifications',
+    staff: 'Staff',
+    roles: 'Roles',
+    permissions: 'Permissions',
+    settings: 'Settings',
+  },
+  {
+    dashboard: 'الرئيسية',
+    catalog: 'الكتالوج',
+    products: 'المنتجات',
+    categories: 'التصنيفات',
+    collections: 'المجموعات',
+    brands: 'العلامات التجارية',
+    tags: 'الوسوم',
+    colors: 'الألوان',
+    sizes: 'المقاسات',
+    operations: 'العمليات',
+    orders: 'الطلبات',
+    inventory: 'المخزون',
+    customers: 'العملاء',
+    marketing: 'التسويق',
+    reviews: 'التقييمات',
+    cms: 'صفحات المتجر',
+    shipping: 'الشحن',
+    shipments: 'الشحنات',
+    zones: 'مناطق التوصيل',
+    methods: 'طرق الشحن',
+    rates: 'أسعار الشحن',
+    system: 'النظام',
+    notifications: 'الإشعارات',
+    staff: 'الموظفون',
+    roles: 'الأدوار',
+    permissions: 'الصلاحيات',
+    settings: 'الإعدادات',
+  },
+);
+
+export type NavLabelKey = keyof (typeof navMessages)['en'];
 
 export interface NavItem {
-  label: string;
+  label: NavLabelKey;
   href: string;
   icon: LucideIcon;
 }
 
 export interface NavGroup {
-  label: string;
+  label: NavLabelKey;
   items: NavItem[];
 }
 
@@ -42,55 +106,62 @@ export interface NavGroup {
  * permission set ahead of time (ADR 0019 §3), so per-page 403 handling
  * is the real access gate, not nav visibility.
  */
-export const DASHBOARD_ITEM: NavItem = { label: 'Dashboard', href: '/', icon: LayoutDashboard };
+export const DASHBOARD_ITEM: NavItem = {
+  label: 'dashboard',
+  href: '/',
+  icon: LayoutDashboard,
+};
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Catalog',
+    label: 'catalog',
     items: [
-      { label: 'Products', href: '/products', icon: Shirt },
-      { label: 'Categories', href: '/categories', icon: FolderTree },
-      { label: 'Collections', href: '/collections', icon: LayoutGrid },
-      { label: 'Brands', href: '/brands', icon: Award },
-      { label: 'Tags', href: '/tags', icon: Tags },
-      { label: 'Colors', href: '/colors', icon: Palette },
-      { label: 'Sizes', href: '/sizes', icon: Ruler },
+      { label: 'products', href: '/products', icon: Shirt },
+      { label: 'categories', href: '/categories', icon: FolderTree },
+      { label: 'collections', href: '/collections', icon: LayoutGrid },
+      { label: 'brands', href: '/brands', icon: Award },
+      { label: 'tags', href: '/tags', icon: Tags },
+      { label: 'colors', href: '/colors', icon: Palette },
+      { label: 'sizes', href: '/sizes', icon: Ruler },
     ],
   },
   {
-    label: 'Operations',
+    label: 'operations',
     items: [
-      { label: 'Orders', href: '/orders', icon: ShoppingCart },
-      { label: 'Inventory', href: '/inventory', icon: Warehouse },
-      { label: 'Customers', href: '/customers', icon: Users },
+      { label: 'orders', href: '/orders', icon: ShoppingCart },
+      { label: 'inventory', href: '/inventory', icon: Warehouse },
+      { label: 'customers', href: '/customers', icon: Users },
     ],
   },
   {
-    label: 'Marketing',
+    label: 'marketing',
     items: [
-      { label: 'Reviews', href: '/reviews', icon: Star },
-      { label: 'CMS', href: '/cms', icon: FileText },
+      { label: 'reviews', href: '/reviews', icon: Star },
+      { label: 'cms', href: '/cms', icon: FileText },
     ],
   },
   {
-    label: 'Shipping',
+    label: 'shipping',
     items: [
-      { label: 'Shipments', href: '/shipping/shipments', icon: Truck },
-      { label: 'Zones', href: '/shipping/zones', icon: MapPin },
-      { label: 'Methods', href: '/shipping/methods', icon: Package },
-      { label: 'Rates', href: '/shipping/rates', icon: Coins },
+      { label: 'shipments', href: '/shipping/shipments', icon: Truck },
+      { label: 'zones', href: '/shipping/zones', icon: MapPin },
+      { label: 'methods', href: '/shipping/methods', icon: Package },
+      { label: 'rates', href: '/shipping/rates', icon: Coins },
     ],
   },
   {
-    label: 'System',
+    label: 'system',
     items: [
-      { label: 'Notifications', href: '/notifications', icon: Bell },
-      { label: 'Staff', href: '/staff', icon: UserCog },
-      { label: 'Roles', href: '/roles', icon: ShieldCheck },
-      { label: 'Permissions', href: '/permissions', icon: KeyRound },
-      { label: 'Settings', href: '/settings', icon: Settings },
+      { label: 'notifications', href: '/notifications', icon: Bell },
+      { label: 'staff', href: '/staff', icon: UserCog },
+      { label: 'roles', href: '/roles', icon: ShieldCheck },
+      { label: 'permissions', href: '/permissions', icon: KeyRound },
+      { label: 'settings', href: '/settings', icon: Settings },
     ],
   },
 ];
 
-export const ALL_NAV_ITEMS: NavItem[] = [DASHBOARD_ITEM, ...NAV_GROUPS.flatMap((group) => group.items)];
+export const ALL_NAV_ITEMS: NavItem[] = [
+  DASHBOARD_ITEM,
+  ...NAV_GROUPS.flatMap((group) => group.items),
+];

@@ -1,9 +1,23 @@
-import { comboKey, parseOverride, parseStock, type DraftMedia, type DraftVariant } from './model';
+import {
+  ENGLISH_VALIDATION_MESSAGES,
+  type ProductValidationMessages,
+} from '../messages';
+import {
+  comboKey,
+  parseOverride,
+  parseStock,
+  type DraftMedia,
+  type DraftVariant,
+} from './model';
 
-export type VariantField = 'sku' | 'barcode' | 'priceOverride' | 'stock' | 'combination';
+export type VariantField =
+  'sku' | 'barcode' | 'priceOverride' | 'stock' | 'combination';
 export type MediaField = 'url' | 'altText' | 'colorId' | 'isCover';
 
-export type RowErrors<F extends string> = Record<string, Partial<Record<F, string>>>;
+export type RowErrors<F extends string> = Record<
+  string,
+  Partial<Record<F, string>>
+>;
 
 export interface StepCheck<F extends string> {
   rowErrors: RowErrors<F>;
@@ -14,13 +28,25 @@ export interface StepCheck<F extends string> {
   isValid: boolean;
 }
 
-function finish<F extends string>(rowErrors: RowErrors<F>, formErrors: string[], warnings: string[]): StepCheck<F> {
+function finish<F extends string>(
+  rowErrors: RowErrors<F>,
+  formErrors: string[],
+  warnings: string[],
+): StepCheck<F> {
   const isValid =
-    formErrors.length === 0 && Object.values(rowErrors).every((errors) => Object.keys(errors).length === 0);
+    formErrors.length === 0 &&
+    Object.values(rowErrors).every(
+      (errors) => Object.keys(errors).length === 0,
+    );
   return { rowErrors, formErrors, warnings, isValid };
 }
 
-function addError<F extends string>(errors: RowErrors<F>, key: string, field: F, message: string) {
+function addError<F extends string>(
+  errors: RowErrors<F>,
+  key: string,
+  field: F,
+  message: string,
+) {
   const row = (errors[key] ??= {});
   row[field] ??= message;
 }
@@ -34,14 +60,17 @@ function addError<F extends string>(errors: RowErrors<F>, key: string, field: F,
  */
 export function checkVariants(
   rows: DraftVariant[],
-  { trackStock = true }: { trackStock?: boolean } = {},
+  {
+    trackStock = true,
+    messages: t = ENGLISH_VALIDATION_MESSAGES,
+  }: { trackStock?: boolean; messages?: ProductValidationMessages } = {},
 ): StepCheck<VariantField> {
   const errors: RowErrors<VariantField> = {};
   const formErrors: string[] = [];
   const warnings: string[] = [];
 
   if (rows.length === 0) {
-    formErrors.push('Add at least one variant — every product is sold as a color and/or size, or as one item.');
+    formErrors.push(t.atLeastOneVariant);
   }
 
   const firstBySku = new Map<string, number>();
@@ -51,9 +80,9 @@ export function checkVariants(
   rows.forEach((row, index) => {
     const sku = row.sku.trim().toLowerCase();
     if (!sku) {
-      addError(errors, row.key, 'sku', 'SKU is required');
+      addError(errors, row.key, 'sku', t.skuRequired);
     } else if (firstBySku.has(sku)) {
-      addError(errors, row.key, 'sku', `Same SKU as row ${firstBySku.get(sku)! + 1}`);
+      addError(errors, row.key, 'sku', t.sameSku(firstBySku.get(sku)! + 1));
     } else {
       firstBySku.set(sku, index);
     }
@@ -61,7 +90,12 @@ export function checkVariants(
     const barcode = row.barcode.trim().toLowerCase();
     if (barcode) {
       if (firstByBarcode.has(barcode)) {
-        addError(errors, row.key, 'barcode', `Same barcode as row ${firstByBarcode.get(barcode)! + 1}`);
+        addError(
+          errors,
+          row.key,
+          'barcode',
+          t.sameBarcode(firstByBarcode.get(barcode)! + 1),
+        );
       } else {
         firstByBarcode.set(barcode, index);
       }
@@ -69,27 +103,36 @@ export function checkVariants(
 
     const combo = comboKey(row.colorId, row.sizeId);
     if (firstByCombo.has(combo)) {
-      addError(errors, row.key, 'combination', `Same color and size as row ${firstByCombo.get(combo)! + 1}`);
+      addError(
+        errors,
+        row.key,
+        'combination',
+        t.sameCombination(firstByCombo.get(combo)! + 1),
+      );
     } else {
       firstByCombo.set(combo, index);
     }
 
     if (Number.isNaN(parseOverride(row.priceOverride))) {
-      addError(errors, row.key, 'priceOverride', 'Must be greater than zero, or empty');
+      addError(errors, row.key, 'priceOverride', t.priceOverrideInvalid);
     }
 
     const stock = parseStock(row.stock);
     if (trackStock && (row.stock.trim() !== '' || row.savedStock === null)) {
       if (stock === null) {
-        addError(errors, row.key, 'stock', 'A whole number, 0 or more');
+        addError(errors, row.key, 'stock', t.stockWhole);
       } else if (stock < row.reserved) {
-        addError(errors, row.key, 'stock', `${row.reserved} are in carts — at least ${row.reserved}`);
+        addError(errors, row.key, 'stock', t.stockBelowReserved(row.reserved));
       }
     }
   });
 
-  if (trackStock && rows.length > 0 && rows.every((row) => (parseStock(row.stock) ?? row.savedStock ?? 0) === 0)) {
-    warnings.push('No variant has stock yet — the product will show as sold out.');
+  if (
+    trackStock &&
+    rows.length > 0 &&
+    rows.every((row) => (parseStock(row.stock) ?? row.savedStock ?? 0) === 0)
+  ) {
+    warnings.push(t.noStockWarning);
   }
 
   return finish(errors, formErrors, warnings);
@@ -104,6 +147,7 @@ export function checkMedia(
   entries: DraftMedia[],
   productColorIds: Set<string>,
   colorName: (id: string) => string,
+  t: ProductValidationMessages = ENGLISH_VALIDATION_MESSAGES,
 ): StepCheck<MediaField> {
   const errors: RowErrors<MediaField> = {};
   const formErrors: string[] = [];
@@ -111,25 +155,25 @@ export function checkMedia(
 
   for (const entry of entries) {
     if (!entry.url.trim()) {
-      addError(errors, entry.key, 'url', 'Add the image or video address');
+      addError(errors, entry.key, 'url', t.urlRequired);
     }
     if (entry.type === 'IMAGE' && !entry.altText.trim()) {
-      addError(errors, entry.key, 'altText', 'Describe the image (shown to screen readers and search engines)');
+      addError(errors, entry.key, 'altText', t.altRequired);
     }
     if (entry.colorId && !productColorIds.has(entry.colorId)) {
-      addError(errors, entry.key, 'colorId', 'This product has no variant in this color any more');
+      addError(errors, entry.key, 'colorId', t.colorGone);
     }
     if (entry.isCover && entry.type !== 'IMAGE') {
-      addError(errors, entry.key, 'isCover', 'The cover must be an image');
+      addError(errors, entry.key, 'isCover', t.coverMustBeImage);
     }
   }
 
   const covers = entries.filter((entry) => entry.isCover).length;
   if (covers > 1) {
-    formErrors.push('Choose one cover image.');
+    formErrors.push(t.oneCover);
   }
   if (entries.length > 0 && covers === 0) {
-    warnings.push('No cover image yet — it is needed before the product can be published.');
+    warnings.push(t.noCoverWarning);
   }
 
   const usesColorPhotos = entries.some((entry) => entry.colorId);
@@ -137,9 +181,7 @@ export function checkMedia(
     const covered = new Set(entries.map((entry) => entry.colorId));
     const bare = [...productColorIds].filter((id) => !covered.has(id));
     if (bare.length > 0) {
-      warnings.push(
-        `No photo of its own yet: ${bare.map(colorName).join(', ')}. Shoppers picking it will see the shared photos.`,
-      );
+      warnings.push(t.bareColors(bare.map(colorName)));
     }
   }
 
@@ -160,35 +202,63 @@ export interface ReadinessInput {
   media: DraftMedia[];
   variantCheck: StepCheck<VariantField>;
   mediaCheck: StepCheck<MediaField>;
+  messages?: ProductValidationMessages;
 }
 
 /** The publish checklist shown on the Review step (mirrors the server's Active-status gate, plus advice). */
-export function readiness({ details, variants, media, variantCheck, mediaCheck }: ReadinessInput): ReadinessItem[] {
+export function readiness({
+  details,
+  variants,
+  media,
+  variantCheck,
+  mediaCheck,
+  messages = ENGLISH_VALIDATION_MESSAGES,
+}: ReadinessInput): ReadinessItem[] {
+  const labels = messages.readiness;
   return [
     {
       key: 'details',
-      label: 'Name, SKU and category',
-      ok: Boolean(details.name.trim() && details.sku.trim() && details.categoryId),
+      label: labels.details,
+      ok: Boolean(
+        details.name.trim() && details.sku.trim() && details.categoryId,
+      ),
       blocking: true,
     },
-    { key: 'price', label: 'A price above zero', ok: details.price > 0, blocking: false },
-    { key: 'variants', label: 'At least one variant, with no errors', ok: variants.length > 0 && variantCheck.isValid, blocking: true },
+    {
+      key: 'price',
+      label: labels.price,
+      ok: details.price > 0,
+      blocking: false,
+    },
+    {
+      key: 'variants',
+      label: labels.variants,
+      ok: variants.length > 0 && variantCheck.isValid,
+      blocking: true,
+    },
     {
       key: 'cover',
-      label: 'A cover image',
+      label: labels.cover,
       ok: media.some((entry) => entry.isCover && entry.type === 'IMAGE'),
       blocking: true,
     },
-    { key: 'media', label: 'Every image described, no media errors', ok: mediaCheck.isValid, blocking: true },
+    {
+      key: 'media',
+      label: labels.media,
+      ok: mediaCheck.isValid,
+      blocking: true,
+    },
     {
       key: 'stock',
-      label: 'Stock for at least one variant',
-      ok: variants.some((row) => (parseStock(row.stock) ?? row.savedStock ?? 0) > 0),
+      label: labels.stock,
+      ok: variants.some(
+        (row) => (parseStock(row.stock) ?? row.savedStock ?? 0) > 0,
+      ),
       blocking: false,
     },
     {
       key: 'gallery',
-      label: 'At least three photos',
+      label: labels.gallery,
       ok: media.filter((entry) => entry.type === 'IMAGE').length >= 3,
       blocking: false,
     },

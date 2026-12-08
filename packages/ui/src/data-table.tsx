@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { cn } from '@za/shared';
 import { Skeleton } from './skeleton';
+import { useUiStrings } from './ui-strings';
 
 export interface DataTableColumn<TRow> {
   key: string;
@@ -43,13 +44,14 @@ export function DataTable<TRow>({
   rowKey,
   isLoading = false,
   skeletonRows = 5,
-  emptyTitle = 'Nothing here yet',
+  emptyTitle,
   emptyDescription,
   emptyAction,
   sort,
   onSortChange,
   onRowClick,
 }: DataTableProps<TRow>) {
+  const strings = useUiStrings();
   return (
     <div className="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
       <table className="w-full border-collapse text-sm">
@@ -61,7 +63,7 @@ export function DataTable<TRow>({
                 scope="col"
                 className={cn(
                   'border-b border-neutral-200 px-4 py-3 font-medium text-neutral-600 dark:border-neutral-800 dark:text-neutral-300',
-                  column.align === 'right' ? 'text-right' : 'text-left',
+                  column.align === 'right' ? 'text-end' : 'text-start',
                 )}
               >
                 {column.sortable ? (
@@ -81,7 +83,10 @@ export function DataTable<TRow>({
                         <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                       )
                     ) : (
-                      <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                      <ArrowUpDown
+                        className="h-3.5 w-3.5 opacity-40"
+                        aria-hidden="true"
+                      />
                     )}
                   </button>
                 ) : (
@@ -94,7 +99,10 @@ export function DataTable<TRow>({
         <tbody>
           {isLoading ? (
             Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-              <tr key={rowIndex} className="border-b border-neutral-100 dark:border-neutral-800/60">
+              <tr
+                key={rowIndex}
+                className="border-b border-neutral-100 dark:border-neutral-800/60"
+              >
                 {columns.map((column) => (
                   <td key={column.key} className="px-4 py-3">
                     <Skeleton className="h-4 w-full max-w-[10rem]" />
@@ -105,11 +113,17 @@ export function DataTable<TRow>({
           ) : rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-4 py-12 text-center">
-                <p className="font-medium text-neutral-700 dark:text-neutral-200">{emptyTitle}</p>
+                <p className="font-medium text-neutral-700 dark:text-neutral-200">
+                  {emptyTitle ?? strings.nothingHereYet}
+                </p>
                 {emptyDescription && (
-                  <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{emptyDescription}</p>
+                  <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                    {emptyDescription}
+                  </p>
                 )}
-                {emptyAction && <div className="mt-4 flex justify-center">{emptyAction}</div>}
+                {emptyAction && (
+                  <div className="mt-4 flex justify-center">{emptyAction}</div>
+                )}
               </td>
             </tr>
           ) : (
@@ -119,7 +133,8 @@ export function DataTable<TRow>({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
                   'border-b border-neutral-100 last:border-0 dark:border-neutral-800/60',
-                  onRowClick && 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/40',
+                  onRowClick &&
+                    'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/40',
                 )}
               >
                 {columns.map((column) => (
@@ -127,7 +142,7 @@ export function DataTable<TRow>({
                     key={column.key}
                     className={cn(
                       'px-4 py-3 text-neutral-700 dark:text-neutral-300',
-                      column.align === 'right' && 'text-right tabular-nums',
+                      column.align === 'right' && 'text-end tabular-nums',
                     )}
                   >
                     {column.render(row)}

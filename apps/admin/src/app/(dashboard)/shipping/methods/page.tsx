@@ -1,32 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Plus, Pencil } from 'lucide-react';
-import { Badge, Button, DataTable, Dialog, ErrorState, Input, Switch, useToast } from '@za/ui';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Dialog,
+  ErrorState,
+  Input,
+  Switch,
+  useToast,
+} from '@za/ui';
 import { PageHeader } from '@/components/page-header';
-import { ApiError } from '@/lib/api/client';
 import {
   useCreateShippingMethodMutation,
   useShippingMethodsQuery,
   useUpdateShippingMethodMutation,
 } from '@/features/shipping/api';
 import type { ShippingMethod } from '@/features/shipping/types';
+import { shippingMessages } from '@/features/shipping/messages';
+import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 
-const methodSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  minDays: z.coerce.number().int().min(0, 'Must be 0 or more'),
-  maxDays: z.coerce.number().int().min(0, 'Must be 0 or more'),
-  isActive: z.boolean().optional(),
-});
-
-type MethodFormValues = z.infer<typeof methodSchema>;
-
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
+function buildMethodSchema(m: (typeof shippingMessages)['en']) {
+  return z.object({
+    name: z.string().min(1, m.nameRequired),
+    minDays: z.coerce.number().int().min(0, m.zeroOrMore),
+    maxDays: z.coerce.number().int().min(0, m.zeroOrMore),
+    isActive: z.boolean().optional(),
+  });
 }
+
+type MethodFormValues = z.infer<ReturnType<typeof buildMethodSchema>>;
 
 function MethodForm({
   defaultValues,
@@ -39,26 +47,55 @@ function MethodForm({
   onSubmit: (values: MethodFormValues) => Promise<void>;
   isSubmitting: boolean;
 }) {
+  const m = useMessages(shippingMessages);
+  const common = useMessages(commonMessages);
+  const methodSchema = useMemo(() => buildMethodSchema(m), [m]);
   const {
     register,
     handleSubmit,
     watch,
     setValue,
     formState: { errors },
-  } = useForm<MethodFormValues>({ resolver: zodResolver(methodSchema), defaultValues });
+  } = useForm<MethodFormValues>({
+    resolver: zodResolver(methodSchema),
+    defaultValues,
+  });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <Input label="Name" placeholder="Standard Delivery" errorText={errors.name?.message} {...register('name')} />
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+    >
+      <Input
+        label={common.fields.name}
+        placeholder={m.methodPlaceholder}
+        errorText={errors.name?.message}
+        {...register('name')}
+      />
       <div className="grid grid-cols-2 gap-4">
-        <Input label="Min days" type="number" errorText={errors.minDays?.message} {...register('minDays')} />
-        <Input label="Max days" type="number" errorText={errors.maxDays?.message} {...register('maxDays')} />
+        <Input
+          label={m.minDays}
+          type="number"
+          errorText={errors.minDays?.message}
+          {...register('minDays')}
+        />
+        <Input
+          label={m.maxDays}
+          type="number"
+          errorText={errors.maxDays?.message}
+          {...register('maxDays')}
+        />
       </div>
       {showActiveToggle && (
-        <Switch label="Active" checked={watch('isActive') ?? true} onChange={(checked) => setValue('isActive', checked)} />
+        <Switch
+          label={m.active}
+          checked={watch('isActive') ?? true}
+          onChange={(checked) => setValue('isActive', checked)}
+        />
       )}
       <Button type="submit" isLoading={isSubmitting} className="self-end">
-        Save
+        {common.actions.save}
       </Button>
     </form>
   );
@@ -69,17 +106,26 @@ export default function ShippingMethodsPage() {
   const createMutation = useCreateShippingMethodMutation();
   const updateMutation = useUpdateShippingMethodMutation();
   const { showToast } = useToast();
+  const m = useMessages(shippingMessages);
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [editingMethod, setEditingMethod] = useState<ShippingMethod | null>(null);
+  const [editingMethod, setEditingMethod] = useState<ShippingMethod | null>(
+    null,
+  );
 
   async function handleCreate(values: MethodFormValues) {
     try {
       await createMutation.mutateAsync(values);
-      showToast({ tone: 'success', title: 'Method created' });
+      showToast({ tone: 'success', title: m.methodCreated });
       setIsCreateOpen(false);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not create method', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotCreateMethod,
+        description: describeError(error),
+      });
     }
   }
 
@@ -87,10 +133,14 @@ export default function ShippingMethodsPage() {
     if (!editingMethod) return;
     try {
       await updateMutation.mutateAsync({ id: editingMethod.id, values });
-      showToast({ tone: 'success', title: 'Method updated' });
+      showToast({ tone: 'success', title: m.methodUpdated });
       setEditingMethod(null);
     } catch (error) {
-      showToast({ tone: 'danger', title: 'Could not update method', description: describeError(error) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotUpdateMethod,
+        description: describeError(error),
+      });
     }
   }
 
@@ -101,26 +151,38 @@ export default function ShippingMethodsPage() {
   return (
     <div>
       <PageHeader
-        title="Shipping methods"
-        description="Delivery speed tiers (e.g. Standard, Express) customers choose from at checkout."
+        title={m.methodsTitle}
+        description={m.methodsDescription}
         action={
-          <Button leadingIcon={<Plus className="h-4 w-4" />} onClick={() => setIsCreateOpen(true)}>
-            Add method
+          <Button
+            leadingIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setIsCreateOpen(true)}
+          >
+            {m.addMethod}
           </Button>
         }
       />
       <DataTable
         columns={[
-          { key: 'name', header: 'Name', render: (row: ShippingMethod) => row.name },
+          {
+            key: 'name',
+            header: common.fields.name,
+            render: (row: ShippingMethod) => row.name,
+          },
           {
             key: 'days',
-            header: 'Estimated delivery',
-            render: (row: ShippingMethod) => `${row.minDays}-${row.maxDays} business days`,
+            header: m.estimatedDelivery,
+            render: (row: ShippingMethod) =>
+              m.businessDays(row.minDays, row.maxDays),
           },
           {
             key: 'isActive',
-            header: 'Status',
-            render: (row: ShippingMethod) => <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Active' : 'Inactive'}</Badge>,
+            header: common.fields.status,
+            render: (row: ShippingMethod) => (
+              <Badge tone={row.isActive ? 'success' : 'neutral'}>
+                {row.isActive ? m.active : m.inactive}
+              </Badge>
+            ),
           },
           {
             key: 'actions',
@@ -129,7 +191,7 @@ export default function ShippingMethodsPage() {
             render: (row: ShippingMethod) => (
               <button
                 type="button"
-                aria-label={`Edit ${row.name}`}
+                aria-label={m.editNamed(row.name)}
                 onClick={() => setEditingMethod(row)}
                 className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
               >
@@ -141,16 +203,29 @@ export default function ShippingMethodsPage() {
         rows={methods ?? []}
         rowKey={(row) => row.id}
         isLoading={isLoading}
-        emptyTitle="No shipping methods yet"
-        emptyDescription="Create a method to start quoting shipping rates."
-        emptyAction={<Button onClick={() => setIsCreateOpen(true)}>Add method</Button>}
+        emptyTitle={m.noMethods}
+        emptyDescription={m.noMethodsDescription}
+        emptyAction={
+          <Button onClick={() => setIsCreateOpen(true)}>{m.addMethod}</Button>
+        }
       />
 
-      <Dialog open={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Add shipping method">
-        <MethodForm onSubmit={handleCreate} isSubmitting={createMutation.isPending} />
+      <Dialog
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title={m.addShippingMethod}
+      >
+        <MethodForm
+          onSubmit={handleCreate}
+          isSubmitting={createMutation.isPending}
+        />
       </Dialog>
 
-      <Dialog open={editingMethod !== null} onClose={() => setEditingMethod(null)} title="Edit shipping method">
+      <Dialog
+        open={editingMethod !== null}
+        onClose={() => setEditingMethod(null)}
+        title={m.editShippingMethod}
+      >
         {editingMethod && (
           <MethodForm
             defaultValues={{

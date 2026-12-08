@@ -1,11 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Plus, ShieldCheck } from 'lucide-react';
-import { Badge, Button, DataTable, Dialog, ErrorState, ForbiddenState, Input, Pagination, Select, useToast } from '@za/ui';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Dialog,
+  ErrorState,
+  ForbiddenState,
+  Input,
+  Pagination,
+  Select,
+  useToast,
+} from '@za/ui';
 import { PageHeader } from '@/components/page-header';
 import { useTableState } from '@/lib/hooks/use-table-state';
 import { ApiError } from '@/lib/api/client';
@@ -18,42 +29,138 @@ import {
   useUpdateAdminUserRoleMutation,
 } from '@/features/identity/api';
 import type { AdminUser } from '@/features/identity/types';
+import { identityMessages } from '@/features/identity/messages';
+import {
+  commonMessages,
+  defineMessages,
+  useApiErrorMessage,
+  useMessages,
+} from '@/lib/i18n';
 
-const createSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  email: z.string().email('Enter a valid email'),
-  password: z.string().min(10, 'Must be at least 10 characters'),
-  roleId: z.string().min(1, 'Choose a role'),
-});
+const messages = defineMessages(
+  {
+    title: 'Staff',
+    description: 'Admin accounts and the role each one is assigned.',
+    addStaff: 'Add staff account',
+    searchPlaceholder: 'Search by name or email...',
+    searchLabel: 'Search staff',
+    role: 'Role',
+    active: 'Active',
+    inactive: 'Inactive',
+    changeRole: 'Change role',
+    activate: 'Activate',
+    deactivate: 'Deactivate',
+    noStaff: 'No staff accounts yet',
+    temporaryPassword: 'Temporary password',
+    passwordHelper: 'At least 10 characters',
+    chooseRole: 'Choose a role',
+    createAccount: 'Create account',
+    changeRoleOf: (name: string) => `Change ${name}'s role`,
+    newRole: 'New role',
+    nameRequired: 'Name is required',
+    emailInvalid: 'Enter a valid email',
+    passwordTooShort: 'Must be at least 10 characters',
+    accountCreated: 'Staff account created',
+    couldNotCreate: 'Could not create account',
+    deactivated: (name: string) => `${name} deactivated`,
+    activated: (name: string) => `${name} activated`,
+    couldNotUpdateAccount: 'Could not update account',
+    roleUpdated: 'Role updated',
+    couldNotUpdateRole: 'Could not update role',
+  },
+  {
+    title: 'الموظفون',
+    description: 'حسابات فريق العمل والدور المعيَّن لكل منهم.',
+    addStaff: 'إضافة موظف',
+    searchPlaceholder: 'ابحث بالاسم أو البريد الإلكتروني...',
+    searchLabel: 'البحث في الموظفين',
+    role: 'الدور',
+    active: 'نشط',
+    inactive: 'موقوف',
+    changeRole: 'تغيير الدور',
+    activate: 'تفعيل',
+    deactivate: 'إيقاف',
+    noStaff: 'لا توجد حسابات موظفين بعد',
+    temporaryPassword: 'كلمة مرور مؤقتة',
+    passwordHelper: '10 أحرف على الأقل',
+    chooseRole: 'اختر الدور',
+    createAccount: 'إنشاء الحساب',
+    changeRoleOf: (name: string) => `تغيير دور ${name}`,
+    newRole: 'الدور الجديد',
+    nameRequired: 'أدخل الاسم',
+    emailInvalid: 'أدخل بريدًا إلكترونيًا صحيحًا',
+    passwordTooShort: 'يجب ألا تقل عن 10 أحرف',
+    accountCreated: 'تم إنشاء حساب الموظف',
+    couldNotCreate: 'تعذّر إنشاء الحساب',
+    deactivated: (name: string) => `تم إيقاف حساب ${name}`,
+    activated: (name: string) => `تم تفعيل حساب ${name}`,
+    couldNotUpdateAccount: 'تعذّر تحديث الحساب',
+    roleUpdated: 'تم تغيير الدور',
+    couldNotUpdateRole: 'تعذّر تغيير الدور',
+  },
+);
 
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
+function buildCreateSchema(m: (typeof messages)['en']) {
+  return z.object({
+    name: z.string().min(1, m.nameRequired),
+    email: z.string().email(m.emailInvalid),
+    password: z.string().min(10, m.passwordTooShort),
+    roleId: z.string().min(1, m.chooseRole),
+  });
 }
 
 export default function StaffPage() {
-  const { page, limit, search, sort, setPage, setLimit, setSearch, toggleSort, sortParam } = useTableState();
-  const { data, isLoading, isError, error } = useAdminUsersQuery({ page, limit, search, sort: sortParam });
+  const {
+    page,
+    limit,
+    search,
+    sort,
+    setPage,
+    setLimit,
+    setSearch,
+    toggleSort,
+    sortParam,
+  } = useTableState();
+  const { data, isLoading, isError, error } = useAdminUsersQuery({
+    page,
+    limit,
+    search,
+    sort: sortParam,
+  });
   const { data: roles } = useRolesQuery();
   const { showToast } = useToast();
+  const m = useMessages(messages);
+  const identity = useMessages(identityMessages);
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
+  const createSchema = useMemo(() => buildCreateSchema(m), [m]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [reassigningUser, setReassigningUser] = useState<AdminUser | null>(null);
+  const [reassigningUser, setReassigningUser] = useState<AdminUser | null>(
+    null,
+  );
 
   const createMutation = useCreateAdminUserMutation();
   const activateMutation = useActivateAdminUserMutation();
   const deactivateMutation = useDeactivateAdminUserMutation();
   const roleMutation = useUpdateAdminUserRoleMutation();
 
-  const createForm = useForm<z.infer<typeof createSchema>>({ resolver: zodResolver(createSchema) });
+  const createForm = useForm<z.infer<ReturnType<typeof buildCreateSchema>>>({
+    resolver: zodResolver(createSchema),
+  });
 
   const onCreate = createForm.handleSubmit(async (values) => {
     try {
       await createMutation.mutateAsync(values);
-      showToast({ tone: 'success', title: 'Staff account created' });
+      showToast({ tone: 'success', title: m.accountCreated });
       setIsCreateOpen(false);
       createForm.reset();
     } catch (createError) {
-      showToast({ tone: 'danger', title: 'Could not create account', description: describeError(createError) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotCreate,
+        description: describeError(createError),
+      });
     }
   });
 
@@ -61,13 +168,17 @@ export default function StaffPage() {
     try {
       if (user.isActive) {
         await deactivateMutation.mutateAsync(user.id);
-        showToast({ tone: 'success', title: `${user.name} deactivated` });
+        showToast({ tone: 'success', title: m.deactivated(user.name) });
       } else {
         await activateMutation.mutateAsync(user.id);
-        showToast({ tone: 'success', title: `${user.name} activated` });
+        showToast({ tone: 'success', title: m.activated(user.name) });
       }
     } catch (toggleError) {
-      showToast({ tone: 'danger', title: 'Could not update account', description: describeError(toggleError) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotUpdateAccount,
+        description: describeError(toggleError),
+      });
     }
   }
 
@@ -75,17 +186,21 @@ export default function StaffPage() {
     if (!reassigningUser) return;
     try {
       await roleMutation.mutateAsync({ id: reassigningUser.id, roleId });
-      showToast({ tone: 'success', title: 'Role updated' });
+      showToast({ tone: 'success', title: m.roleUpdated });
       setReassigningUser(null);
     } catch (reassignError) {
-      showToast({ tone: 'danger', title: 'Could not update role', description: describeError(reassignError) });
+      showToast({
+        tone: 'danger',
+        title: m.couldNotUpdateRole,
+        description: describeError(reassignError),
+      });
     }
   }
 
   if (error instanceof ApiError && error.status === 403) {
     return (
       <div>
-        <PageHeader title="Staff" />
+        <PageHeader title={m.title} />
         <ForbiddenState />
       </div>
     );
@@ -95,38 +210,68 @@ export default function StaffPage() {
     return <ErrorState />;
   }
 
-  const roleName = (roleId: string) => roles?.find((role) => role.id === roleId)?.name ?? roleId;
+  const roleLabel = (role: { key: string; name: string }) =>
+    identity.roleName[role.key] ?? role.name;
+  const roleName = (roleId: string) => {
+    const role = roles?.find((candidate) => candidate.id === roleId);
+    return role ? roleLabel(role) : roleId;
+  };
+  const roleOptions = (roles ?? []).map((role) => ({
+    value: role.id,
+    label: roleLabel(role),
+  }));
 
   return (
     <div>
       <PageHeader
-        title="Staff"
-        description="Admin accounts and the role each one is assigned."
+        title={m.title}
+        description={m.description}
         action={
-          <Button leadingIcon={<Plus className="h-4 w-4" />} onClick={() => setIsCreateOpen(true)}>
-            Add staff account
+          <Button
+            leadingIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setIsCreateOpen(true)}
+          >
+            {m.addStaff}
           </Button>
         }
       />
       <div className="mb-4">
         <Input
-          placeholder="Search by name or email..."
+          placeholder={m.searchPlaceholder}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Search staff"
+          aria-label={m.searchLabel}
           className="max-w-xs"
         />
       </div>
       <DataTable
         columns={[
-          { key: 'name', header: 'Name', sortable: true, render: (row: AdminUser) => row.name },
-          { key: 'email', header: 'Email', sortable: true, render: (row: AdminUser) => row.email },
-          { key: 'roleId', header: 'Role', render: (row: AdminUser) => roleName(row.roleId) },
+          {
+            key: 'name',
+            header: common.fields.name,
+            sortable: true,
+            render: (row: AdminUser) => row.name,
+          },
+          {
+            key: 'email',
+            header: common.fields.email,
+            sortable: true,
+            render: (row: AdminUser) => row.email,
+          },
+          {
+            key: 'roleId',
+            header: m.role,
+            render: (row: AdminUser) => roleName(row.roleId),
+          },
           {
             key: 'isActive',
-            header: 'Status',
+            header: common.fields.status,
             sortable: true,
-            render: (row: AdminUser) => <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Active' : 'Inactive'}</Badge>,
+            render: (row: AdminUser) => (
+              <Badge tone={row.isActive ? 'success' : 'neutral'}>
+                {row.isActive ? m.active : m.inactive}
+              </Badge>
+            ),
           },
           {
             key: 'actions',
@@ -134,11 +279,20 @@ export default function StaffPage() {
             align: 'right',
             render: (row: AdminUser) => (
               <div className="flex justify-end gap-2">
-                <Button size="sm" variant="outline" leadingIcon={<ShieldCheck className="h-4 w-4" />} onClick={() => setReassigningUser(row)}>
-                  Change role
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leadingIcon={<ShieldCheck className="h-4 w-4" />}
+                  onClick={() => setReassigningUser(row)}
+                >
+                  {m.changeRole}
                 </Button>
-                <Button size="sm" variant={row.isActive ? 'destructive' : 'outline'} onClick={() => toggleActive(row)}>
-                  {row.isActive ? 'Deactivate' : 'Activate'}
+                <Button
+                  size="sm"
+                  variant={row.isActive ? 'destructive' : 'outline'}
+                  onClick={() => toggleActive(row)}
+                >
+                  {row.isActive ? m.deactivate : m.activate}
                 </Button>
               </div>
             ),
@@ -149,44 +303,74 @@ export default function StaffPage() {
         isLoading={isLoading}
         sort={sort}
         onSortChange={toggleSort}
-        emptyTitle="No staff accounts yet"
-        emptyAction={<Button onClick={() => setIsCreateOpen(true)}>Add staff account</Button>}
+        emptyTitle={m.noStaff}
+        emptyAction={
+          <Button onClick={() => setIsCreateOpen(true)}>{m.addStaff}</Button>
+        }
       />
       {data && (
-        <Pagination page={page} totalPages={data.meta.totalPages} limit={limit} onPageChange={setPage} onLimitChange={setLimit} />
+        <Pagination
+          page={page}
+          totalPages={data.meta.totalPages}
+          limit={limit}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+        />
       )}
 
-      <Dialog open={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Add staff account">
+      <Dialog
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title={m.addStaff}
+      >
         <form className="flex flex-col gap-4" onSubmit={onCreate} noValidate>
-          <Input label="Name" errorText={createForm.formState.errors.name?.message} {...createForm.register('name')} />
-          <Input label="Email" type="email" errorText={createForm.formState.errors.email?.message} {...createForm.register('email')} />
           <Input
-            label="Temporary password"
+            label={common.fields.name}
+            errorText={createForm.formState.errors.name?.message}
+            {...createForm.register('name')}
+          />
+          <Input
+            label={common.fields.email}
+            type="email"
+            dir="ltr"
+            errorText={createForm.formState.errors.email?.message}
+            {...createForm.register('email')}
+          />
+          <Input
+            label={m.temporaryPassword}
             type="password"
-            helperText="At least 10 characters"
+            helperText={m.passwordHelper}
             errorText={createForm.formState.errors.password?.message}
             {...createForm.register('password')}
           />
           <Select
-            label="Role"
-            placeholder="Choose a role"
-            options={(roles ?? []).map((role) => ({ value: role.id, label: role.name }))}
+            label={m.role}
+            placeholder={m.chooseRole}
+            options={roleOptions}
             errorText={createForm.formState.errors.roleId?.message}
             {...createForm.register('roleId')}
           />
-          <Button type="submit" isLoading={createMutation.isPending} className="self-end">
-            Create account
+          <Button
+            type="submit"
+            isLoading={createMutation.isPending}
+            className="self-end"
+          >
+            {m.createAccount}
           </Button>
         </form>
       </Dialog>
 
-      <Dialog open={reassigningUser !== null} onClose={() => setReassigningUser(null)} title={`Change ${reassigningUser?.name}'s role`}>
+      <Dialog
+        open={reassigningUser !== null}
+        onClose={() => setReassigningUser(null)}
+        title={reassigningUser ? m.changeRoleOf(reassigningUser.name) : ''}
+      >
         <div className="flex flex-col gap-4">
           <Select
-            label="New role"
-            placeholder="Choose a role"
+            label={m.newRole}
+            placeholder={m.chooseRole}
             defaultValue={reassigningUser?.roleId}
-            options={(roles ?? []).map((role) => ({ value: role.id, label: role.name }))}
+            options={roleOptions}
             onChange={(event) => handleReassign(event.target.value)}
           />
         </div>

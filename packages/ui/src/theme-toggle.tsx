@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { cn } from '@za/shared';
+import { useUiStrings } from './ui-strings';
 
 export type Theme = 'light' | 'dark';
 
@@ -20,6 +21,7 @@ function applyTheme(theme: Theme): void {
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme | null>(null);
+  const strings = useUiStrings();
 
   useEffect(() => {
     const current = document.documentElement.getAttribute('data-theme');
@@ -35,7 +37,11 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      aria-label={`Switch to ${nextTheme} mode`}
+      aria-label={
+        nextTheme === 'dark'
+          ? strings.switchToDarkMode
+          : strings.switchToLightMode
+      }
       onClick={() => {
         applyTheme(nextTheme);
         setTheme(nextTheme);

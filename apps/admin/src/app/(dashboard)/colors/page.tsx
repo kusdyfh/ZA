@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -16,7 +16,11 @@ import {
 } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
 import { useTableState } from '@/lib/hooks/use-table-state';
-import { ApiError } from '@/lib/api/client';
+import {
+  type CatalogMessages,
+  catalogMessages,
+} from '@/features/catalog-messages';
+import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 import {
   type Color,
   useColorsQuery,
@@ -25,15 +29,17 @@ import {
   useUpdateColorMutation,
 } from '@/features/colors/api';
 
-const colorSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  hexCode: z
-    .string()
-    .min(1, 'Hex code is required')
-    .regex(/^#[0-9A-Fa-f]{6}$/, 'Use a 6-digit hex code, e.g. #E8567F'),
-});
+function buildColorSchema(c: CatalogMessages) {
+  return z.object({
+    name: z.string().min(1, c.nameRequired),
+    hexCode: z
+      .string()
+      .min(1, c.hexRequired)
+      .regex(/^#[0-9A-Fa-f]{6}$/, c.hexInvalid),
+  });
+}
 
-type ColorFormValues = z.infer<typeof colorSchema>;
+type ColorFormValues = z.infer<ReturnType<typeof buildColorSchema>>;
 
 function ColorForm({
   defaultValues,
@@ -44,6 +50,9 @@ function ColorForm({
   onSubmit: (values: ColorFormValues) => Promise<void>;
   isSubmitting: boolean;
 }) {
+  const c = useMessages(catalogMessages);
+  const common = useMessages(commonMessages);
+  const colorSchema = useMemo(() => buildColorSchema(c), [c]);
   const {
     register,
     handleSubmit,
@@ -63,19 +72,19 @@ function ColorForm({
       noValidate
     >
       <Input
-        label="Name"
-        placeholder="Any name, e.g. وردي فاتح"
+        label={common.fields.name}
+        placeholder={c.colorNamePlaceholder}
         errorText={errors.name?.message}
         {...register('name')}
       />
       <div className="flex items-start gap-2">
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
-            Shade
+            {c.shade}
           </span>
           <input
             type="color"
-            aria-label="Pick a shade"
+            aria-label={c.pickShade}
             value={
               /^#[0-9A-Fa-f]{6}$/.test(hexCode ?? '') ? hexCode : '#000000'
             }
@@ -89,7 +98,8 @@ function ColorForm({
         </label>
         <div className="flex-1">
           <Input
-            label="Hex code"
+            label={c.hexCode}
+            dir="ltr"
             placeholder="#E8567F"
             errorText={errors.hexCode?.message}
             {...register('hexCode')}
@@ -97,7 +107,7 @@ function ColorForm({
         </div>
       </div>
       <Button type="submit" isLoading={isSubmitting} className="self-end">
-        Save
+        {common.actions.save}
       </Button>
     </form>
   );
@@ -125,6 +135,10 @@ export default function ColorsPage() {
   const updateMutation = useUpdateColorMutation();
   const deleteMutation = useDeleteColorMutation();
   const { showToast } = useToast();
+  const c = useMessages(catalogMessages);
+  const E = c.colors;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingColor, setEditingColor] = useState<Color | null>(null);
@@ -133,12 +147,12 @@ export default function ColorsPage() {
   async function handleCreate(values: ColorFormValues) {
     try {
       await createMutation.mutateAsync(values);
-      showToast({ tone: 'success', title: 'Color created' });
+      showToast({ tone: 'success', title: E.created });
       setIsCreateOpen(false);
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not create color',
+        title: E.couldNotCreate,
         description: describeError(error),
       });
     }
@@ -148,12 +162,12 @@ export default function ColorsPage() {
     if (!editingColor) return;
     try {
       await updateMutation.mutateAsync({ id: editingColor.id, values });
-      showToast({ tone: 'success', title: 'Color updated' });
+      showToast({ tone: 'success', title: E.updated });
       setEditingColor(null);
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not update color',
+        title: E.couldNotUpdate,
         description: describeError(error),
       });
     }
@@ -163,12 +177,12 @@ export default function ColorsPage() {
     if (!deletingColor) return;
     try {
       await deleteMutation.mutateAsync(deletingColor.id);
-      showToast({ tone: 'success', title: 'Color deleted' });
+      showToast({ tone: 'success', title: E.deleted });
       setDeletingColor(null);
     } catch (error) {
       showToast({
         tone: 'danger',
-        title: 'Could not delete color',
+        title: E.couldNotDelete,
         description: describeError(error),
       });
     }
@@ -181,30 +195,30 @@ export default function ColorsPage() {
   return (
     <div>
       <PageHeader
-        title="Colors"
-        description="The color options available when creating product variants."
+        title={E.title}
+        description={E.description}
         action={
           <Button
             leadingIcon={<Plus className="h-4 w-4" />}
             onClick={() => setIsCreateOpen(true)}
           >
-            Add color
+            {E.add}
           </Button>
         }
       />
       <div className="mb-4 max-w-xs">
         <Input
-          placeholder="Search colors..."
+          placeholder={E.searchPlaceholder}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Search colors"
+          aria-label={E.searchLabel}
         />
       </div>
       <DataTable
         columns={[
           {
             key: 'name',
-            header: 'Name',
+            header: common.fields.name,
             sortable: true,
             render: (row: Color) => (
               <div className="flex items-center gap-2">
@@ -219,7 +233,7 @@ export default function ColorsPage() {
           },
           {
             key: 'hexCode',
-            header: 'Hex code',
+            header: c.hexCode,
             render: (row: Color) => row.hexCode,
           },
           {
@@ -230,7 +244,7 @@ export default function ColorsPage() {
               <div className="flex justify-end gap-1">
                 <button
                   type="button"
-                  aria-label={`Edit ${row.name}`}
+                  aria-label={c.editNamed(row.name)}
                   onClick={() => setEditingColor(row)}
                   className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
                 >
@@ -238,7 +252,7 @@ export default function ColorsPage() {
                 </button>
                 <button
                   type="button"
-                  aria-label={`Delete ${row.name}`}
+                  aria-label={c.deleteNamed(row.name)}
                   onClick={() => setDeletingColor(row)}
                   className="hover:bg-danger-500/10 hover:text-danger-500 rounded-md p-1.5 text-neutral-500 dark:text-neutral-400"
                 >
@@ -253,10 +267,10 @@ export default function ColorsPage() {
         isLoading={isLoading}
         sort={sort}
         onSortChange={toggleSort}
-        emptyTitle="No colors yet"
-        emptyDescription="Create your first color to start building variants."
+        emptyTitle={E.empty}
+        emptyDescription={E.emptyDescription}
         emptyAction={
-          <Button onClick={() => setIsCreateOpen(true)}>Add color</Button>
+          <Button onClick={() => setIsCreateOpen(true)}>{E.add}</Button>
         }
       />
       {data && (
@@ -272,7 +286,7 @@ export default function ColorsPage() {
       <Dialog
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        title="Add color"
+        title={E.add}
       >
         <ColorForm
           onSubmit={handleCreate}
@@ -283,7 +297,7 @@ export default function ColorsPage() {
       <Dialog
         open={editingColor !== null}
         onClose={() => setEditingColor(null)}
-        title="Edit color"
+        title={E.edit}
       >
         {editingColor && (
           <ColorForm
@@ -297,27 +311,23 @@ export default function ColorsPage() {
       <Dialog
         open={deletingColor !== null}
         onClose={() => setDeletingColor(null)}
-        title="Delete color"
-        description={`Are you sure you want to delete "${deletingColor?.name}"? This cannot be undone.`}
+        title={E.delete}
+        description={deletingColor ? c.deleteConfirm(deletingColor.name) : ''}
         footer={
           <>
             <Button variant="outline" onClick={() => setDeletingColor(null)}>
-              Cancel
+              {common.actions.cancel}
             </Button>
             <Button
               variant="destructive"
               isLoading={deleteMutation.isPending}
               onClick={handleDelete}
             >
-              Delete
+              {common.actions.delete}
             </Button>
           </>
         }
       />
     </div>
   );
-}
-
-function describeError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong.';
 }

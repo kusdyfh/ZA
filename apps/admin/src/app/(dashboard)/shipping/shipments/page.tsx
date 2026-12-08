@@ -5,8 +5,13 @@ import { Badge, DataTable, ErrorState } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
 import { useShipmentsQuery } from '@/features/shipping/api';
 import type { Shipment, ShipmentStatus } from '@/features/shipping/types';
+import { shippingMessages } from '@/features/shipping/messages';
+import { commonMessages, labelFor, useMessages } from '@/lib/i18n';
 
-const STATUS_TONE: Record<ShipmentStatus, 'neutral' | 'warning' | 'success' | 'danger'> = {
+const STATUS_TONE: Record<
+  ShipmentStatus,
+  'neutral' | 'warning' | 'success' | 'danger'
+> = {
   PENDING: 'neutral',
   LABEL_CREATED: 'neutral',
   IN_TRANSIT: 'warning',
@@ -17,6 +22,8 @@ const STATUS_TONE: Record<ShipmentStatus, 'neutral' | 'warning' | 'success' | 'd
 
 export default function ShipmentsPage() {
   const { data: shipments, isLoading, isError } = useShipmentsQuery();
+  const m = useMessages(shippingMessages);
+  const common = useMessages(commonMessages);
 
   if (isError) {
     return <ErrorState />;
@@ -24,32 +31,53 @@ export default function ShipmentsPage() {
 
   return (
     <div>
-      <PageHeader title="Shipments" description="One shipment per order, created automatically at checkout." />
+      <PageHeader
+        title={m.shipmentsTitle}
+        description={m.shipmentsDescription}
+      />
       <DataTable
         columns={[
           {
             key: 'orderId',
-            header: 'Order',
+            header: m.order,
             render: (row: Shipment) => (
-              <Link href={`/orders/${row.orderId}`} className="text-pink-600 hover:underline dark:text-pink-400">
+              <Link
+                href={`/orders/${row.orderId}`}
+                className="text-pink-600 hover:underline dark:text-pink-400"
+              >
                 {row.orderId}
               </Link>
             ),
           },
           {
             key: 'status',
-            header: 'Status',
-            render: (row: Shipment) => <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>,
+            header: common.fields.status,
+            render: (row: Shipment) => (
+              <Badge tone={STATUS_TONE[row.status]}>
+                {labelFor(common.shipmentStatus, row.status)}
+              </Badge>
+            ),
           },
-          { key: 'carrierName', header: 'Carrier', render: (row: Shipment) => row.carrierName ?? '—' },
-          { key: 'trackingNumber', header: 'Tracking #', render: (row: Shipment) => row.trackingNumber ?? '—' },
+          {
+            key: 'carrierName',
+            header: m.carrier,
+            render: (row: Shipment) => row.carrierName ?? '—',
+          },
+          {
+            key: 'trackingNumber',
+            header: m.trackingNumberShort,
+            render: (row: Shipment) => row.trackingNumber ?? '—',
+          },
           {
             key: 'actions',
             header: '',
             align: 'right',
             render: (row: Shipment) => (
-              <Link href={`/shipping/shipments/${row.id}`} className="text-sm font-medium text-pink-600 hover:underline dark:text-pink-400">
-                View
+              <Link
+                href={`/shipping/shipments/${row.id}`}
+                className="text-sm font-medium text-pink-600 hover:underline dark:text-pink-400"
+              >
+                {common.actions.view}
               </Link>
             ),
           },
@@ -57,8 +85,8 @@ export default function ShipmentsPage() {
         rows={shipments ?? []}
         rowKey={(row) => row.id}
         isLoading={isLoading}
-        emptyTitle="No shipments yet"
-        emptyDescription="Shipments are created automatically once an order is placed."
+        emptyTitle={m.noShipments}
+        emptyDescription={m.noShipmentsDescription}
       />
     </div>
   );

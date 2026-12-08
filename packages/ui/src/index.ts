@@ -23,3 +23,4 @@ export * from './accordion';
 export * from './rating';
 export * from './breadcrumbs';
 export * from './quantity-stepper';
+export * from './ui-strings';

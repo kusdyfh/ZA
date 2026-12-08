@@ -1,6 +1,9 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { AlertTriangle, Ban, Inbox } from 'lucide-react';
 import { cn } from '@za/shared';
+import { useUiStrings } from './ui-strings';
 
 interface StatePanelProps {
   icon: typeof Inbox;
@@ -60,15 +63,16 @@ export function EmptyState(props: Omit<StatePanelProps, 'icon' | 'tone'>) {
 
 /** Generic error state — a failed fetch, distinct from "no data yet". */
 export function ErrorState({
-  title = 'Something went wrong',
-  description = 'Try again, or come back later.',
+  title,
+  description,
   action,
 }: Partial<Omit<StatePanelProps, 'icon' | 'tone'>>) {
+  const strings = useUiStrings();
   return (
     <StatePanel
       icon={AlertTriangle}
-      title={title}
-      description={description}
+      title={title ?? strings.errorTitle}
+      description={description ?? strings.errorDescription}
       action={action}
       tone="danger"
     />
@@ -80,16 +84,13 @@ export function ErrorState({
  * know a role's permission set ahead of time (ADR 0019 §3), so every
  * nav item is always visible and this is the real, server-enforced gate.
  */
-export function ForbiddenState({
-  description = "You don't have permission to view this — ask an admin to grant you access.",
-}: {
-  description?: string;
-}) {
+export function ForbiddenState({ description }: { description?: string }) {
+  const strings = useUiStrings();
   return (
     <StatePanel
       icon={Ban}
-      title="Access denied"
-      description={description}
+      title={strings.accessDeniedTitle}
+      description={description ?? strings.accessDeniedDescription}
       tone="danger"
     />
   );

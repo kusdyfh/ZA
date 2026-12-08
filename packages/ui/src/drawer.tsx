@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@za/shared';
+import { useUiStrings } from './ui-strings';
 
 /**
  * Slide-in panel per docs/09-DESIGN-SYSTEM.md §7 (Dialogs) — "drawer
@@ -39,6 +40,7 @@ export function Drawer({
   titleClassName,
 }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const strings = useUiStrings();
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export function Drawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={strings.close}
             className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
           >
             <X className="h-4 w-4" aria-hidden="true" />
