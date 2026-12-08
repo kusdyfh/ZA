@@ -37,7 +37,7 @@ export default function DashboardLayout({
       {/* min-w-0: a wide table scrolls inside its own box instead of widening the whole page on phones. */}
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMobileNav={() => setIsMobileNavOpen(true)} />
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 print:p-0">{children}</main>
       </div>
     </div>
   );

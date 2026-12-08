@@ -26,7 +26,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const title = current ? nav[current.label] : common.appName;
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-neutral-200 px-4 sm:px-6 dark:border-neutral-800">
+    <header className="flex h-16 items-center justify-between border-b border-neutral-200 px-4 sm:px-6 dark:border-neutral-800 print:hidden">
       <div className="flex items-center gap-3">
         <button
           type="button"

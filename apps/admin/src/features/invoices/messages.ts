@@ -1,0 +1,238 @@
+import { defineMessages, labelMap } from '@/lib/i18n';
+
+/** Dashboard copy for printing invoices and for the invoice design page. */
+export const invoiceMessages = defineMessages(
+  {
+    // On the order page.
+    printInvoice: 'Print invoice',
+
+    // The print page.
+    invoiceFor: 'Invoice for order',
+    printDescription:
+      'Check the copies, add a note if you need one, then print.',
+    backToOrder: 'Back to order',
+    print: 'Print',
+    copiesToPrint: 'Copies to print',
+    storeCopyOption: 'Store copy — stays with the staff',
+    customerCopyOption: 'Customer copy — goes in the parcel',
+    chooseACopy: 'Choose at least one copy to print.',
+    extraNote: 'Note for this print (optional)',
+    extraNoteHint:
+      'Printed on the selected copies. It is not saved with the order.',
+    paperInUse: (paper: string) => `Paper: ${paper}`,
+    editDesign: 'Edit invoice design',
+    printTip:
+      'In the print window, choose your printer — or "Save as PDF" to keep or send the invoice as a file.',
+    settingsUnavailable:
+      "The saved invoice design couldn't be loaded, so the default design is shown.",
+    orderNotFound: 'Order not found',
+    orderNotFoundDescription: 'It may have been removed, or the link is wrong.',
+
+    // The design page.
+    designTitle: 'Invoice design',
+    designDescription:
+      "How every order's printed invoice looks and what it says.",
+    lastSaved: (date: string) => `Last saved ${date}`,
+    usingDefaults: 'Using the default design — nothing saved yet.',
+    save: 'Save design',
+    saved: 'Invoice design saved',
+    couldNotSave: "Couldn't save the invoice design",
+    couldNotLoad: "Couldn't load the invoice design",
+    restoreDefaults: 'Restore defaults',
+    restoreDefaultsDone: 'Default design restored — save to keep it.',
+    unsavedChanges: 'You have unsaved changes.',
+    discardChanges: 'Discard changes',
+    fixErrors: 'Fix the highlighted fields first.',
+
+    storeSection: 'Store details',
+    storeSectionHint: 'Printed in the invoice header.',
+    storeName: 'Store name',
+    logo: 'Logo',
+    uploadLogo: 'Upload logo',
+    replaceLogo: 'Replace logo',
+    removeLogo: 'Remove',
+    uploadingLogo: 'Uploading…',
+    logoUploaded: 'Logo uploaded — save to keep it.',
+    couldNotUploadLogo: "Couldn't upload the logo",
+    logoUrl: 'Or the logo address',
+    logoUrlHint:
+      'A wide logo on a white or transparent background prints best.',
+    phone: 'Phone',
+    email: 'Email',
+    website: 'Website or Instagram',
+    address: 'Address',
+    extraInfo: 'Extra line',
+    extraInfoHint: 'For example a registration number or working hours.',
+
+    lookSection: 'Look',
+    lookSectionHint: 'Language, paper and colour of the printed invoice.',
+    language: 'Invoice language',
+    languageHint: 'Independent of the dashboard language.',
+    languages: labelMap({ ar: 'العربية', en: 'English' }),
+    paperSize: 'Paper',
+    paperSizes: labelMap({
+      A4: 'A4 sheet',
+      A5: 'A5 (half an A4)',
+      RECEIPT_80MM: 'Receipt printer (80 mm roll)',
+    }),
+    fontScale: 'Text size',
+    fontScales: labelMap({ SMALL: 'Small', MEDIUM: 'Medium', LARGE: 'Large' }),
+    accentColor: 'Accent colour',
+    accentColorHint: 'Used for the store name, headings and the totals.',
+    accentColorSwatch: (color: string) => `Use ${color}`,
+
+    textSection: 'Text on the invoice',
+    textSectionHint: 'Write anything you want printed.',
+    invoiceTitle: 'Invoice title',
+    invoiceTitleHint: 'Leave empty to print "Invoice" (or "فاتورة" in Arabic).',
+    headerNote: 'Note under the header',
+    footerNote: 'Footer message',
+    footerNoteHint: 'For example a thank-you line.',
+    policyText: 'Returns & exchange policy',
+    policyTextHint: 'Printed on the customer copy only.',
+
+    copiesSection: 'The two copies',
+    copiesSectionHint:
+      'Each order prints both by default; the print page can still pick one.',
+    storeCopy: 'Store copy',
+    storeCopyHint:
+      'Kept by the staff. Has a packing checklist and "prepared by / checked by" lines.',
+    customerCopy: 'Customer copy',
+    customerCopyHint:
+      'Goes out with the parcel. Has the return policy and a "received by" line.',
+    printThisCopy: 'Print this copy',
+    copyLabel: 'Label on this copy',
+    copyLabelHint: 'Leave empty for the default label.',
+    copyNote: 'Note on this copy',
+    keepOneCopy: 'Keep at least one copy switched on.',
+
+    showSection: 'What the invoice shows',
+    showSku: 'Product codes (SKU)',
+    showCustomerEmail: "Customer's email",
+    showPaymentStatus: 'Payment status',
+    showOrderNotes: 'Order notes (not the internal ones)',
+    showCollectBox: '"Amount to collect" box for unpaid cash on delivery',
+    showSignatures: 'Signature lines',
+
+    preview: 'Preview',
+    previewHint: 'A sample order — real orders print the same way.',
+
+    tooLong: (max: number) => `Keep it under ${max} characters.`,
+    invalidColor: 'Use a colour code like #E8567F.',
+    invalidLogoUrl:
+      'Use an address that starts with https:// (or a path starting with /).',
+  },
+  {
+    printInvoice: 'طباعة الفاتورة',
+
+    invoiceFor: 'فاتورة الطلب',
+    printDescription: 'اختر النسخ وأضف ملاحظة إن احتجت، ثم اطبع.',
+    backToOrder: 'العودة إلى الطلب',
+    print: 'طباعة',
+    copiesToPrint: 'النسخ المطلوب طباعتها',
+    storeCopyOption: 'نسخة المتجر — تبقى عند الموظف',
+    customerCopyOption: 'نسخة الزبون — تُرسل مع الطرد',
+    chooseACopy: 'اختر نسخة واحدة على الأقل للطباعة.',
+    extraNote: 'ملاحظة لهذه الطباعة (اختياري)',
+    extraNoteHint: 'تُطبع على النسخ المختارة ولا تُحفظ مع الطلب.',
+    paperInUse: (paper: string) => `الورق: ${paper}`,
+    editDesign: 'تعديل تصميم الفاتورة',
+    printTip:
+      'من نافذة الطباعة اختر الطابعة، أو «حفظ بتنسيق PDF» لحفظ الفاتورة أو إرسالها كملف.',
+    settingsUnavailable:
+      'تعذّر تحميل تصميم الفاتورة المحفوظ، لذا يظهر التصميم الافتراضي.',
+    orderNotFound: 'الطلب غير موجود',
+    orderNotFoundDescription: 'ربما حُذف الطلب أو أن الرابط غير صحيح.',
+
+    designTitle: 'تصميم الفاتورة',
+    designDescription: 'شكل الفاتورة المطبوعة لكل طلب والنصوص المكتوبة عليها.',
+    lastSaved: (date: string) => `آخر حفظ ${date}`,
+    usingDefaults: 'يُستخدم التصميم الافتراضي — لم يُحفظ أي تعديل بعد.',
+    save: 'حفظ التصميم',
+    saved: 'تم حفظ تصميم الفاتورة',
+    couldNotSave: 'تعذّر حفظ تصميم الفاتورة',
+    couldNotLoad: 'تعذّر تحميل تصميم الفاتورة',
+    restoreDefaults: 'استعادة الافتراضي',
+    restoreDefaultsDone: 'عاد التصميم الافتراضي — احفظ لتثبيته.',
+    unsavedChanges: 'لديك تغييرات غير محفوظة.',
+    discardChanges: 'تجاهل التغييرات',
+    fixErrors: 'صحّح الحقول المحددة أولًا.',
+
+    storeSection: 'بيانات المتجر',
+    storeSectionHint: 'تُطبع في رأس الفاتورة.',
+    storeName: 'اسم المتجر',
+    logo: 'الشعار',
+    uploadLogo: 'رفع الشعار',
+    replaceLogo: 'تغيير الشعار',
+    removeLogo: 'إزالة',
+    uploadingLogo: 'جارٍ الرفع…',
+    logoUploaded: 'تم رفع الشعار — احفظ لتثبيته.',
+    couldNotUploadLogo: 'تعذّر رفع الشعار',
+    logoUrl: 'أو رابط الشعار',
+    logoUrlHint: 'أفضل نتيجة: شعار عريض بخلفية بيضاء أو شفافة.',
+    phone: 'رقم الهاتف',
+    email: 'البريد الإلكتروني',
+    website: 'الموقع أو حساب إنستغرام',
+    address: 'العنوان',
+    extraInfo: 'سطر إضافي',
+    extraInfoHint: 'مثل رقم التسجيل أو أوقات الدوام.',
+
+    lookSection: 'الشكل',
+    lookSectionHint: 'لغة الفاتورة المطبوعة وورقها ولونها.',
+    language: 'لغة الفاتورة',
+    languageHint: 'مستقلة عن لغة لوحة التحكم.',
+    languages: { ar: 'العربية', en: 'English' },
+    paperSize: 'الورق',
+    paperSizes: {
+      A4: 'ورقة A4',
+      A5: 'ورقة A5 (نصف A4)',
+      RECEIPT_80MM: 'طابعة إيصالات (رول 80 ملم)',
+    },
+    fontScale: 'حجم الخط',
+    fontScales: { SMALL: 'صغير', MEDIUM: 'متوسط', LARGE: 'كبير' },
+    accentColor: 'اللون المميّز',
+    accentColorHint: 'يُستخدم لاسم المتجر والعناوين والإجمالي.',
+    accentColorSwatch: (color: string) => `استخدم ${color}`,
+
+    textSection: 'النصوص على الفاتورة',
+    textSectionHint: 'اكتب ما تريد طباعته.',
+    invoiceTitle: 'عنوان الفاتورة',
+    invoiceTitleHint:
+      'اتركه فارغًا ليُطبع «فاتورة» (أو «Invoice» بالإنجليزية).',
+    headerNote: 'ملاحظة أسفل الرأس',
+    footerNote: 'رسالة التذييل',
+    footerNoteHint: 'مثل عبارة شكر للزبون.',
+    policyText: 'سياسة الاسترجاع والاستبدال',
+    policyTextHint: 'تُطبع على نسخة الزبون فقط.',
+
+    copiesSection: 'النسختان',
+    copiesSectionHint:
+      'تُطبع النسختان لكل طلب افتراضيًا، ويمكن اختيار نسخة واحدة من صفحة الطباعة.',
+    storeCopy: 'نسخة المتجر',
+    storeCopyHint: 'تبقى عند الموظف. فيها قائمة تجهيز وخانتا «جهّزه / دقّقه».',
+    customerCopy: 'نسخة الزبون',
+    customerCopyHint: 'تُرسل مع الطرد. فيها سياسة الاسترجاع وخانة «المستلم».',
+    printThisCopy: 'طباعة هذه النسخة',
+    copyLabel: 'اسم النسخة',
+    copyLabelHint: 'اتركه فارغًا للاسم الافتراضي.',
+    copyNote: 'ملاحظة على هذه النسخة',
+    keepOneCopy: 'أبقِ نسخة واحدة على الأقل مفعّلة.',
+
+    showSection: 'ما يظهر على الفاتورة',
+    showSku: 'رموز المنتجات (SKU)',
+    showCustomerEmail: 'البريد الإلكتروني للزبون',
+    showPaymentStatus: 'حالة الدفع',
+    showOrderNotes: 'ملاحظات الطلب (غير الداخلية)',
+    showCollectBox: 'خانة «المبلغ المطلوب تحصيله» للدفع عند الاستلام',
+    showSignatures: 'خانات التوقيع',
+
+    preview: 'معاينة',
+    previewHint: 'طلب تجريبي — الطلبات الحقيقية تُطبع بالشكل نفسه.',
+
+    tooLong: (max: number) => `يجب ألا يتجاوز ${max} حرفًا.`,
+    // \u200e (a left-to-right mark) keeps the code and the address reading left to right inside Arabic.
+    invalidColor: 'استخدم رمز لون مثل \u200e#E8567F.',
+    invalidLogoUrl:
+      'استخدم رابطًا يبدأ بـ https://\u200e (أو مسارًا يبدأ بـ /).',
+  },
+);

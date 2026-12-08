@@ -94,12 +94,12 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 overflow-y-auto border-e border-neutral-200 bg-white md:block dark:border-neutral-800 dark:bg-neutral-900">
+      <aside className="hidden w-64 shrink-0 overflow-y-auto border-e border-neutral-200 bg-white md:block dark:border-neutral-800 dark:bg-neutral-900 print:hidden">
         <SidebarContent pathname={pathname} />
       </aside>
 
       {isMobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-40 md:hidden print:hidden">
           <div
             className="absolute inset-0 bg-neutral-900/50"
             onClick={onCloseMobile}

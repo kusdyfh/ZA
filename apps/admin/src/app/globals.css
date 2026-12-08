@@ -47,3 +47,30 @@
     letter-spacing: 0;
   }
 }
+
+/* Printing: paper is white whatever the dashboard theme. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  /* Each invoice copy on its own page (or its own cut on a receipt roll),
+     with its colours kept even when "Background graphics" is off. */
+  .za-invoice-sheet {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-after: page;
+  }
+
+  .za-invoice-sheet:last-child {
+    break-after: auto;
+  }
+
+  /* Never split a row of items or the totals across pages. */
+  .za-invoice-sheet tr,
+  .za-invoice-sheet li {
+    break-inside: avoid;
+  }
+}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { Printer } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -22,6 +23,7 @@ import {
   useToast,
 } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
+import { invoiceMessages } from '@/features/invoices/messages';
 import { orderMessages } from '@/features/orders/messages';
 import {
   commonMessages,
@@ -121,6 +123,7 @@ export default function OrderDetailPage() {
   const { showToast } = useToast();
   const m = useMessages(orderMessages);
   const common = useMessages(commonMessages);
+  const invoice = useMessages(invoiceMessages);
   const format = useFormat();
   const describeError = useApiErrorMessage();
   const { cancelSchema, noteSchema, refundSchema } = useMemo(
@@ -266,6 +269,13 @@ export default function OrderDetailPage() {
         description={m.placedAt(format.dateTime(order.createdAt))}
         action={
           <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/orders/${order.id}/invoice`}
+              className="focus-visible:shadow-focus inline-flex h-10 items-center justify-center gap-2 rounded-md border border-neutral-300 px-4 text-base font-medium text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:outline-none dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {invoice.printInvoice}
+            </Link>
             <Button variant="outline" onClick={() => setIsNoteOpen(true)}>
               {m.addNote}
             </Button>

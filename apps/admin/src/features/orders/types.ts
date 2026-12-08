@@ -61,6 +61,8 @@ export interface Order {
   currencyCode: string;
   paymentMethod: string;
   paymentStatus: string;
+  /** The delivery option chosen at checkout; null for older orders. */
+  shippingMethodId: string | null;
   cancelReason: string | null;
   items: OrderItem[];
   statusHistory: OrderStatusHistoryEntry[];
