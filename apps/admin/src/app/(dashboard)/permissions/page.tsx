@@ -36,17 +36,16 @@ const messages = defineMessages(
 );
 
 /**
- * A handful of seeded permission keys (coupons.*, content.manage,
- * analytics.view, settings.manage, audit_log.view) have no backing
- * route in this API version yet (ADR 0019 §4) — flagged rather than
- * silently offered as if they gated a real feature.
+ * A handful of seeded permission keys (coupons.*, analytics.view,
+ * audit_log.view) have no backing route in this API version yet
+ * (ADR 0019 §4) — flagged rather than silently offered as if they gated
+ * a real feature. (content.manage gates the CMS; settings.manage gates
+ * shipping, notification preferences and the invoice design.)
  */
 const UNENFORCED_KEYS = new Set([
   'coupons.view',
   'coupons.manage',
-  'content.manage',
   'analytics.view',
-  'settings.manage',
   'audit_log.view',
 ]);
 
