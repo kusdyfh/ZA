@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { Button, ErrorState, Heading, Spinner } from '@za/ui';
 import { formatCurrency } from '@za/shared';
@@ -376,11 +377,10 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
   );
 }
 
-export default function OrderDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function OrderDetailPage() {
+  // Read from the router: since Next 15 the `params` prop is a promise.
+  const params = useParams<{ id: string }>();
+
   return (
     <RequireCustomerAuth>
       {/* Brand-token skin matching the rest of the theme-aware chrome (ADR 0029 §11). */}

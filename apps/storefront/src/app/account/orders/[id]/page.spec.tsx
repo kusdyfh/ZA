@@ -12,6 +12,7 @@ import type { Shipment } from '@/features/shipping/types';
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   usePathname: () => '/account/orders/order-1',
+  useParams: () => ({ id: 'order-1' }),
 }));
 jest.mock('@/lib/auth/auth-context', () => ({ useCustomerAuth: jest.fn() }));
 jest.mock('@/features/orders/api', () => ({
@@ -130,7 +131,7 @@ function orderQuery(overrides: Record<string, unknown>) {
 }
 
 function renderPage() {
-  return render(<OrderDetailPage params={{ id: 'order-1' }} />);
+  return render(<OrderDetailPage />);
 }
 
 describe('OrderDetailPage', () => {

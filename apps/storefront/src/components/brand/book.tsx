@@ -83,13 +83,11 @@ interface Gesture {
 
 /**
  * The inert attribute keeps a hidden face's links and buttons out of the tab
- * order. React 18 only renders it as an attribute when given a string, though
- * its types say boolean.
+ * order. React 19 treats it as a real boolean, so it takes `true` (an empty
+ * string, the React 18 workaround, now turns it off).
  */
 function visibility(isShowing: boolean) {
-  return isShowing
-    ? {}
-    : { inert: '' as unknown as boolean, 'aria-hidden': true as const };
+  return isShowing ? {} : { inert: true, 'aria-hidden': true as const };
 }
 
 export function Book({

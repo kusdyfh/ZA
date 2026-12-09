@@ -6,7 +6,8 @@ module.exports = [
     ignores: [
       '.next/**',
       'node_modules/**',
-      'next-env.d.ts',
+      // `**/` so it also matches when lint-staged runs ESLint from the repo root.
+      '**/next-env.d.ts',
       'jest.setup.js',
       'scripts/**',
       'playwright-report/**',

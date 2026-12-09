@@ -36,8 +36,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   adjustFontFallback: false,
 });
 
-function readLocale(): Locale {
-  const value = cookies().get(LOCALE_COOKIE)?.value;
+// `cookies()` returns a promise since Next 15.
+async function readLocale(): Promise<Locale> {
+  const value = (await cookies()).get(LOCALE_COOKIE)?.value;
   return isLocale(value) ? value : DEFAULT_LOCALE;
 }
 
@@ -46,8 +47,8 @@ const APP_NAME: Record<Locale, string> = {
   en: 'ZA Store Admin',
 };
 
-export function generateMetadata(): Metadata {
-  const appName = APP_NAME[readLocale()];
+export async function generateMetadata(): Promise<Metadata> {
+  const appName = APP_NAME[await readLocale()];
   return {
     title: {
       default: appName,
@@ -58,10 +59,10 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const locale = readLocale();
+  const locale = await readLocale();
 
   return (
     <html

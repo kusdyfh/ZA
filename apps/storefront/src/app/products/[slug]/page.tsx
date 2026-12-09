@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
+import {
+  dehydrate,
+  HydrationBoundary,
+  QueryClient,
+} from '@tanstack/react-query';
 import { productDetailQueryOptions } from '@/features/products/api';
 import { getProductPricing } from '@/features/products/pricing';
 import { productReviewsQueryOptions } from '@/features/reviews/api';
@@ -11,32 +15,52 @@ import { ApiError } from '@/lib/api/client';
 import { ProductDetailContent } from './product-detail-content';
 
 interface PageProps {
-  params: { slug: string };
+  // A promise since Next 15.
+  params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
   try {
     const queryClient = new QueryClient();
-    const detail = await queryClient.fetchQuery(productDetailQueryOptions(params.slug));
+    const detail = await queryClient.fetchQuery(
+      productDetailQueryOptions(slug),
+    );
     return buildMetadata({
       title: detail.product.name,
-      description: detail.product.metaDescription ?? detail.product.shortDescription ?? undefined,
-      path: `/products/${params.slug}`,
+      description:
+        detail.product.metaDescription ??
+        detail.product.shortDescription ??
+        undefined,
+      path: `/products/${slug}`,
       image: detail.product.ogImageUrl ?? undefined,
     });
   } catch {
-    return buildMetadata({ title: 'Product not found', path: `/products/${params.slug}`, noIndex: true });
+    return buildMetadata({
+      title: 'Product not found',
+      path: `/products/${slug}`,
+      noIndex: true,
+    });
   }
 }
 
 export default async function ProductDetailPage({ params }: PageProps) {
+  const { slug } = await params;
   const queryClient = new QueryClient();
 
   try {
-    const detail = await queryClient.fetchQuery(productDetailQueryOptions(params.slug));
-    await queryClient.prefetchQuery(productReviewsQueryOptions(detail.product.id));
+    const detail = await queryClient.fetchQuery(
+      productDetailQueryOptions(slug),
+    );
+    await queryClient.prefetchQuery(
+      productReviewsQueryOptions(detail.product.id),
+    );
 
-    const reviews = queryClient.getQueryData<ProductReviews>(productReviewsQueryOptions(detail.product.id).queryKey);
+    const reviews = queryClient.getQueryData<ProductReviews>(
+      productReviewsQueryOptions(detail.product.id).queryKey,
+    );
 
     return (
       <HydrationBoundary state={dehydrate(queryClient)}>
@@ -45,7 +69,10 @@ export default async function ProductDetailPage({ params }: PageProps) {
             '@context': 'https://schema.org',
             '@type': 'Product',
             name: detail.product.name,
-            description: detail.product.description ?? detail.product.shortDescription ?? undefined,
+            description:
+              detail.product.description ??
+              detail.product.shortDescription ??
+              undefined,
             image: detail.product.ogImageUrl ?? undefined,
             sku: detail.product.sku,
             offers: {
@@ -65,7 +92,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
               : {}),
           }}
         />
-        <ProductDetailContent slug={params.slug} />
+        <ProductDetailContent slug={slug} />
       </HydrationBoundary>
     );
   } catch (error) {

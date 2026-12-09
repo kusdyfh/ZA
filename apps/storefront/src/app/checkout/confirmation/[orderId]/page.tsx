@@ -1,16 +1,14 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import { Button, Card, CardContent, ErrorState, Heading, Text } from '@za/ui';
 import { formatCurrency } from '@za/shared';
 import { useOrderConfirmationQuery } from '@/features/orders/api';
 
-export default function OrderConfirmationPage({
-  params,
-}: {
-  params: { orderId: string };
-}) {
+export default function OrderConfirmationPage() {
+  // Read from the router: since Next 15 the `params` prop is a promise.
+  const params = useParams<{ orderId: string }>();
   const router = useRouter();
   const { data: order } = useOrderConfirmationQuery(params.orderId);
 

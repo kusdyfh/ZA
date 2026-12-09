@@ -7,6 +7,7 @@ const pushMock = jest.fn();
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, replace: jest.fn() }),
+  useParams: () => ({ orderId: 'order-1' }),
 }));
 jest.mock('@/features/orders/api', () => ({
   useOrderConfirmationQuery: jest.fn(),
@@ -35,7 +36,7 @@ describe('OrderConfirmationPage', () => {
   it('takes the customer straight to tracking the order just placed', async () => {
     useOrderConfirmationQueryMock.mockReturnValue({ data: ORDER });
     const user = userEvent.setup();
-    render(<OrderConfirmationPage params={{ orderId: 'order-1' }} />);
+    render(<OrderConfirmationPage />);
 
     expect(
       screen.getByRole('heading', { name: 'Thank you for your order!' }),
@@ -47,7 +48,7 @@ describe('OrderConfirmationPage', () => {
   it('points to My orders when the confirmation is no longer in this session', async () => {
     useOrderConfirmationQueryMock.mockReturnValue({ data: undefined });
     const user = userEvent.setup();
-    render(<OrderConfirmationPage params={{ orderId: 'order-1' }} />);
+    render(<OrderConfirmationPage />);
 
     await user.click(screen.getByRole('button', { name: 'Go to my orders' }));
     expect(pushMock).toHaveBeenCalledWith('/account/orders');
