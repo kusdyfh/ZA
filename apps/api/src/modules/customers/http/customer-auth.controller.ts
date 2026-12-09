@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { CustomerAuthGuard } from '../../../shared/guards/customer-auth.guard';
@@ -10,11 +20,13 @@ import { RegisterCustomerDto } from '../application/dto/register-customer.dto';
 import { CustomerLoginDto } from '../application/dto/customer-login.dto';
 import { CustomerRefreshTokenDto } from '../application/dto/customer-refresh-token.dto';
 import { CustomerAuthTokensResponseDto } from '../application/dto/customer-auth-tokens-response.dto';
+import { CustomerPolicy } from '../domain/policies/customer-policy';
 
 /**
  * Customer registration/login — ADR 0018 §2. Fully `@Public()`; `logout`
  * additionally requires a valid customer access token (it's the caller's
- * own session being revoked).
+ * own session being revoked). Each public route has its own per-IP limit,
+ * and sign-in also has the per-email lockout (LoginLockoutService).
  */
 @ApiTags('Customers — Auth')
 @Public()
@@ -27,9 +39,12 @@ export class CustomerAuthController {
     private readonly logoutCustomer: LogoutCustomerUseCase,
   ) {}
 
+  @Throttle({ default: CustomerPolicy.REGISTER_RATE_LIMIT })
   @Post('register')
   @ApiCreatedResponse({ type: CustomerAuthTokensResponseDto })
-  async register(@Body() dto: RegisterCustomerDto): Promise<CustomerAuthTokensResponseDto> {
+  async register(
+    @Body() dto: RegisterCustomerDto,
+  ): Promise<CustomerAuthTokensResponseDto> {
     const result = await this.registerCustomer.execute(dto);
     return CustomerAuthTokensResponseDto.fromTokens(
       result.accessToken,
@@ -38,10 +53,17 @@ export class CustomerAuthController {
     );
   }
 
+  @Throttle({ default: CustomerPolicy.LOGIN_RATE_LIMIT })
   @Post('login')
   @ApiCreatedResponse({ type: CustomerAuthTokensResponseDto })
-  async login(@Body() dto: CustomerLoginDto): Promise<CustomerAuthTokensResponseDto> {
-    const result = await this.customerLogin.execute(dto);
+  async login(
+    @Body() dto: CustomerLoginDto,
+    @Req() request: Request,
+  ): Promise<CustomerAuthTokensResponseDto> {
+    const result = await this.customerLogin.execute({
+      ...dto,
+      ipAddress: request.ip ?? null,
+    });
     return CustomerAuthTokensResponseDto.fromTokens(
       result.accessToken,
       result.refreshToken,
@@ -49,11 +71,19 @@ export class CustomerAuthController {
     );
   }
 
+  @Throttle({ default: CustomerPolicy.REFRESH_RATE_LIMIT })
   @Post('refresh')
   @ApiCreatedResponse({ type: CustomerAuthTokensResponseDto })
-  async refresh(@Body() dto: CustomerRefreshTokenDto): Promise<CustomerAuthTokensResponseDto> {
-    const result = await this.refreshCustomerToken.execute({ refreshToken: dto.refreshToken });
-    return CustomerAuthTokensResponseDto.fromTokens(result.accessToken, result.refreshToken);
+  async refresh(
+    @Body() dto: CustomerRefreshTokenDto,
+  ): Promise<CustomerAuthTokensResponseDto> {
+    const result = await this.refreshCustomerToken.execute({
+      refreshToken: dto.refreshToken,
+    });
+    return CustomerAuthTokensResponseDto.fromTokens(
+      result.accessToken,
+      result.refreshToken,
+    );
   }
 
   @ApiBearerAuth('customer-access-token')

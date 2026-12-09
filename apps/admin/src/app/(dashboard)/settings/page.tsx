@@ -2,7 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Languages, ReceiptText, type LucideIcon } from 'lucide-react';
+import {
+  Languages,
+  ReceiptText,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import { Card, CardDescription, CardHeader, CardTitle } from '@za/ui';
 import { cn } from '@za/shared';
 import { PageHeader } from '@/components/page-header';
@@ -24,6 +29,10 @@ const messages = defineMessages(
     invoiceDescription:
       'Logo, colours, paper size and the text printed on every order invoice.',
     openInvoiceDesign: 'Edit invoice design',
+    securityTitle: 'Security',
+    securityDescription:
+      'Two-step verification for your own account: a code from your phone after your password.',
+    openSecurity: 'Manage security',
     storeTitle: 'Store name, domain and currency',
     storeDescription:
       "These are set when the store is created and can't be changed here yet.",
@@ -37,6 +46,9 @@ const messages = defineMessages(
     invoiceDescription:
       'الشعار والألوان وحجم الورق والنصوص المطبوعة على فاتورة كل طلب.',
     openInvoiceDesign: 'تعديل تصميم الفاتورة',
+    securityTitle: 'الأمان',
+    securityDescription: 'التحقق بخطوتين لحسابك: رمز من هاتفك بعد كلمة المرور.',
+    openSecurity: 'إدارة الأمان',
     storeTitle: 'اسم المتجر ونطاقه وعملته',
     storeDescription: 'تُضبط عند إنشاء المتجر، ولا يمكن تغييرها من هنا بعد.',
   },
@@ -109,7 +121,8 @@ function LanguageCard() {
 
 /**
  * Settings: the dashboard language (per browser), the invoice design (its
- * own page), and the store's name, domain and currency — still resolved
+ * own page), your own two-step verification (its own page), and the
+ * store's name, domain and currency — still resolved
  * server-side from a single seeded row with no edit endpoint, so that card
  * only says so.
  */
@@ -131,6 +144,19 @@ export default function SettingsPage() {
             className="focus-visible:shadow-focus inline-flex h-10 items-center justify-center rounded-md bg-pink-500 px-4 text-base font-medium text-white shadow-sm transition-colors hover:bg-pink-600 focus-visible:outline-none dark:bg-pink-600 dark:hover:bg-pink-500"
           >
             {m.openInvoiceDesign}
+          </Link>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardIcon Icon={ShieldCheck} />
+            <CardTitle>{m.securityTitle}</CardTitle>
+            <CardDescription>{m.securityDescription}</CardDescription>
+          </CardHeader>
+          <Link
+            href="/settings/security"
+            className="focus-visible:shadow-focus inline-flex h-10 items-center justify-center rounded-md bg-pink-500 px-4 text-base font-medium text-white shadow-sm transition-colors hover:bg-pink-600 focus-visible:outline-none dark:bg-pink-600 dark:hover:bg-pink-500"
+          >
+            {m.openSecurity}
           </Link>
         </Card>
         <Card>

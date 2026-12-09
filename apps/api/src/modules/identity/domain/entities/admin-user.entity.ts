@@ -10,6 +10,16 @@ export interface AdminUserProps {
   roleId: string;
   isActive: boolean;
   deactivatedAt: Date | null;
+  /**
+   * Two-step verification (TOTP). The secret is encrypted by the auth
+   * module before it gets here; it is set while setting up and only
+   * enforced once `twoFactorEnabledAt` is set. Optional so existing
+   * callers that build an AdminUser need not pass them.
+   */
+  twoFactorSecret?: string | null;
+  twoFactorEnabledAt?: Date | null;
+  /** The last accepted 30-second code step — a code is never accepted twice. */
+  twoFactorLastUsedStep?: number | null;
   createdByActorId: string | null;
   createdByActorType: ActorType;
   updatedByActorId: string | null;
@@ -74,6 +84,29 @@ export class AdminUser {
     this.recordActor(actor);
   }
 
+  /** Stores a new (encrypted) secret, not yet enforced — EnableTwoFactorUseCase turns it on once a code from it checks out. */
+  startTwoFactorSetup(encryptedSecret: string): void {
+    this.props.twoFactorSecret = encryptedSecret;
+    this.props.twoFactorEnabledAt = null;
+    this.props.twoFactorLastUsedStep = null;
+  }
+
+  enableTwoFactor(usedStep: number, now: Date = new Date()): void {
+    this.props.twoFactorEnabledAt = now;
+    this.props.twoFactorLastUsedStep = usedStep;
+  }
+
+  /** Remembers the step of a code just accepted, so the same code can't be used again. */
+  recordTwoFactorUse(usedStep: number): void {
+    this.props.twoFactorLastUsedStep = usedStep;
+  }
+
+  disableTwoFactor(): void {
+    this.props.twoFactorSecret = null;
+    this.props.twoFactorEnabledAt = null;
+    this.props.twoFactorLastUsedStep = null;
+  }
+
   private recordActor(actor: ActorRef): void {
     this.props.updatedByActorId = actor.actorId;
     this.props.updatedByActorType = actor.actorType;
@@ -106,6 +139,23 @@ export class AdminUser {
 
   get deactivatedAt(): Date | null {
     return this.props.deactivatedAt;
+  }
+
+  get twoFactorEnabled(): boolean {
+    return Boolean(this.props.twoFactorEnabledAt && this.props.twoFactorSecret);
+  }
+
+  get twoFactorEnabledAt(): Date | null {
+    return this.props.twoFactorEnabledAt ?? null;
+  }
+
+  /** Encrypted; also set (without being enforced) while setup is in progress. */
+  get twoFactorSecret(): string | null {
+    return this.props.twoFactorSecret ?? null;
+  }
+
+  get twoFactorLastUsedStep(): number | null {
+    return this.props.twoFactorLastUsedStep ?? null;
   }
 
   toProps(): AdminUserProps {

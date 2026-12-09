@@ -10,6 +10,8 @@ import {
   PERMISSION_DEFINITIONS,
   ROLE_DEFINITIONS,
 } from '../src/modules/identity/domain/constants/permissions.constants';
+import { PASSWORD_MIN_LENGTH } from '../src/modules/identity/domain/policies/password-policy';
+import { isCommonPassword } from '../src/shared/security/common-passwords';
 
 const prisma = new PrismaClient();
 
@@ -86,6 +88,15 @@ async function seedBootstrapSuperAdmin(): Promise<void> {
   if (!email || !password) {
     console.warn(
       'Skipping bootstrap Super Admin: BOOTSTRAP_SUPER_ADMIN_EMAIL / BOOTSTRAP_SUPER_ADMIN_PASSWORD not set.',
+    );
+    return;
+  }
+
+  // Security review (Dec 2026): .env.example is public, so its sample
+  // password (and any well-known one) must never become a live login.
+  if (password.length < PASSWORD_MIN_LENGTH || isCommonPassword(password)) {
+    console.warn(
+      `Skipping bootstrap Super Admin: BOOTSTRAP_SUPER_ADMIN_PASSWORD is shorter than ${PASSWORD_MIN_LENGTH} characters or a well-known password (such as the .env.example sample). Set a long, unique one and run this again.`,
     );
     return;
   }

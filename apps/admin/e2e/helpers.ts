@@ -82,7 +82,7 @@ export interface PlacedGuestOrder {
 export async function placeGuestOrderViaApi(
   request: APIRequestContext,
 ): Promise<PlacedGuestOrder> {
-  const guestToken = `admin-e2e-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const guestToken = crypto.randomUUID();
 
   const productDetailResponse = await request.get(
     `${API_BASE_URL}/catalog/storefront/products/classic-v-neck-scrub-top/detail`,

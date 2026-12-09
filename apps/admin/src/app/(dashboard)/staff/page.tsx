@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Plus, ShieldCheck } from 'lucide-react';
+import { Plus, ShieldCheck, ShieldOff } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -29,6 +29,8 @@ import {
   useUpdateAdminUserRoleMutation,
 } from '@/features/identity/api';
 import type { AdminUser } from '@/features/identity/types';
+import { useResetStaffTwoFactorMutation } from '@/features/two-factor/api';
+import { useAuth } from '@/lib/auth/auth-context';
 import { identityMessages } from '@/features/identity/messages';
 import {
   commonMessages,
@@ -67,6 +69,17 @@ const messages = defineMessages(
     couldNotUpdateAccount: 'Could not update account',
     roleUpdated: 'Role updated',
     couldNotUpdateRole: 'Could not update role',
+    twoFactorOn: 'Two-step on',
+    resetTwoFactor: 'Reset two-step',
+    resetTwoFactorOf: (name: string) =>
+      `Reset two-step verification for ${name}?`,
+    resetTwoFactorExplainer:
+      'Use this when they lost the phone with their authenticator app. Their two-step verification is turned off and they are signed out everywhere; they can sign in with their password and set it up again from Settings → Security.',
+    confirmReset: 'Turn it off and sign them out',
+    cancel: 'Cancel',
+    twoFactorReset: (name: string) =>
+      `Two-step verification turned off for ${name}`,
+    couldNotResetTwoFactor: 'Could not reset two-step verification',
   },
   {
     title: 'الموظفون',
@@ -97,6 +110,15 @@ const messages = defineMessages(
     couldNotUpdateAccount: 'تعذّر تحديث الحساب',
     roleUpdated: 'تم تغيير الدور',
     couldNotUpdateRole: 'تعذّر تغيير الدور',
+    twoFactorOn: 'التحقق بخطوتين مفعّل',
+    resetTwoFactor: 'إعادة ضبط التحقق',
+    resetTwoFactorOf: (name: string) => `إعادة ضبط التحقق بخطوتين لـ ${name}؟`,
+    resetTwoFactorExplainer:
+      'استخدم هذا عندما يفقد الموظف الهاتف الذي عليه تطبيق المصادقة. سيُوقف التحقق بخطوتين لحسابه ويُسجَّل خروجه من كل الأجهزة، ثم يمكنه الدخول بكلمة المرور وإعداده من جديد من الإعدادات ← الأمان.',
+    confirmReset: 'أوقفه وسجّل خروجه',
+    cancel: 'إلغاء',
+    twoFactorReset: (name: string) => `أُوقف التحقق بخطوتين لـ ${name}`,
+    couldNotResetTwoFactor: 'تعذّرت إعادة ضبط التحقق بخطوتين',
   },
 );
 
@@ -139,6 +161,9 @@ export default function StaffPage() {
   const [reassigningUser, setReassigningUser] = useState<AdminUser | null>(
     null,
   );
+  const [resettingUser, setResettingUser] = useState<AdminUser | null>(null);
+  const { adminUser: currentUser } = useAuth();
+  const resetTwoFactorMutation = useResetStaffTwoFactorMutation();
 
   const createMutation = useCreateAdminUserMutation();
   const activateMutation = useActivateAdminUserMutation();
@@ -193,6 +218,24 @@ export default function StaffPage() {
         tone: 'danger',
         title: m.couldNotUpdateRole,
         description: describeError(reassignError),
+      });
+    }
+  }
+
+  async function handleResetTwoFactor() {
+    if (!resettingUser) return;
+    try {
+      await resetTwoFactorMutation.mutateAsync(resettingUser.id);
+      showToast({
+        tone: 'success',
+        title: m.twoFactorReset(resettingUser.name),
+      });
+      setResettingUser(null);
+    } catch (resetError) {
+      showToast({
+        tone: 'danger',
+        title: m.couldNotResetTwoFactor,
+        description: describeError(resetError),
       });
     }
   }
@@ -268,9 +311,14 @@ export default function StaffPage() {
             header: common.fields.status,
             sortable: true,
             render: (row: AdminUser) => (
-              <Badge tone={row.isActive ? 'success' : 'neutral'}>
-                {row.isActive ? m.active : m.inactive}
-              </Badge>
+              <div className="flex flex-wrap gap-1">
+                <Badge tone={row.isActive ? 'success' : 'neutral'}>
+                  {row.isActive ? m.active : m.inactive}
+                </Badge>
+                {row.twoFactorEnabled && (
+                  <Badge tone="info">{m.twoFactorOn}</Badge>
+                )}
+              </div>
             ),
           },
           {
@@ -287,6 +335,16 @@ export default function StaffPage() {
                 >
                   {m.changeRole}
                 </Button>
+                {row.twoFactorEnabled && row.id !== currentUser?.id && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    leadingIcon={<ShieldOff className="h-4 w-4" />}
+                    onClick={() => setResettingUser(row)}
+                  >
+                    {m.resetTwoFactor}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant={row.isActive ? 'destructive' : 'outline'}
@@ -375,6 +433,27 @@ export default function StaffPage() {
           />
         </div>
       </Dialog>
+
+      <Dialog
+        open={resettingUser !== null}
+        onClose={() => setResettingUser(null)}
+        title={resettingUser ? m.resetTwoFactorOf(resettingUser.name) : ''}
+        description={m.resetTwoFactorExplainer}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setResettingUser(null)}>
+              {m.cancel}
+            </Button>
+            <Button
+              variant="destructive"
+              isLoading={resetTwoFactorMutation.isPending}
+              onClick={handleResetTwoFactor}
+            >
+              {m.confirmReset}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

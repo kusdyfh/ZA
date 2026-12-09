@@ -8,12 +8,18 @@ import type {
   OrderListFilters,
   OrderRepository,
 } from '../../domain/repositories/order.repository';
-import { ORDER_STATUS, type OrderStatusValue } from '../../domain/constants/order-status.constants';
+import {
+  ORDER_STATUS,
+  type OrderStatusValue,
+} from '../../domain/constants/order-status.constants';
 import type { PaymentStatusValue } from '../../domain/constants/payment-status.constants';
 import { OrderPolicy } from '../../domain/policies/order-policy';
 import { OrderNotFoundError } from '../../domain/errors/order.errors';
 import { OrderMapper } from '../mappers/order.mapper';
-import { OUTBOX_REPOSITORY, type OutboxRepository } from '../../../../infrastructure/events/outbox.repository';
+import {
+  OUTBOX_REPOSITORY,
+  type OutboxRepository,
+} from '../../../../infrastructure/events/outbox.repository';
 import { EVENT_TYPES } from '../../../../infrastructure/events/domain-events';
 
 const ORDER_INCLUDE = {
@@ -73,7 +79,13 @@ export class PrismaOrderRepository implements OrderRepository {
             })),
           },
           statusHistory: {
-            create: [{ status: ORDER_STATUS.PENDING, note: 'Order placed.', actorType: 'SYSTEM' }],
+            create: [
+              {
+                status: ORDER_STATUS.PENDING,
+                note: 'Order placed.',
+                actorType: 'SYSTEM',
+              },
+            ],
           },
         },
         include: ORDER_INCLUDE,
@@ -99,11 +111,17 @@ export class PrismaOrderRepository implements OrderRepository {
   }
 
   async findById(storeId: string, id: string): Promise<Order | null> {
-    const record = await this.prisma.order.findFirst({ where: { id, storeId }, include: ORDER_INCLUDE });
+    const record = await this.prisma.order.findFirst({
+      where: { id, storeId },
+      include: ORDER_INCLUDE,
+    });
     return record ? OrderMapper.toDomain(record) : null;
   }
 
-  async findByOrderNumber(storeId: string, orderNumber: string): Promise<Order | null> {
+  async findByOrderNumber(
+    storeId: string,
+    orderNumber: string,
+  ): Promise<Order | null> {
     const record = await this.prisma.order.findUnique({
       where: { storeId_orderNumber: { storeId, orderNumber } },
       include: ORDER_INCLUDE,
@@ -113,7 +131,10 @@ export class PrismaOrderRepository implements OrderRepository {
 
   async list(storeId: string, filters?: OrderListFilters): Promise<Order[]> {
     const records = await this.prisma.order.findMany({
-      where: { storeId, ...(filters?.status ? { status: filters.status } : {}) },
+      where: {
+        storeId,
+        ...(filters?.status ? { status: filters.status } : {}),
+      },
       include: ORDER_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
@@ -145,12 +166,22 @@ export class PrismaOrderRepository implements OrderRepository {
         where: { id: orderId },
         data: {
           status,
-          ...(options?.paymentStatus ? { paymentStatus: options.paymentStatus } : {}),
-          ...(options?.cancelReason ? { cancelReason: options.cancelReason } : {}),
+          ...(options?.paymentStatus
+            ? { paymentStatus: options.paymentStatus }
+            : {}),
+          ...(options?.cancelReason
+            ? { cancelReason: options.cancelReason }
+            : {}),
         },
       });
       await tx.orderStatusHistory.create({
-        data: { orderId, status, note, actorId: actor.actorId, actorType: actor.actorType },
+        data: {
+          orderId,
+          status,
+          note,
+          actorId: actor.actorId,
+          actorType: actor.actorType,
+        },
       });
 
       // Epic 12 (ADR 0026) — a payment-status change bundled into this
@@ -184,7 +215,10 @@ export class PrismaOrderRepository implements OrderRepository {
         },
       });
 
-      const record = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
+      const record = await tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: ORDER_INCLUDE,
+      });
       return OrderMapper.toDomain(record);
     });
   }
@@ -208,27 +242,56 @@ export class PrismaOrderRepository implements OrderRepository {
         throw new OrderNotFoundError(orderId);
       }
 
-      await tx.order.update({ where: { id: orderId }, data: { paymentStatus: status } });
+      await tx.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: status },
+      });
       await tx.paymentStatusHistory.create({
-        data: { storeId: current.storeId, orderId, status, note, actorId: actor.actorId, actorType: actor.actorType },
+        data: {
+          storeId: current.storeId,
+          orderId,
+          status,
+          note,
+          actorId: actor.actorId,
+          actorType: actor.actorType,
+        },
       });
 
-      const record = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
+      const record = await tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: ORDER_INCLUDE,
+      });
       return OrderMapper.toDomain(record);
     });
   }
 
-  async addNote(orderId: string, body: string, isInternal: boolean, actor: ActorRef): Promise<Order> {
-    const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+  async addNote(
+    orderId: string,
+    body: string,
+    isInternal: boolean,
+    actor: ActorRef,
+  ): Promise<Order> {
+    const existing = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
     if (!existing) {
       throw new OrderNotFoundError(orderId);
     }
 
     await this.prisma.orderNote.create({
-      data: { orderId, body, isInternal, actorId: actor.actorId, actorType: actor.actorType },
+      data: {
+        orderId,
+        body,
+        isInternal,
+        actorId: actor.actorId,
+        actorType: actor.actorType,
+      },
     });
 
-    const record = await this.prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
+    const record = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: ORDER_INCLUDE,
+    });
     return OrderMapper.toDomain(record);
   }
 
@@ -239,13 +302,5 @@ export class PrismaOrderRepository implements OrderRepository {
       orderBy: { createdAt: 'desc' },
     });
     return records.map(OrderMapper.toDomain);
-  }
-
-  async associateGuestOrders(storeId: string, email: string, customerId: string): Promise<number> {
-    const result = await this.prisma.order.updateMany({
-      where: { storeId, customerEmailSnapshot: email, customerId: null },
-      data: { customerId },
-    });
-    return result.count;
   }
 }

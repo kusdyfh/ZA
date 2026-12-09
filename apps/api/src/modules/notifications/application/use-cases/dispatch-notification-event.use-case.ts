@@ -29,6 +29,7 @@ import { paymentCapturedCustomerTemplate } from '../../infrastructure/templates/
 import { paymentRefundedCustomerTemplate } from '../../infrastructure/templates/payment-refunded-customer.template';
 import { shipmentDispatchedCustomerTemplate } from '../../infrastructure/templates/shipment-dispatched-customer.template';
 import { shipmentDeliveredCustomerTemplate } from '../../infrastructure/templates/shipment-delivered-customer.template';
+import { accountLockedAdminAlertTemplate } from '../../infrastructure/templates/account-locked-admin-alert.template';
 
 interface ResolvedNotification {
   type: string;
@@ -232,6 +233,20 @@ export class DispatchNotificationEventUseCase {
           recipientType: ActorType.CUSTOMER,
           preferenceOwnerId: null,
           recipientEmail: event.customerEmail,
+          ...template,
+        };
+      }
+      case EVENT_TYPES.ACCOUNT_LOCKED: {
+        // A security alert for the store's admin address — never
+        // preference-gated, so it can't be switched off by accident.
+        const event =
+          payload as EventPayloadMap[typeof EVENT_TYPES.ACCOUNT_LOCKED];
+        const template = accountLockedAdminAlertTemplate(event);
+        return {
+          type: NOTIFICATION_TYPES.ACCOUNT_LOCKED_ADMIN_ALERT,
+          recipientType: ActorType.ADMIN,
+          preferenceOwnerId: null,
+          recipientEmail: appConfig.storeAdminNotificationEmail,
           ...template,
         };
       }

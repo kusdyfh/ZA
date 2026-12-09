@@ -1,4 +1,10 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { PASSWORD_MIN_LENGTH } from '../../domain/policies/password-policy';
 
 /**
@@ -12,16 +18,20 @@ import { PASSWORD_MIN_LENGTH } from '../../domain/policies/password-policy';
 export class CreateAdminUserDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   name!: string;
 
   @IsEmail()
+  @MaxLength(254)
   email!: string;
 
   @IsString()
   @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(128)
   password!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(64)
   roleId!: string;
 }

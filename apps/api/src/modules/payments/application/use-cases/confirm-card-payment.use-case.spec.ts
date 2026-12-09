@@ -1,6 +1,9 @@
 import { ActorType } from '@za/types';
 import { ConfirmCardPaymentUseCase } from './confirm-card-payment.use-case';
-import type { OrderRepository, CreateOrderItemData } from '../../../orders/domain/repositories/order.repository';
+import type {
+  OrderRepository,
+  CreateOrderItemData,
+} from '../../../orders/domain/repositories/order.repository';
 import type { PaymentSessionRepository } from '../../domain/repositories/payment-session.repository';
 import type { PaymentTransactionRepository } from '../../domain/repositories/payment-transaction.repository';
 import type { ShipmentRepository } from '../../../shipping/domain/repositories/shipment.repository';
@@ -16,9 +19,15 @@ import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.
 import { PAYMENT_STATUS } from '../../../orders/domain/constants/payment-status.constants';
 import { PAYMENT_PROVIDER } from '../../domain/constants/payment-provider.constants';
 import { PAYMENT_SESSION_STATUS } from '../../domain/constants/payment-session-status.constants';
-import { PAYMENT_TRANSACTION_STATUS, PAYMENT_TRANSACTION_TYPE } from '../../domain/constants/payment-transaction.constants';
+import {
+  PAYMENT_TRANSACTION_STATUS,
+  PAYMENT_TRANSACTION_TYPE,
+} from '../../domain/constants/payment-transaction.constants';
 import { SHIPMENT_STATUS } from '../../../shipping/domain/constants/shipment-status.constants';
-import { PaymentSessionNotFoundError, PaymentSessionNotPendingError } from '../../domain/errors/payment.errors';
+import {
+  PaymentSessionNotFoundError,
+  PaymentSessionNotPendingError,
+} from '../../domain/errors/payment.errors';
 import type { PendingOrderSnapshot } from '../../domain/entities/pending-order-snapshot';
 
 const SNAPSHOT_ITEMS: CreateOrderItemData[] = [
@@ -33,7 +42,9 @@ const SNAPSHOT_ITEMS: CreateOrderItemData[] = [
   },
 ];
 
-function buildSnapshot(overrides: Partial<PendingOrderSnapshot> = {}): PendingOrderSnapshot {
+function buildSnapshot(
+  overrides: Partial<PendingOrderSnapshot> = {},
+): PendingOrderSnapshot {
   return {
     storeId: 'store-1',
     orderNumber: 'ORD-20260802-ABCD1234',
@@ -62,7 +73,9 @@ function buildSnapshot(overrides: Partial<PendingOrderSnapshot> = {}): PendingOr
   };
 }
 
-function buildSession(overrides: Partial<{ status: string; orderId: string | null }> = {}): PaymentSession {
+function buildSession(
+  overrides: Partial<{ status: string; orderId: string | null }> = {},
+): PaymentSession {
   return PaymentSession.reconstitute({
     id: 'session-1',
     storeId: 'store-1',
@@ -79,7 +92,9 @@ function buildSession(overrides: Partial<{ status: string; orderId: string | nul
   });
 }
 
-function buildOrder(overrides: Partial<{ id: string; status: string }> = {}): Order {
+function buildOrder(
+  overrides: Partial<{ id: string; status: string }> = {},
+): Order {
   return Order.reconstitute({
     id: overrides.id ?? 'order-1',
     storeId: 'store-1',
@@ -192,7 +207,6 @@ describe('ConfirmCardPaymentUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
@@ -205,42 +219,69 @@ describe('ConfirmCardPaymentUseCase', () => {
       appendTrackingEvent: jest.fn(),
       list: jest.fn(),
     };
-    confirmStockReservation = { execute: jest.fn() } as unknown as jest.Mocked<ConfirmStockReservationUseCase>;
+    confirmStockReservation = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<ConfirmStockReservationUseCase>;
 
     orders.create.mockResolvedValue(buildOrder());
     orders.changeStatus.mockResolvedValue(buildOrder());
     confirmStockReservation.execute.mockResolvedValue(buildReservation());
     shipments.create.mockResolvedValue(buildShipment());
     paymentTransactions.create.mockResolvedValue(buildTransaction());
-    paymentSessions.markSucceeded.mockResolvedValue(buildSession({ status: PAYMENT_SESSION_STATUS.SUCCEEDED, orderId: 'order-1' }));
+    paymentSessions.markSucceeded.mockResolvedValue(
+      buildSession({
+        status: PAYMENT_SESSION_STATUS.SUCCEEDED,
+        orderId: 'order-1',
+      }),
+    );
 
-    useCase = new ConfirmCardPaymentUseCase(paymentSessions, paymentTransactions, orders, shipments, confirmStockReservation);
+    useCase = new ConfirmCardPaymentUseCase(
+      paymentSessions,
+      paymentTransactions,
+      orders,
+      shipments,
+      confirmStockReservation,
+    );
   });
 
   it('throws PaymentSessionNotFoundError for an unknown provider session id', async () => {
     paymentSessions.findByProviderSessionId.mockResolvedValue(null);
 
     await expect(
-      useCase.execute({ providerSessionId: 'pi_missing', providerReference: null }),
+      useCase.execute({
+        providerSessionId: 'pi_missing',
+        providerReference: null,
+      }),
     ).rejects.toThrow(PaymentSessionNotFoundError);
   });
 
   it('throws PaymentSessionNotPendingError for a FAILED session', async () => {
-    paymentSessions.findByProviderSessionId.mockResolvedValue(buildSession({ status: PAYMENT_SESSION_STATUS.FAILED }));
+    paymentSessions.findByProviderSessionId.mockResolvedValue(
+      buildSession({ status: PAYMENT_SESSION_STATUS.FAILED }),
+    );
 
     await expect(
-      useCase.execute({ providerSessionId: 'pi_123', providerReference: 'ch_123' }),
+      useCase.execute({
+        providerSessionId: 'pi_123',
+        providerReference: 'ch_123',
+      }),
     ).rejects.toThrow(PaymentSessionNotPendingError);
     expect(orders.create).not.toHaveBeenCalled();
   });
 
   it('is idempotent: a SUCCEEDED session with an existing order returns that order without recreating anything', async () => {
     paymentSessions.findByProviderSessionId.mockResolvedValue(
-      buildSession({ status: PAYMENT_SESSION_STATUS.SUCCEEDED, orderId: 'order-1' }),
+      buildSession({
+        status: PAYMENT_SESSION_STATUS.SUCCEEDED,
+        orderId: 'order-1',
+      }),
     );
     orders.findById.mockResolvedValue(buildOrder({ id: 'order-1' }));
 
-    const result = await useCase.execute({ providerSessionId: 'pi_123', providerReference: 'ch_123' });
+    const result = await useCase.execute({
+      providerSessionId: 'pi_123',
+      providerReference: 'ch_123',
+    });
 
     expect(result.id).toBe('order-1');
     expect(orders.create).not.toHaveBeenCalled();
@@ -249,19 +290,28 @@ describe('ConfirmCardPaymentUseCase', () => {
 
   it('throws PaymentSessionNotPendingError when SUCCEEDED but the linked order can no longer be found', async () => {
     paymentSessions.findByProviderSessionId.mockResolvedValue(
-      buildSession({ status: PAYMENT_SESSION_STATUS.SUCCEEDED, orderId: 'order-1' }),
+      buildSession({
+        status: PAYMENT_SESSION_STATUS.SUCCEEDED,
+        orderId: 'order-1',
+      }),
     );
     orders.findById.mockResolvedValue(null);
 
     await expect(
-      useCase.execute({ providerSessionId: 'pi_123', providerReference: 'ch_123' }),
+      useCase.execute({
+        providerSessionId: 'pi_123',
+        providerReference: 'ch_123',
+      }),
     ).rejects.toThrow(PaymentSessionNotPendingError);
   });
 
   it('materializes the Order from the pendingOrderSnapshot, confirms reservations, creates a shipment, captures payment, and marks the session succeeded (happy path)', async () => {
     paymentSessions.findByProviderSessionId.mockResolvedValue(buildSession());
 
-    const result = await useCase.execute({ providerSessionId: 'pi_123', providerReference: 'ch_123' });
+    const result = await useCase.execute({
+      providerSessionId: 'pi_123',
+      providerReference: 'ch_123',
+    });
 
     expect(orders.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -294,22 +344,28 @@ describe('ConfirmCardPaymentUseCase', () => {
         providerReference: 'ch_123',
       }),
     );
-    expect(paymentSessions.markSucceeded).toHaveBeenCalledWith('session-1', 'order-1');
+    expect(paymentSessions.markSucceeded).toHaveBeenCalledWith(
+      'session-1',
+      'order-1',
+    );
     expect(result).toBeInstanceOf(Order);
   });
 
   it('confirms every reservation listed in the snapshot, not just the first', async () => {
-    paymentSessions.findByProviderSessionId.mockResolvedValue(
-      buildSession({}),
-    );
+    paymentSessions.findByProviderSessionId.mockResolvedValue(buildSession({}));
     (paymentSessions.findByProviderSessionId as jest.Mock).mockResolvedValue(
       PaymentSession.reconstitute({
         ...buildSession().toProps(),
-        pendingOrderSnapshot: buildSnapshot({ reservationIds: ['res-1', 'res-2'] }),
+        pendingOrderSnapshot: buildSnapshot({
+          reservationIds: ['res-1', 'res-2'],
+        }),
       }),
     );
 
-    await useCase.execute({ providerSessionId: 'pi_123', providerReference: 'ch_123' });
+    await useCase.execute({
+      providerSessionId: 'pi_123',
+      providerReference: 'ch_123',
+    });
 
     expect(confirmStockReservation.execute).toHaveBeenCalledTimes(2);
     expect(confirmStockReservation.execute).toHaveBeenNthCalledWith(1, {

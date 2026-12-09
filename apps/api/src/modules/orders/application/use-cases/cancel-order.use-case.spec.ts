@@ -6,7 +6,11 @@ import { Order } from '../../domain/entities/order.entity';
 import { ORDER_STATUS } from '../../domain/constants/order-status.constants';
 import { PAYMENT_METHOD } from '../../domain/constants/payment-method.constants';
 import { PAYMENT_STATUS } from '../../domain/constants/payment-status.constants';
-import { CancelReasonRequiredError, IllegalOrderStatusTransitionError, OrderNotFoundError } from '../../domain/errors/order.errors';
+import {
+  CancelReasonRequiredError,
+  IllegalOrderStatusTransitionError,
+  OrderNotFoundError,
+} from '../../domain/errors/order.errors';
 import type { GetStockReservationUseCase } from '../../../inventory/application/use-cases/get-stock-reservation.use-case';
 import type { ReleaseStockReservationUseCase } from '../../../inventory/application/use-cases/release-stock-reservation.use-case';
 import type { ProcessReturnUseCase } from '../../../inventory/application/use-cases/process-return.use-case';
@@ -14,7 +18,14 @@ import { StockReservation } from '../../../inventory/domain/entities/stock-reser
 import { STOCK_RESERVATION_STATUS } from '../../../inventory/domain/constants/stock-reservation-status.constants';
 import { RETURN_DISPOSITION } from '../../../inventory/domain/constants/return-disposition.constants';
 
-function buildOrder(status: string, itemOverrides: Partial<{ variantId: string | null; stockReservationId: string; quantity: number }> = {}): Order {
+function buildOrder(
+  status: string,
+  itemOverrides: Partial<{
+    variantId: string | null;
+    stockReservationId: string;
+    quantity: number;
+  }> = {},
+): Order {
   return Order.reconstitute({
     id: 'order-1',
     storeId: 'store-1',
@@ -71,7 +82,8 @@ function buildReservation(status: string): StockReservation {
     status: status as never,
     expiresAt: new Date(Date.now() + 10 * 60_000),
     createdAt: new Date(),
-    confirmedAt: status === STOCK_RESERVATION_STATUS.CONFIRMED ? new Date() : null,
+    confirmedAt:
+      status === STOCK_RESERVATION_STATUS.CONFIRMED ? new Date() : null,
     releasedAt: null,
   });
 }
@@ -93,14 +105,21 @@ describe('CancelOrderUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
-    getStockReservation = { execute: jest.fn() } as unknown as jest.Mocked<GetStockReservationUseCase>;
-    releaseStockReservation = { execute: jest.fn() } as unknown as jest.Mocked<ReleaseStockReservationUseCase>;
-    processReturn = { execute: jest.fn() } as unknown as jest.Mocked<ProcessReturnUseCase>;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
+    getStockReservation = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<GetStockReservationUseCase>;
+    releaseStockReservation = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<ReleaseStockReservationUseCase>;
+    processReturn = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<ProcessReturnUseCase>;
     useCase = new CancelOrderUseCase(
       orders,
       storeContext,
@@ -112,12 +131,20 @@ describe('CancelOrderUseCase', () => {
 
   it('releases an ACTIVE reservation when cancelling a still-Pending order', async () => {
     orders.findById.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
-    getStockReservation.execute.mockResolvedValue(buildReservation(STOCK_RESERVATION_STATUS.ACTIVE));
+    getStockReservation.execute.mockResolvedValue(
+      buildReservation(STOCK_RESERVATION_STATUS.ACTIVE),
+    );
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CANCELLED));
 
-    await useCase.execute({ orderId: 'order-1', reason: 'Customer changed mind', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      reason: 'Customer changed mind',
+      actor,
+    });
 
-    expect(releaseStockReservation.execute).toHaveBeenCalledWith({ reservationId: 'res-1' });
+    expect(releaseStockReservation.execute).toHaveBeenCalledWith({
+      reservationId: 'res-1',
+    });
     expect(processReturn.execute).not.toHaveBeenCalled();
     expect(orders.changeStatus).toHaveBeenCalledWith(
       'order-1',
@@ -130,10 +157,16 @@ describe('CancelOrderUseCase', () => {
 
   it('restocks via a RESELLABLE return when cancelling a stock-committed (Confirmed) order', async () => {
     orders.findById.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED));
-    getStockReservation.execute.mockResolvedValue(buildReservation(STOCK_RESERVATION_STATUS.CONFIRMED));
+    getStockReservation.execute.mockResolvedValue(
+      buildReservation(STOCK_RESERVATION_STATUS.CONFIRMED),
+    );
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CANCELLED));
 
-    await useCase.execute({ orderId: 'order-1', reason: 'Fraud suspected', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      reason: 'Fraud suspected',
+      actor,
+    });
 
     expect(processReturn.execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -147,11 +180,19 @@ describe('CancelOrderUseCase', () => {
   });
 
   it('falls back to the reservation-owned variantId when the OrderItem variantId is null', async () => {
-    orders.findById.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED, { variantId: null }));
-    getStockReservation.execute.mockResolvedValue(buildReservation(STOCK_RESERVATION_STATUS.CONFIRMED));
+    orders.findById.mockResolvedValue(
+      buildOrder(ORDER_STATUS.CONFIRMED, { variantId: null }),
+    );
+    getStockReservation.execute.mockResolvedValue(
+      buildReservation(STOCK_RESERVATION_STATUS.CONFIRMED),
+    );
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CANCELLED));
 
-    await useCase.execute({ orderId: 'order-1', reason: 'Variant deleted', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      reason: 'Variant deleted',
+      actor,
+    });
 
     expect(processReturn.execute).toHaveBeenCalledWith(
       expect.objectContaining({ variantId: 'variant-1' }),
@@ -160,10 +201,16 @@ describe('CancelOrderUseCase', () => {
 
   it('does nothing to stock for an already RELEASED reservation (idempotent)', async () => {
     orders.findById.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
-    getStockReservation.execute.mockResolvedValue(buildReservation(STOCK_RESERVATION_STATUS.RELEASED));
+    getStockReservation.execute.mockResolvedValue(
+      buildReservation(STOCK_RESERVATION_STATUS.RELEASED),
+    );
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CANCELLED));
 
-    await useCase.execute({ orderId: 'order-1', reason: 'Duplicate cancel', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      reason: 'Duplicate cancel',
+      actor,
+    });
 
     expect(releaseStockReservation.execute).not.toHaveBeenCalled();
     expect(processReturn.execute).not.toHaveBeenCalled();

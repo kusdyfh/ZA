@@ -5,6 +5,7 @@ import {
   MemoryHealthIndicator,
 } from '@nestjs/terminus';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { Public } from '../../shared/decorators/public.decorator';
 
 /**
  * Liveness and readiness are deliberately separate endpoints per
@@ -17,8 +18,13 @@ import { ApiExcludeController } from '@nestjs/swagger';
  * Redis reachability checks are added to this endpoint once apps/api
  * gains a Prisma client and a Redis client — out of scope for this
  * foundation epic per its brief ("Do not implement Database Models").
+ *
+ * `@Public()`: probes carry no token (it answered 401 under the global
+ * JwtAuthGuard until the Dec 2026 security review). It reveals only
+ * up/down.
  */
 @ApiExcludeController()
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

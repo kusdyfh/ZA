@@ -4,7 +4,7 @@
 **Extends**: [ADR 0015](0015-guest-checkout-and-minimal-order-dependencies.md) (guest-only
 Cart/Order — this epic adds the first real Customer identity behind it) and
 [ADR 0017](0017-authentication-and-authorization.md) (the staff auth this epic
-deliberately does *not* share).
+deliberately does _not_ share).
 **Raised during**: Epic 8 (Customer Accounts) implementation, per the
 governance rule in [ADR 0010](0010-developer-experience-governance.md#decision).
 
@@ -31,8 +31,8 @@ Admin Identity" rule — `IdentityModule` owns `AdminUser` exclusively, and
 `CustomersModule` owns `Customer` exclusively; neither module imports the
 other's domain entities. Reuse only crosses the boundary at the
 infrastructure level, deliberately: the same generic `Argon2PasswordHasher`
-class is instantiated a second time here, behind the *Customers* module's
-own `PASSWORD_HASHER` token — reusing the hashing *algorithm* isn't the same
+class is instantiated a second time here, behind the _Customers_ module's
+own `PASSWORD_HASHER` token — reusing the hashing _algorithm_ isn't the same
 as coupling to Identity's `AdminUser`-shaped port.
 
 `Customer` is **store-scoped** (`storeId` FK, `@@unique([storeId, email])`),
@@ -64,8 +64,8 @@ as ADR 0017 §1–2, but against **entirely separate infrastructure**:
   still applies to every customer route.
 - `CustomerAuthGuard` (applied locally via `@UseGuards()`, never global —
   see §5) attaches `request.actor: ActorRef = { actorId: customer.id,
-  actorType: ActorType.CUSTOMER }` — the *same* `request.actor` property
-  `JwtAuthGuard` populates for staff, and the *same* `@CurrentActor()`
+actorType: ActorType.CUSTOMER }` — the _same_ `request.actor` property
+  `JwtAuthGuard` populates for staff, and the _same_ `@CurrentActor()`
   decorator reads it back with. This is safe only because no route is ever
   guarded by both guards at once (every controller is either staff-guarded
   or customer-guarded, never both), and it means zero new decorators or
@@ -99,22 +99,34 @@ logs in, every pre-existing `Order` whose `customerEmailSnapshot` matches
 their email and whose (new, additive, nullable) `customerId` is still
 `NULL` gets that `customerId` set — a bulk `updateMany`, added to
 `OrderRepository` as `associateGuestOrders()`. This is the literal reading
-of the scope item: linking a customer's *history* of past guest orders to
+of the scope item: linking a customer's _history_ of past guest orders to
 their new account.
 
-**Deliberately not built**: real-time association of an order placed *while
-already logged in* as a customer. `CheckoutController`/`PlaceOrderUseCase`
+**Deliberately not built**: real-time association of an order placed _while
+already logged in_ as a customer. `CheckoutController`/`PlaceOrderUseCase`
 remain exactly as Epic 5 built them — fully guest, no optional-customer
 detection layered onto an otherwise-`@Public()` route. Doing so would need
 a new "verify a Bearer token if present, but never reject the request if
 it's missing or invalid" mechanism that doesn't exist anywhere else in this
 codebase (every guard so far is binary: require auth, or don't). A
 logged-in customer's brand-new order is still linked correctly — on their
-*next* login, the same email-match backfill picks it up — just not at the
+_next_ login, the same email-match backfill picks it up — just not at the
 instant of purchase. Tracked as a disclosed gap; a future epic can revisit
 once a "logged-in checkout" flow is scoped for real (todo: consider whether
 that flow should require login rather than merely detect it, which would
 avoid the optional-auth problem entirely).
+
+**Security review addendum (Dec 2026): the email-match backfill is removed.**
+Customer emails are never verified, so anyone could register with someone
+else's address and the backfill would hand them that person's past guest
+orders: names, phone numbers and delivery addresses. Checkout has since
+been put behind `CustomerAuthGuard` (an order carries its `customerId` from
+the moment it is placed), so the backfill no longer links anything
+legitimate. It was removed: `AssociateGuestOrdersUseCase` and
+`OrderRepository.associateGuestOrders()` are gone, and register/login no
+longer touch orders. Guest orders placed before that change stay unlinked.
+Linking them again must wait for email verification (a link sent to the
+address, proving the customer owns it).
 
 ### 5. Every customer-facing controller is `@Public()`; `CustomerAuthGuard` is applied per-route, never globally
 
@@ -151,7 +163,7 @@ checking the product's current status and variant stock, not stored.
 ## Consequences
 
 - `Order.customerId` (nullable, `onDelete: SetNull`) and `CreateOrderData
-  .customerId` (optional) are additive changes to already-frozen Epic 5
+.customerId` (optional) are additive changes to already-frozen Epic 5
   code. `PlaceOrderUseCase` itself is unchanged — it never sets this field
   (always `null` from checkout, per §4) — only `OrderRepository`'s create
   path and the Prisma schema gained the column.

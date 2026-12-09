@@ -16,7 +16,9 @@ export const envValidationSchema = Joi.object({
     .default('development'),
   PORT: Joi.number().port().default(4000),
   API_GLOBAL_PREFIX: Joi.string().default('v1'),
-  CORS_ORIGIN: Joi.string().default('http://localhost:3000,http://localhost:3001'),
+  CORS_ORIGIN: Joi.string().default(
+    'http://localhost:3000,http://localhost:3001',
+  ),
   LOG_LEVEL: Joi.string()
     .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent')
     .default('info'),
@@ -30,7 +32,10 @@ export const envValidationSchema = Joi.object({
   // deployment fails fast at boot rather than signing tokens with an
   // empty/guessable key.
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
-  JWT_REFRESH_SECRET: Joi.string().min(32).required().disallow(Joi.ref('JWT_ACCESS_SECRET')),
+  JWT_REFRESH_SECRET: Joi.string()
+    .min(32)
+    .required()
+    .disallow(Joi.ref('JWT_ACCESS_SECRET')),
   // Epic 8 (Customer Accounts) — see docs/v2/adr/0018 §2. Separate from
   // the staff secrets above by design.
   CUSTOMER_JWT_ACCESS_SECRET: Joi.string().min(32).required(),
@@ -38,6 +43,16 @@ export const envValidationSchema = Joi.object({
     .min(32)
     .required()
     .disallow(Joi.ref('CUSTOMER_JWT_ACCESS_SECRET')),
+  // Security review (Dec 2026): encrypts staff two-step-verification
+  // secrets at rest. Optional — when unset, a key is derived from
+  // JWT_ACCESS_SECRET. Set it so that rotating the JWT secret doesn't
+  // break everyone's authenticator app; changing it later means staff
+  // set two-step verification up again.
+  TWO_FACTOR_ENCRYPTION_KEY: Joi.string().min(32).optional(),
+  // Where uploaded product images are written and served from (/uploads).
+  // Defaults to ./uploads in the working directory; in production point
+  // it at a persistent volume outside the app's code folder.
+  UPLOAD_DIR: Joi.string().optional(),
   // Epic 11 (Commerce Services) — see docs/v2/adr/0024. Defaults match
   // infrastructure/docker/docker-compose.yml's mailpit service, so local
   // dev needs zero configuration to send/view real emails.
@@ -50,7 +65,10 @@ export const envValidationSchema = Joi.object({
   // moderation) are sent, and where a staff password-reset link points.
   // Falls back to the seeded bootstrap Super Admin's email at runtime if
   // unset (see NotificationsModule).
-  STORE_ADMIN_NOTIFICATION_EMAIL: Joi.string().email({ tlds: false }).allow('').default(''),
+  STORE_ADMIN_NOTIFICATION_EMAIL: Joi.string()
+    .email({ tlds: false })
+    .allow('')
+    .default(''),
   ADMIN_APP_URL: Joi.string().uri().default('http://localhost:3001'),
   // Epic 12 (Payments & Shipping) — see docs/v2/adr/0026. Defaults are
   // Stripe's own well-known test-mode placeholder values, so local dev

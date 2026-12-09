@@ -72,6 +72,7 @@ const messages = defineMessages(
       ORDER_STATUS_CHANGED_CUSTOMER: 'تغيّر حالة الطلب (للعميل)',
       WELCOME_CUSTOMER: 'رسالة الترحيب (للعميل)',
       PASSWORD_RESET_REQUESTED: 'طلب إعادة تعيين كلمة المرور',
+      ACCOUNT_LOCKED_ADMIN_ALERT: 'إيقاف الدخول بعد محاولات فاشلة',
     },
     status: {
       PENDING: 'قيد الإرسال',

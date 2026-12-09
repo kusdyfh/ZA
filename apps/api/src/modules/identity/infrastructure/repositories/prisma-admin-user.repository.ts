@@ -53,6 +53,9 @@ export class PrismaAdminUserRepository implements AdminUserRepository {
         // same entity round-trip; a no-op for every pre-existing caller
         // (activate/deactivate/changeRole), which never mutate it.
         passwordHash: props.passwordHash,
+        twoFactorSecret: props.twoFactorSecret ?? null,
+        twoFactorEnabledAt: props.twoFactorEnabledAt ?? null,
+        twoFactorLastUsedStep: props.twoFactorLastUsedStep ?? null,
         updatedByActorId: props.updatedByActorId,
         updatedByActorType: props.updatedByActorType,
       },
@@ -64,7 +67,9 @@ export class PrismaAdminUserRepository implements AdminUserRepository {
   }
 
   async list(): Promise<AdminUser[]> {
-    const records = await this.prisma.adminUser.findMany({ orderBy: { createdAt: 'asc' } });
+    const records = await this.prisma.adminUser.findMany({
+      orderBy: { createdAt: 'asc' },
+    });
     return records.map(AdminUserMapper.toDomain);
   }
 }

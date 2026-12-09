@@ -32,4 +32,5 @@ export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
   ORDER_STATUS_CHANGED_CUSTOMER: 'Order status changed (customer)',
   WELCOME_CUSTOMER: 'Welcome email (customer)',
   PASSWORD_RESET_REQUESTED: 'Password reset requested',
+  ACCOUNT_LOCKED_ADMIN_ALERT: 'Sign-in locked after failed attempts',
 };

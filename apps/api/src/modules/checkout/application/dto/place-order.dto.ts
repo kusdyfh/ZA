@@ -4,6 +4,8 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
+  MaxLength,
 } from 'class-validator';
 import { IRAQ_GOVERNORATE_NAMES } from '@za/shared';
 import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.constants';
@@ -11,39 +13,48 @@ import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.
 export class PlaceOrderDto {
   @IsString()
   @IsNotEmpty()
+  @IsUUID()
   guestToken!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   customerName!: string;
 
   /** Optional at checkout (product decision) — phone is required instead. */
   @IsEmail()
   @IsOptional()
+  @MaxLength(254)
   customerEmail?: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(32)
   customerPhone!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   shippingFullName!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(32)
   shippingPhone!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   shippingLine1!: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(200)
   shippingLine2?: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   shippingCity!: string;
 
   /** Delivery is Iraq-only (product decision) — a closed list, not free text. */
@@ -55,6 +66,7 @@ export class PlaceOrderDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(64)
   shippingMethodId!: string;
 
   @IsIn(Object.values(PAYMENT_METHOD))

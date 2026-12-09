@@ -5,7 +5,9 @@ import type { CustomerRefreshTokenRepository } from '../../domain/repositories/c
 import type { CustomerTokenService } from '../../domain/services/customer-token.service';
 import type { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import type { MergeGuestCartUseCase } from './merge-guest-cart.use-case';
-import type { AssociateGuestOrdersUseCase } from './associate-guest-orders.use-case';
+import type { LoginLockoutService } from '../../../../infrastructure/security/login-lockout.service';
+import type { SecurityEventLogger } from '../../../../infrastructure/security/security-event-logger';
+import { TooManyLoginAttemptsError } from '../../../../infrastructure/security/too-many-login-attempts.error';
 import { Customer } from '../../domain/entities/customer.entity';
 import { Email } from '../../domain/value-objects/email.vo';
 import { InvalidCredentialsError } from '../../domain/errors/customer.errors';
@@ -33,7 +35,13 @@ describe('CustomerLoginUseCase', () => {
   let tokens: jest.Mocked<CustomerTokenService>;
   let storeContext: StoreContext;
   let mergeGuestCart: jest.Mocked<MergeGuestCartUseCase>;
-  let associateGuestOrders: jest.Mocked<AssociateGuestOrdersUseCase>;
+  let lockout: jest.Mocked<
+    Pick<
+      LoginLockoutService,
+      'assertNotLocked' | 'recordFailure' | 'recordSuccess'
+    >
+  >;
+  let securityEvents: jest.Mocked<Pick<SecurityEventLogger, 'record'>>;
   let useCase: CustomerLoginUseCase;
 
   const input = { email: 'jane@example.com', password: 'correct-password' };
@@ -45,7 +53,10 @@ describe('CustomerLoginUseCase', () => {
       findByEmail: jest.fn(),
       save: jest.fn(),
     };
-    passwordHasher = { hash: jest.fn(), verify: jest.fn() };
+    passwordHasher = {
+      hash: jest.fn().mockResolvedValue('dummy-hash'),
+      verify: jest.fn(),
+    };
     refreshTokens = {
       create: jest.fn(),
       findByJti: jest.fn(),
@@ -59,9 +70,18 @@ describe('CustomerLoginUseCase', () => {
       verifyAccessToken: jest.fn(),
       verifyRefreshToken: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
-    mergeGuestCart = { execute: jest.fn() } as unknown as jest.Mocked<MergeGuestCartUseCase>;
-    associateGuestOrders = { execute: jest.fn() } as unknown as jest.Mocked<AssociateGuestOrdersUseCase>;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
+    mergeGuestCart = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<MergeGuestCartUseCase>;
+    lockout = {
+      assertNotLocked: jest.fn().mockResolvedValue(undefined),
+      recordFailure: jest.fn().mockResolvedValue(null),
+      recordSuccess: jest.fn().mockResolvedValue(undefined),
+    };
+    securityEvents = { record: jest.fn() };
 
     useCase = new CustomerLoginUseCase(
       customers,
@@ -70,7 +90,8 @@ describe('CustomerLoginUseCase', () => {
       tokens,
       storeContext,
       mergeGuestCart,
-      associateGuestOrders,
+      lockout as unknown as LoginLockoutService,
+      securityEvents as unknown as SecurityEventLogger,
     );
   });
 
@@ -84,20 +105,34 @@ describe('CustomerLoginUseCase', () => {
 
     expect(result.accessToken).toBe('access-token');
     expect(result.customer.id).toBe('customer-1');
-    expect(associateGuestOrders.execute).toHaveBeenCalled();
+    expect(lockout.recordSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'CUSTOMER', email: 'jane@example.com' }),
+    );
   });
 
   it('rejects an unknown email with the generic error', async () => {
     customers.findByEmail.mockResolvedValue(null);
 
-    await expect(useCase.execute(input)).rejects.toThrow(InvalidCredentialsError);
+    await expect(useCase.execute(input)).rejects.toThrow(
+      InvalidCredentialsError,
+    );
+    // Still checks a password hash, so an unknown email answers as slowly as a wrong password.
+    expect(passwordHasher.verify).toHaveBeenCalledWith(
+      'correct-password',
+      'dummy-hash',
+    );
+    expect(lockout.recordFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'CUSTOMER' }),
+    );
   });
 
   it('rejects a wrong password with the generic error', async () => {
     customers.findByEmail.mockResolvedValue(buildCustomer());
     passwordHasher.verify.mockResolvedValue(false);
 
-    await expect(useCase.execute(input)).rejects.toThrow(InvalidCredentialsError);
+    await expect(useCase.execute(input)).rejects.toThrow(
+      InvalidCredentialsError,
+    );
   });
 
   it('merges the guest cart when a guestToken is supplied', async () => {
@@ -112,5 +147,33 @@ describe('CustomerLoginUseCase', () => {
       customerId: 'customer-1',
       guestToken: 'guest-token-1',
     });
+  });
+
+  it('answers with the lockout error when this failure locks the email', async () => {
+    customers.findByEmail.mockResolvedValue(buildCustomer());
+    passwordHasher.verify.mockResolvedValue(false);
+    lockout.recordFailure.mockResolvedValue(new TooManyLoginAttemptsError(900));
+
+    await expect(useCase.execute(input)).rejects.toThrow(
+      TooManyLoginAttemptsError,
+    );
+    expect(securityEvents.record).toHaveBeenCalledWith(
+      'login.failed',
+      expect.objectContaining({
+        actorType: 'CUSTOMER',
+        reason: 'INVALID_PASSWORD',
+      }),
+    );
+  });
+
+  it('refuses a locked email before checking the password', async () => {
+    lockout.assertNotLocked.mockRejectedValue(
+      new TooManyLoginAttemptsError(600),
+    );
+
+    await expect(useCase.execute(input)).rejects.toThrow(
+      TooManyLoginAttemptsError,
+    );
+    expect(passwordHasher.verify).not.toHaveBeenCalled();
   });
 });

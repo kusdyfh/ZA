@@ -14,6 +14,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { StoreModule } from './infrastructure/store/store.module';
 import { EventsModule } from './infrastructure/events/events.module';
 import { NotificationsDataModule } from './infrastructure/notifications/notifications-data.module';
+import { SecurityModule } from './infrastructure/security/security.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
@@ -49,7 +50,8 @@ import { ShippingModule } from './modules/shipping/shipping.module';
       },
     }),
     // In-memory, per-process rate limiting (ADR 0017 §6) — a generous
-    // global default; /auth/login carries its own stricter @Throttle().
+    // global default; sign-in, refresh, password and two-step routes carry
+    // their own stricter @Throttle().
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
     // Epic 11 (ADR 0023) — the in-process side of the hybrid event model;
     // za-api never processes a BullMQ job itself (see JobsModule's doc
@@ -59,6 +61,7 @@ import { ShippingModule } from './modules/shipping/shipping.module';
     StoreModule,
     EventsModule,
     NotificationsDataModule,
+    SecurityModule,
     HealthModule,
     IdentityModule,
     AuthModule,

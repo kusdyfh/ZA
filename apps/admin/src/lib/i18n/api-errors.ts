@@ -10,6 +10,7 @@ import type { Locale } from './config';
 const ARABIC_API_ERRORS: Record<string, string> = {
   // HTTP level
   VALIDATION_ERROR: 'بعض البيانات المُدخلة غير صحيحة. راجعها وحاول مجددًا.',
+  VALIDATION_FAILED: 'بعض البيانات المُدخلة غير صحيحة. راجعها وحاول مجددًا.',
   BAD_REQUEST: 'الطلب غير صالح. راجع البيانات وحاول مجددًا.',
   UNAUTHORIZED: 'انتهت جلستك. سجّل الدخول من جديد.',
   FORBIDDEN: 'ليست لديك صلاحية لتنفيذ هذا الإجراء.',
@@ -19,6 +20,7 @@ const ARABIC_API_ERRORS: Record<string, string> = {
   TOO_MANY_REQUESTS:
     'محاولات كثيرة خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة.',
   THROTTLED: 'محاولات كثيرة خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة.',
+  RATE_LIMITED: 'طلبات كثيرة خلال وقت قصير. انتظر قليلًا ثم أعد المحاولة.',
   INTERNAL_SERVER_ERROR: 'حدث خطأ في الخادم. أعد المحاولة بعد قليل.',
   NETWORK_ERROR: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال وأعد المحاولة.',
 
@@ -29,6 +31,19 @@ const ARABIC_API_ERRORS: Record<string, string> = {
   SESSION_NOT_FOUND: 'انتهت جلستك. سجّل الدخول من جديد.',
   INVALID_PASSWORD_RESET_TOKEN:
     'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية.',
+  TOO_MANY_LOGIN_ATTEMPTS:
+    'أُوقف الدخول إلى هذا الحساب مؤقتًا بسبب محاولات فاشلة متكررة. أعد المحاولة بعد 15 دقيقة على الأكثر.',
+
+  // Two-step verification
+  INVALID_TWO_FACTOR_CODE:
+    'رمز التحقق غير صحيح أو استُخدم من قبل. أدخل الرمز الحالي من تطبيق المصادقة.',
+  INVALID_TWO_FACTOR_CHALLENGE: 'انتهت مهلة التحقق. سجّل الدخول من جديد.',
+  TWO_FACTOR_ALREADY_ENABLED: 'التحقق بخطوتين مفعّل مسبقًا لهذا الحساب.',
+  TWO_FACTOR_SETUP_NOT_STARTED: 'ابدأ إعداد التحقق بخطوتين أولًا.',
+  TWO_FACTOR_NOT_ENABLED: 'التحقق بخطوتين غير مفعّل لهذا الحساب.',
+  TWO_FACTOR_PASSWORD_REJECTED: 'كلمة المرور غير صحيحة.',
+  OWN_TWO_FACTOR_RESET_NOT_ALLOWED:
+    'لا يمكنك إعادة ضبط التحقق بخطوتين لحسابك من هنا. أوقفه من صفحة الأمان في الإعدادات.',
 
   // Catalog
   INVALID_NAME: 'الاسم غير صالح.',
@@ -76,7 +91,8 @@ const ARABIC_API_ERRORS: Record<string, string> = {
 
   // Customers, reviews
   INVALID_EMAIL: 'البريد الإلكتروني غير صالح.',
-  WEAK_PASSWORD: 'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل.',
+  WEAK_PASSWORD:
+    'كلمة المرور ضعيفة. استخدم 10 أحرف على الأقل، وتجنّب كلمات المرور الشائعة.',
   EMAIL_ALREADY_IN_USE: 'هذا البريد الإلكتروني مستخدم مسبقًا.',
   CUSTOMER_NOT_FOUND: 'العميل غير موجود.',
   REVIEW_NOT_FOUND: 'التقييم غير موجود، ربما حُذف.',

@@ -9,7 +9,10 @@ import { ORDER_STATUS } from '../../../orders/domain/constants/order-status.cons
 import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.constants';
 import { PAYMENT_STATUS } from '../../../orders/domain/constants/payment-status.constants';
 import { PAYMENT_PROVIDER } from '../../domain/constants/payment-provider.constants';
-import { PAYMENT_TRANSACTION_STATUS, PAYMENT_TRANSACTION_TYPE } from '../../domain/constants/payment-transaction.constants';
+import {
+  PAYMENT_TRANSACTION_STATUS,
+  PAYMENT_TRANSACTION_TYPE,
+} from '../../domain/constants/payment-transaction.constants';
 import { OrderNotFoundError } from '../../../orders/domain/errors/order.errors';
 
 function buildOrder(status: string = ORDER_STATUS.SHIPPED): Order {
@@ -79,7 +82,6 @@ describe('VerifyManualPaymentUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
@@ -87,19 +89,27 @@ describe('VerifyManualPaymentUseCase', () => {
       create: jest.fn(),
       listByOrderId: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
 
     orders.findById.mockResolvedValue(buildOrder());
     orders.updatePaymentStatus.mockResolvedValue(buildOrder());
     paymentTransactions.create.mockResolvedValue(buildTransaction());
 
-    useCase = new VerifyManualPaymentUseCase(orders, paymentTransactions, storeContext);
+    useCase = new VerifyManualPaymentUseCase(
+      orders,
+      paymentTransactions,
+      storeContext,
+    );
   });
 
   it('throws OrderNotFoundError for an unknown order', async () => {
     orders.findById.mockResolvedValue(null);
 
-    await expect(useCase.execute({ orderId: 'missing', actor })).rejects.toThrow(OrderNotFoundError);
+    await expect(
+      useCase.execute({ orderId: 'missing', actor }),
+    ).rejects.toThrow(OrderNotFoundError);
     expect(orders.updatePaymentStatus).not.toHaveBeenCalled();
   });
 

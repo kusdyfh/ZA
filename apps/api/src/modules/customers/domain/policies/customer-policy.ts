@@ -1,4 +1,5 @@
 import { isValidIraqCity, normalizeIraqiPhone } from '@za/shared';
+import { isCommonPassword } from '../../../../shared/security/common-passwords';
 import {
   InvalidAddressError,
   InvalidCustomerNameError,
@@ -33,6 +34,19 @@ export class CustomerPolicy {
   static readonly ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
   static readonly REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
+  /**
+   * Per-IP request limits for the public sign-in routes (@nestjs/throttler,
+   * `ttl` in milliseconds), on top of the global 100 a minute. The "5
+   * failed attempts" rule per email is LoginLockoutService's job.
+   */
+  static readonly LOGIN_RATE_LIMIT = { limit: 5, ttl: 60_000 } as const;
+  static readonly REGISTER_RATE_LIMIT = { limit: 5, ttl: 15 * 60_000 } as const;
+  static readonly REFRESH_RATE_LIMIT = { limit: 30, ttl: 60_000 } as const;
+  static readonly PASSWORD_CHANGE_RATE_LIMIT = {
+    limit: 10,
+    ttl: 60_000,
+  } as const;
+
   static validateName(name: string): string {
     const trimmed = name.trim();
     if (!trimmed) {
@@ -58,6 +72,11 @@ export class CustomerPolicy {
     if (plainPassword.length < CustomerPolicy.PASSWORD_MIN_LENGTH) {
       throw new WeakPasswordError(
         `Password must be at least ${CustomerPolicy.PASSWORD_MIN_LENGTH} characters long.`,
+      );
+    }
+    if (isCommonPassword(plainPassword)) {
+      throw new WeakPasswordError(
+        'This password is too common. Choose a different one.',
       );
     }
   }

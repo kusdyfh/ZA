@@ -1,6 +1,14 @@
-import { Body, Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
 import { AddCartItemUseCase } from '../application/use-cases/add-cart-item.use-case';
 import { UpdateCartItemQuantityUseCase } from '../application/use-cases/update-cart-item-quantity.use-case';
 import { RemoveCartItemUseCase } from '../application/use-cases/remove-cart-item.use-case';
@@ -14,6 +22,7 @@ import { Public } from '../../../shared/decorators/public.decorator';
 class GetCartQueryDto {
   @IsString()
   @IsNotEmpty()
+  @IsUUID()
   guestToken!: string;
 }
 
@@ -35,7 +44,9 @@ export class CartController {
   ) {}
 
   @Get()
-  @ApiOkResponse({ description: 'The cart with live-priced items and a subtotal.' })
+  @ApiOkResponse({
+    description: 'The cart with live-priced items and a subtotal.',
+  })
   async get(@Query() query: GetCartQueryDto) {
     return this.getCart.execute({ guestToken: query.guestToken });
   }
@@ -49,7 +60,9 @@ export class CartController {
 
   @Patch('items')
   @ApiOkResponse({ type: CartResponseDto })
-  async updateItemQuantity(@Body() dto: UpdateCartItemQuantityDto): Promise<CartResponseDto> {
+  async updateItemQuantity(
+    @Body() dto: UpdateCartItemQuantityDto,
+  ): Promise<CartResponseDto> {
     const cart = await this.updateCartItemQuantity.execute(dto);
     return CartResponseDto.fromDomain(cart);
   }

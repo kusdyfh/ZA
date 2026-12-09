@@ -54,11 +54,12 @@ describe('ListOrdersUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
     useCase = new ListOrdersUseCase(orders, storeContext);
   });
 
@@ -76,6 +77,8 @@ describe('ListOrdersUseCase', () => {
 
     await useCase.execute({ status: ORDER_STATUS.CONFIRMED });
 
-    expect(orders.list).toHaveBeenCalledWith('store-1', { status: ORDER_STATUS.CONFIRMED });
+    expect(orders.list).toHaveBeenCalledWith('store-1', {
+      status: ORDER_STATUS.CONFIRMED,
+    });
   });
 });

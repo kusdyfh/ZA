@@ -44,13 +44,17 @@ const SYSTEM_ACTOR: ActorRef = { actorId: null, actorType: ActorType.SYSTEM };
 @Injectable()
 export class RecoverSuperAdminUseCase {
   constructor(
-    @Inject(ADMIN_USER_REPOSITORY) private readonly adminUsers: AdminUserRepository,
+    @Inject(ADMIN_USER_REPOSITORY)
+    private readonly adminUsers: AdminUserRepository,
     @Inject(ROLE_REPOSITORY) private readonly roles: RoleRepository,
     @Inject(PASSWORD_HASHER) private readonly passwordHasher: PasswordHasher,
-    @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
+    @Inject(REFRESH_TOKEN_REPOSITORY)
+    private readonly refreshTokens: RefreshTokenRepository,
   ) {}
 
-  async execute(input: RecoverSuperAdminInput): Promise<RecoverSuperAdminResult> {
+  async execute(
+    input: RecoverSuperAdminInput,
+  ): Promise<RecoverSuperAdminResult> {
     const email = Email.create(input.email);
     PasswordPolicy.validate(input.password);
 
@@ -74,6 +78,9 @@ export class RecoverSuperAdminUseCase {
     }
 
     existing.changePassword(passwordHash, SYSTEM_ACTOR);
+    // Recovery is for a locked-out owner, who may have lost the phone with
+    // their authenticator app too — they set two-step verification up again.
+    existing.disableTwoFactor();
     existing.activate(SYSTEM_ACTOR);
     if (existing.roleId !== superAdminRole.id) {
       existing.changeRole(superAdminRole.id, SYSTEM_ACTOR);

@@ -26,6 +26,7 @@ export const EVENT_TYPES = {
   SHIPMENT_DELIVERED: 'ShipmentDelivered',
   WEBHOOK_DELIVERY_REQUESTED: 'WebhookDeliveryRequested',
   PASSWORD_RESET_REQUESTED: 'PasswordResetRequested',
+  ACCOUNT_LOCKED: 'AccountLocked',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -42,6 +43,7 @@ export const WIRED_EVENT_TYPES = [
   EVENT_TYPES.PAYMENT_REFUNDED,
   EVENT_TYPES.SHIPMENT_DISPATCHED,
   EVENT_TYPES.SHIPMENT_DELIVERED,
+  EVENT_TYPES.ACCOUNT_LOCKED,
 ] as const;
 
 export type WiredEventType = (typeof WIRED_EVENT_TYPES)[number];
@@ -125,6 +127,16 @@ export interface ShipmentDeliveredEvent {
   customerEmail: string | null;
 }
 
+/** Repeated failed sign-ins locked an email for a while (LoginLockoutService) — an alert for the store's admin. */
+export interface AccountLockedEvent {
+  accountType: 'STAFF' | 'CUSTOMER';
+  email: string;
+  failedAttempts: number;
+  /** ISO 8601. */
+  lockedUntil: string;
+  ipAddress: string | null;
+}
+
 export type EventPayloadMap = {
   [EVENT_TYPES.ORDER_PLACED]: OrderPlacedEvent;
   [EVENT_TYPES.ORDER_STATUS_CHANGED]: OrderStatusChangedEvent;
@@ -136,4 +148,5 @@ export type EventPayloadMap = {
   [EVENT_TYPES.PAYMENT_REFUNDED]: PaymentRefundedEvent;
   [EVENT_TYPES.SHIPMENT_DISPATCHED]: ShipmentDispatchedEvent;
   [EVENT_TYPES.SHIPMENT_DELIVERED]: ShipmentDeliveredEvent;
+  [EVENT_TYPES.ACCOUNT_LOCKED]: AccountLockedEvent;
 };

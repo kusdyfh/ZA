@@ -78,7 +78,6 @@ describe('TrackShipmentUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
@@ -91,7 +90,9 @@ describe('TrackShipmentUseCase', () => {
       appendTrackingEvent: jest.fn(),
       list: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
 
     useCase = new TrackShipmentUseCase(orders, shipments, storeContext);
   });
@@ -100,7 +101,10 @@ describe('TrackShipmentUseCase', () => {
     orders.findByOrderNumber.mockResolvedValue(buildOrder());
     shipments.findByOrderId.mockResolvedValue(buildShipment());
 
-    const result = await useCase.execute({ orderNumber: 'ORD-20260802-ABCD1234', email: 'demo@example.com' });
+    const result = await useCase.execute({
+      orderNumber: 'ORD-20260802-ABCD1234',
+      email: 'demo@example.com',
+    });
 
     expect(result.id).toBe('shipment-1');
   });
@@ -109,7 +113,10 @@ describe('TrackShipmentUseCase', () => {
     orders.findByOrderNumber.mockResolvedValue(buildOrder());
     shipments.findByOrderId.mockResolvedValue(buildShipment());
 
-    const result = await useCase.execute({ orderNumber: 'ORD-20260802-ABCD1234', email: 'DEMO@EXAMPLE.COM' });
+    const result = await useCase.execute({
+      orderNumber: 'ORD-20260802-ABCD1234',
+      email: 'DEMO@EXAMPLE.COM',
+    });
 
     expect(result.id).toBe('shipment-1');
   });
@@ -120,7 +127,10 @@ describe('TrackShipmentUseCase', () => {
     orders.findByOrderNumber.mockResolvedValueOnce(null);
     let unknownOrderError: unknown;
     try {
-      await useCase.execute({ orderNumber: sameOrderNumber, email: 'demo@example.com' });
+      await useCase.execute({
+        orderNumber: sameOrderNumber,
+        email: 'demo@example.com',
+      });
     } catch (error) {
       unknownOrderError = error;
     }
@@ -128,15 +138,22 @@ describe('TrackShipmentUseCase', () => {
     orders.findByOrderNumber.mockResolvedValueOnce(buildOrder());
     let wrongEmailError: unknown;
     try {
-      await useCase.execute({ orderNumber: sameOrderNumber, email: 'someone-else@example.com' });
+      await useCase.execute({
+        orderNumber: sameOrderNumber,
+        email: 'someone-else@example.com',
+      });
     } catch (error) {
       wrongEmailError = error;
     }
 
     expect(unknownOrderError).toBeInstanceOf(ShipmentNotFoundError);
     expect(wrongEmailError).toBeInstanceOf(ShipmentNotFoundError);
-    expect((unknownOrderError as Error).constructor).toBe((wrongEmailError as Error).constructor);
-    expect((unknownOrderError as Error).message).toBe((wrongEmailError as Error).message);
+    expect((unknownOrderError as Error).constructor).toBe(
+      (wrongEmailError as Error).constructor,
+    );
+    expect((unknownOrderError as Error).message).toBe(
+      (wrongEmailError as Error).message,
+    );
     expect(shipments.findByOrderId).not.toHaveBeenCalled();
   });
 
@@ -145,7 +162,10 @@ describe('TrackShipmentUseCase', () => {
     shipments.findByOrderId.mockResolvedValue(null);
 
     await expect(
-      useCase.execute({ orderNumber: 'ORD-20260802-ABCD1234', email: 'demo@example.com' }),
+      useCase.execute({
+        orderNumber: 'ORD-20260802-ABCD1234',
+        email: 'demo@example.com',
+      }),
     ).rejects.toThrow(ShipmentNotFoundError);
   });
 });

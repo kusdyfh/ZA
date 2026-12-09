@@ -162,6 +162,14 @@ model AdminUser {
 
   deactivatedAt DateTime?
 
+  /// Two-step verification (TOTP). The secret is stored encrypted
+  /// (AES-256-GCM, see OtpTwoFactorService); set while setting up, and
+  /// only enforced at sign-in once `twoFactorEnabledAt` is set.
+  twoFactorSecret       String?
+  twoFactorEnabledAt    DateTime?
+  /// The last accepted 30-second TOTP time step, so a code can't be replayed.
+  twoFactorLastUsedStep Int?
+
   createdByActorId   String?
   createdByActorType ActorType @default(SYSTEM)
   updatedByActorId   String?
@@ -212,6 +220,28 @@ model RefreshToken {
 /// a failed attempt against an unknown email has no AdminUser row to
 /// reference. `failureReason` is internal-only (never returned by the
 /// API — docs/product/01-AUTHENTICATION.md's anti-enumeration rule).
+/// Failed sign-ins per email, for the temporary lockout after repeated
+/// failures (5 in 15 minutes locks that email for 15 minutes — see
+/// LoginLockoutService). `scope` keeps staff and customer counters apart;
+/// unknown emails are counted too, so a lockout reveals nothing about
+/// which emails have accounts. A successful sign-in deletes the row.
+model LoginLockout {
+  id              String    @id @default(cuid())
+  scope           String
+  identifier      String
+  failedCount     Int       @default(0)
+  windowStartedAt DateTime  @default(now())
+  lockedUntil     DateTime?
+  lastFailedAt    DateTime  @default(now())
+  lastIpAddress   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([scope, identifier])
+  @@index([lastFailedAt])
+  @@map("login_lockouts")
+}
+
 model LoginHistory {
   id             String     @id @default(cuid())
   adminUser      AdminUser? @relation(fields: [adminUserId], references: [id])

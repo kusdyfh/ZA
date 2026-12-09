@@ -222,7 +222,6 @@ describe('PlaceOrderUseCase', () => {
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
     };
     shipments = {
       create: jest.fn(),
@@ -328,38 +327,62 @@ describe('PlaceOrderUseCase', () => {
   });
 
   it('links the order to the customer placing it', async () => {
-    carts.findOrCreateByToken.mockResolvedValue(buildCart([buildCartItem('variant-1', 1)]));
-    productVariants.findById.mockResolvedValue(buildVariant('variant-1', 'SKU-1'));
-    products.findById.mockResolvedValue(buildProduct('prod-variant-1', 'Classic V-Neck Scrub Top', 39000));
+    carts.findOrCreateByToken.mockResolvedValue(
+      buildCart([buildCartItem('variant-1', 1)]),
+    );
+    productVariants.findById.mockResolvedValue(
+      buildVariant('variant-1', 'SKU-1'),
+    );
+    products.findById.mockResolvedValue(
+      buildProduct('prod-variant-1', 'Classic V-Neck Scrub Top', 39000),
+    );
     createStockReservation.execute.mockResolvedValue(buildReservation('res-1'));
-    quoteShippingRate.execute.mockResolvedValue({ fee: 5000, zoneId: 'zone-1', estimatedDays: null });
+    quoteShippingRate.execute.mockResolvedValue({
+      fee: 5000,
+      zoneId: 'zone-1',
+      estimatedDays: null,
+    });
     orders.create.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED));
 
     await useCase.execute(VALID_INPUT);
 
-    expect(orders.create).toHaveBeenCalledWith(expect.objectContaining({ customerId: 'customer-1' }));
+    expect(orders.create).toHaveBeenCalledWith(
+      expect.objectContaining({ customerId: 'customer-1' }),
+    );
   });
 
   it('refuses a guest order (no customer) before touching the cart', async () => {
-    await expect(useCase.execute({ ...VALID_INPUT, customerId: '' })).rejects.toThrow(
-      CustomerAccountRequiredError,
-    );
+    await expect(
+      useCase.execute({ ...VALID_INPUT, customerId: '' }),
+    ).rejects.toThrow(CustomerAccountRequiredError);
     expect(carts.findOrCreateByToken).not.toHaveBeenCalled();
   });
 
   it('places the order with no phone verification, storing the phone in E.164', async () => {
-    carts.findOrCreateByToken.mockResolvedValue(buildCart([buildCartItem('variant-1', 1)]));
-    productVariants.findById.mockResolvedValue(buildVariant('variant-1', 'SKU-1'));
-    products.findById.mockResolvedValue(buildProduct('prod-variant-1', 'Classic V-Neck Scrub Top', 39000));
+    carts.findOrCreateByToken.mockResolvedValue(
+      buildCart([buildCartItem('variant-1', 1)]),
+    );
+    productVariants.findById.mockResolvedValue(
+      buildVariant('variant-1', 'SKU-1'),
+    );
+    products.findById.mockResolvedValue(
+      buildProduct('prod-variant-1', 'Classic V-Neck Scrub Top', 39000),
+    );
     createStockReservation.execute.mockResolvedValue(buildReservation('res-1'));
-    quoteShippingRate.execute.mockResolvedValue({ fee: 5000, zoneId: 'zone-1', estimatedDays: null });
+    quoteShippingRate.execute.mockResolvedValue({
+      fee: 5000,
+      zoneId: 'zone-1',
+      estimatedDays: null,
+    });
     orders.create.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
     orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED));
 
     await useCase.execute({ ...VALID_INPUT, customerPhone: '0770 000 0000' });
 
-    expect(orders.create).toHaveBeenCalledWith(expect.objectContaining({ customerPhoneSnapshot: '+9647700000000' }));
+    expect(orders.create).toHaveBeenCalledWith(
+      expect.objectContaining({ customerPhoneSnapshot: '+9647700000000' }),
+    );
   });
 
   it('rejects a malformed phone number before touching the cart', async () => {

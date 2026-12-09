@@ -20,6 +20,8 @@ export interface AdminUser {
   roleId: string;
   isActive: boolean;
   deactivatedAt: string | null;
+  /** Whether sign-in also asks this person for an authenticator-app code. */
+  twoFactorEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
 }

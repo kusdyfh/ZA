@@ -55,11 +55,12 @@ describe('GetOrderUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
     useCase = new GetOrderUseCase(orders, storeContext);
   });
 
@@ -75,6 +76,8 @@ describe('GetOrderUseCase', () => {
   it('throws OrderNotFoundError when the order does not exist', async () => {
     orders.findById.mockResolvedValue(null);
 
-    await expect(useCase.execute({ orderId: 'missing' })).rejects.toThrow(OrderNotFoundError);
+    await expect(useCase.execute({ orderId: 'missing' })).rejects.toThrow(
+      OrderNotFoundError,
+    );
   });
 });

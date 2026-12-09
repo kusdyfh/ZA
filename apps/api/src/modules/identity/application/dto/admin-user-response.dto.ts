@@ -10,6 +10,8 @@ export class AdminUserResponseDto {
   email!: string;
   roleId!: string;
   isActive!: boolean;
+  /** Whether two-step verification is on — never the secret itself. */
+  twoFactorEnabled!: boolean;
   deactivatedAt!: Date | null;
   createdAt!: Date;
   updatedAt!: Date;
@@ -22,6 +24,7 @@ export class AdminUserResponseDto {
     dto.email = props.email.toString();
     dto.roleId = props.roleId;
     dto.isActive = props.isActive;
+    dto.twoFactorEnabled = user.twoFactorEnabled;
     dto.deactivatedAt = props.deactivatedAt;
     dto.createdAt = props.createdAt;
     dto.updatedAt = props.updatedAt;

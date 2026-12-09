@@ -54,7 +54,6 @@ describe('AddOrderNoteUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
@@ -65,18 +64,37 @@ describe('AddOrderNoteUseCase', () => {
     const actor = { actorId: 'admin-1', actorType: ActorType.ADMIN };
     orders.addNote.mockResolvedValue(buildOrder());
 
-    await useCase.execute({ orderId: 'order-1', body: 'Called customer.', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      body: 'Called customer.',
+      actor,
+    });
 
-    expect(orders.addNote).toHaveBeenCalledWith('order-1', 'Called customer.', true, actor);
+    expect(orders.addNote).toHaveBeenCalledWith(
+      'order-1',
+      'Called customer.',
+      true,
+      actor,
+    );
   });
 
   it('adds a customer-visible note when isInternal is false', async () => {
     const actor = { actorId: 'admin-1', actorType: ActorType.ADMIN };
     orders.addNote.mockResolvedValue(buildOrder());
 
-    await useCase.execute({ orderId: 'order-1', body: 'Shipping tomorrow.', isInternal: false, actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      body: 'Shipping tomorrow.',
+      isInternal: false,
+      actor,
+    });
 
-    expect(orders.addNote).toHaveBeenCalledWith('order-1', 'Shipping tomorrow.', false, actor);
+    expect(orders.addNote).toHaveBeenCalledWith(
+      'order-1',
+      'Shipping tomorrow.',
+      false,
+      actor,
+    );
   });
 
   it('rejects an empty note body before touching the repository', async () => {

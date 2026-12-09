@@ -40,7 +40,6 @@ import { ListPendingReviewsUseCase } from './application/use-cases/list-pending-
 import { ModerateReviewUseCase } from './application/use-cases/moderate-review.use-case';
 import { ListCustomerOrdersUseCase } from './application/use-cases/list-customer-orders.use-case';
 import { MergeGuestCartUseCase } from './application/use-cases/merge-guest-cart.use-case';
-import { AssociateGuestOrdersUseCase } from './application/use-cases/associate-guest-orders.use-case';
 
 import { CustomerAuthController } from './http/customer-auth.controller';
 import { CustomerProfileController } from './http/customer-profile.controller';
@@ -66,7 +65,12 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
  * explicitly on every call (ADR 0018 §2).
  */
 @Module({
-  imports: [CatalogModule, CheckoutModule, OrdersModule, JwtModule.register({})],
+  imports: [
+    CatalogModule,
+    CheckoutModule,
+    OrdersModule,
+    JwtModule.register({}),
+  ],
   controllers: [
     CustomerAuthController,
     CustomerProfileController,
@@ -80,10 +84,19 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
   ],
   providers: [
     { provide: CUSTOMER_REPOSITORY, useClass: PrismaCustomerRepository },
-    { provide: CUSTOMER_ADDRESS_REPOSITORY, useClass: PrismaCustomerAddressRepository },
-    { provide: WISHLIST_ITEM_REPOSITORY, useClass: PrismaWishlistItemRepository },
+    {
+      provide: CUSTOMER_ADDRESS_REPOSITORY,
+      useClass: PrismaCustomerAddressRepository,
+    },
+    {
+      provide: WISHLIST_ITEM_REPOSITORY,
+      useClass: PrismaWishlistItemRepository,
+    },
     { provide: REVIEW_REPOSITORY, useClass: PrismaReviewRepository },
-    { provide: CUSTOMER_REFRESH_TOKEN_REPOSITORY, useClass: PrismaCustomerRefreshTokenRepository },
+    {
+      provide: CUSTOMER_REFRESH_TOKEN_REPOSITORY,
+      useClass: PrismaCustomerRefreshTokenRepository,
+    },
     { provide: CUSTOMER_PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: CUSTOMER_TOKEN_SERVICE, useClass: CustomerJwtTokenService },
     RegisterCustomerUseCase,
@@ -106,7 +119,6 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
     ModerateReviewUseCase,
     ListCustomerOrdersUseCase,
     MergeGuestCartUseCase,
-    AssociateGuestOrdersUseCase,
     RememberCheckoutDetailsUseCase,
   ],
   // CUSTOMER_REPOSITORY/CUSTOMER_TOKEN_SERVICE are exported so the

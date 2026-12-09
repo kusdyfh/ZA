@@ -4,7 +4,10 @@ import type { OrderRepository } from '../../../orders/domain/repositories/order.
 import type { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import type { RefundRepository } from '../../domain/repositories/refund.repository';
 import type { PaymentTransactionRepository } from '../../domain/repositories/payment-transaction.repository';
-import type { PaymentProviderRegistry, PaymentProviderPort } from '../../domain/ports/payment-provider.port';
+import type {
+  PaymentProviderRegistry,
+  PaymentProviderPort,
+} from '../../domain/ports/payment-provider.port';
 import { Order } from '../../../orders/domain/entities/order.entity';
 import { Refund } from '../../domain/entities/refund.entity';
 import { PaymentTransaction } from '../../domain/entities/payment-transaction.entity';
@@ -12,8 +15,14 @@ import { ORDER_STATUS } from '../../../orders/domain/constants/order-status.cons
 import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.constants';
 import { PAYMENT_STATUS } from '../../../orders/domain/constants/payment-status.constants';
 import { PAYMENT_PROVIDER } from '../../domain/constants/payment-provider.constants';
-import { PAYMENT_TRANSACTION_STATUS, PAYMENT_TRANSACTION_TYPE } from '../../domain/constants/payment-transaction.constants';
-import { REFUND_METHOD, REFUND_STATUS } from '../../domain/constants/refund-status.constants';
+import {
+  PAYMENT_TRANSACTION_STATUS,
+  PAYMENT_TRANSACTION_TYPE,
+} from '../../domain/constants/payment-transaction.constants';
+import {
+  REFUND_METHOD,
+  REFUND_STATUS,
+} from '../../domain/constants/refund-status.constants';
 import {
   InvalidRefundReasonError,
   OrderNotRefundableError,
@@ -21,7 +30,13 @@ import {
 } from '../../domain/errors/payment.errors';
 import { OrderNotFoundError } from '../../../orders/domain/errors/order.errors';
 
-function buildOrder(overrides: Partial<{ status: string; paymentMethod: string; total: number }> = {}): Order {
+function buildOrder(
+  overrides: Partial<{
+    status: string;
+    paymentMethod: string;
+    total: number;
+  }> = {},
+): Order {
   return Order.reconstitute({
     id: 'order-1',
     storeId: 'store-1',
@@ -73,7 +88,9 @@ function buildRefund(): Refund {
   });
 }
 
-function buildTransaction(overrides: Partial<{ type: string; providerReference: string | null }> = {}): PaymentTransaction {
+function buildTransaction(
+  overrides: Partial<{ type: string; providerReference: string | null }> = {},
+): PaymentTransaction {
   return PaymentTransaction.reconstitute({
     id: 'txn-existing',
     storeId: 'store-1',
@@ -84,7 +101,10 @@ function buildTransaction(overrides: Partial<{ type: string; providerReference: 
     status: PAYMENT_TRANSACTION_STATUS.SUCCEEDED,
     amount: 83000,
     currencyCode: 'IQD',
-    providerReference: overrides.providerReference === undefined ? 'ch_123' : overrides.providerReference,
+    providerReference:
+      overrides.providerReference === undefined
+        ? 'ch_123'
+        : overrides.providerReference,
     failureReason: null,
     createdAt: new Date(),
   });
@@ -108,7 +128,6 @@ describe('IssueRefundUseCase', () => {
       list: jest.fn(),
       changeStatus: jest.fn(),
       listByCustomerId: jest.fn(),
-      associateGuestOrders: jest.fn(),
       addNote: jest.fn(),
       updatePaymentStatus: jest.fn(),
     };
@@ -128,15 +147,27 @@ describe('IssueRefundUseCase', () => {
       parseWebhookEvent: jest.fn(),
       refund: jest.fn(),
     };
-    providers = new Map([[PAYMENT_PROVIDER.STRIPE, stripeProvider]]) as unknown as jest.Mocked<PaymentProviderRegistry>;
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    providers = new Map([
+      [PAYMENT_PROVIDER.STRIPE, stripeProvider],
+    ]) as unknown as jest.Mocked<PaymentProviderRegistry>;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
 
     refunds.sumCompletedByOrderId.mockResolvedValue(0);
     refunds.create.mockResolvedValue(buildRefund());
-    paymentTransactions.create.mockResolvedValue(buildTransaction({ type: PAYMENT_TRANSACTION_TYPE.REFUND }));
+    paymentTransactions.create.mockResolvedValue(
+      buildTransaction({ type: PAYMENT_TRANSACTION_TYPE.REFUND }),
+    );
     orders.updatePaymentStatus.mockResolvedValue(buildOrder());
 
-    useCase = new IssueRefundUseCase(orders, refunds, paymentTransactions, providers, storeContext);
+    useCase = new IssueRefundUseCase(
+      orders,
+      refunds,
+      paymentTransactions,
+      providers,
+      storeContext,
+    );
   });
 
   it('rejects a missing/blank reason before touching any repository', async () => {
@@ -150,15 +181,27 @@ describe('IssueRefundUseCase', () => {
     orders.findById.mockResolvedValue(null);
 
     await expect(
-      useCase.execute({ orderId: 'missing', amount: 1000, reason: 'Some reason', actor }),
+      useCase.execute({
+        orderId: 'missing',
+        amount: 1000,
+        reason: 'Some reason',
+        actor,
+      }),
     ).rejects.toThrow(OrderNotFoundError);
   });
 
   it('rejects refunding an order that is not CANCELLED/RETURNED', async () => {
-    orders.findById.mockResolvedValue(buildOrder({ status: ORDER_STATUS.CONFIRMED }));
+    orders.findById.mockResolvedValue(
+      buildOrder({ status: ORDER_STATUS.CONFIRMED }),
+    );
 
     await expect(
-      useCase.execute({ orderId: 'order-1', amount: 1000, reason: 'Some reason', actor }),
+      useCase.execute({
+        orderId: 'order-1',
+        amount: 1000,
+        reason: 'Some reason',
+        actor,
+      }),
     ).rejects.toThrow(OrderNotRefundableError);
   });
 
@@ -167,30 +210,64 @@ describe('IssueRefundUseCase', () => {
     refunds.sumCompletedByOrderId.mockResolvedValue(500);
 
     await expect(
-      useCase.execute({ orderId: 'order-1', amount: 600, reason: 'Some reason', actor }),
+      useCase.execute({
+        orderId: 'order-1',
+        amount: 600,
+        reason: 'Some reason',
+        actor,
+      }),
     ).rejects.toThrow(RefundAmountExceedsOrderTotalError);
   });
 
   it('records a STORE_CREDIT refund requiring manual follow-up for a COD order, never calling the Stripe provider', async () => {
-    orders.findById.mockResolvedValue(buildOrder({ paymentMethod: PAYMENT_METHOD.COD }));
+    orders.findById.mockResolvedValue(
+      buildOrder({ paymentMethod: PAYMENT_METHOD.COD }),
+    );
 
-    await useCase.execute({ orderId: 'order-1', amount: 20000, reason: 'Customer returned item', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      amount: 20000,
+      reason: 'Customer returned item',
+      actor,
+    });
 
     expect(stripeProvider.refund).not.toHaveBeenCalled();
     expect(paymentTransactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: PAYMENT_PROVIDER.COD, type: PAYMENT_TRANSACTION_TYPE.REFUND }),
+      expect.objectContaining({
+        provider: PAYMENT_PROVIDER.COD,
+        type: PAYMENT_TRANSACTION_TYPE.REFUND,
+      }),
     );
     expect(refunds.create).toHaveBeenCalledWith(
-      expect.objectContaining({ method: REFUND_METHOD.STORE_CREDIT, status: REFUND_STATUS.PENDING }),
+      expect.objectContaining({
+        method: REFUND_METHOD.STORE_CREDIT,
+        status: REFUND_STATUS.PENDING,
+      }),
     );
   });
 
   it('calls the Stripe provider to refund a CARD order using the original capture reference', async () => {
-    orders.findById.mockResolvedValue(buildOrder({ paymentMethod: PAYMENT_METHOD.CARD }));
-    paymentTransactions.listByOrderId.mockResolvedValue([buildTransaction({ type: PAYMENT_TRANSACTION_TYPE.CAPTURE, providerReference: 'ch_123' })]);
-    stripeProvider.refund.mockResolvedValue({ succeeded: true, providerReference: 're_123', requiresManualFollowUp: false });
+    orders.findById.mockResolvedValue(
+      buildOrder({ paymentMethod: PAYMENT_METHOD.CARD }),
+    );
+    paymentTransactions.listByOrderId.mockResolvedValue([
+      buildTransaction({
+        type: PAYMENT_TRANSACTION_TYPE.CAPTURE,
+        providerReference: 'ch_123',
+      }),
+    ]);
+    stripeProvider.refund.mockResolvedValue({
+      succeeded: true,
+      providerReference: 're_123',
+      requiresManualFollowUp: false,
+    });
 
-    await useCase.execute({ orderId: 'order-1', amount: 20000, reason: 'Customer returned item', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      amount: 20000,
+      reason: 'Customer returned item',
+      actor,
+    });
 
     expect(stripeProvider.refund).toHaveBeenCalledWith({
       providerReference: 'ch_123',
@@ -198,7 +275,10 @@ describe('IssueRefundUseCase', () => {
       currencyCode: 'IQD',
     });
     expect(refunds.create).toHaveBeenCalledWith(
-      expect.objectContaining({ method: REFUND_METHOD.STRIPE, status: REFUND_STATUS.COMPLETED }),
+      expect.objectContaining({
+        method: REFUND_METHOD.STRIPE,
+        status: REFUND_STATUS.COMPLETED,
+      }),
     );
     const createArgs = refunds.create.mock.calls[0]![0];
     expect(createArgs.completedAt).toBeInstanceOf(Date);
@@ -208,7 +288,12 @@ describe('IssueRefundUseCase', () => {
     orders.findById.mockResolvedValue(buildOrder({ total: 20000 }));
     refunds.sumCompletedByOrderId.mockResolvedValue(0);
 
-    await useCase.execute({ orderId: 'order-1', amount: 20000, reason: 'Full refund', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      amount: 20000,
+      reason: 'Full refund',
+      actor,
+    });
 
     expect(orders.updatePaymentStatus).toHaveBeenCalledWith(
       'order-1',
@@ -222,7 +307,12 @@ describe('IssueRefundUseCase', () => {
     orders.findById.mockResolvedValue(buildOrder({ total: 20000 }));
     refunds.sumCompletedByOrderId.mockResolvedValue(0);
 
-    await useCase.execute({ orderId: 'order-1', amount: 5000, reason: 'Partial refund', actor });
+    await useCase.execute({
+      orderId: 'order-1',
+      amount: 5000,
+      reason: 'Partial refund',
+      actor,
+    });
 
     expect(orders.updatePaymentStatus).toHaveBeenCalledWith(
       'order-1',

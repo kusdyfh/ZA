@@ -20,6 +20,16 @@ import { SuperAdminRecoveryOnStartup } from './infrastructure/bootstrap/super-ad
 import { ListSessionsUseCase } from './application/use-cases/list-sessions.use-case';
 import { RevokeSessionUseCase } from './application/use-cases/revoke-session.use-case';
 import { ListLoginHistoryUseCase } from './application/use-cases/list-login-history.use-case';
+import { CompleteTwoFactorLoginUseCase } from './application/use-cases/complete-two-factor-login.use-case';
+import {
+  DisableTwoFactorUseCase,
+  EnableTwoFactorUseCase,
+  GetTwoFactorStatusUseCase,
+  ResetStaffTwoFactorUseCase,
+  StartTwoFactorSetupUseCase,
+} from './application/use-cases/manage-two-factor.use-cases';
+import { TWO_FACTOR_SERVICE } from './domain/services/two-factor.service';
+import { OtpTwoFactorService } from './infrastructure/two-factor/otp-two-factor.service';
 import { AuthController } from './http/auth.controller';
 
 /**
@@ -41,10 +51,20 @@ import { AuthController } from './http/auth.controller';
   imports: [IdentityModule, JwtModule.register({})],
   controllers: [AuthController],
   providers: [
-    { provide: REFRESH_TOKEN_REPOSITORY, useClass: PrismaRefreshTokenRepository },
-    { provide: LOGIN_HISTORY_REPOSITORY, useClass: PrismaLoginHistoryRepository },
-    { provide: PASSWORD_RESET_TOKEN_REPOSITORY, useClass: PrismaPasswordResetTokenRepository },
+    {
+      provide: REFRESH_TOKEN_REPOSITORY,
+      useClass: PrismaRefreshTokenRepository,
+    },
+    {
+      provide: LOGIN_HISTORY_REPOSITORY,
+      useClass: PrismaLoginHistoryRepository,
+    },
+    {
+      provide: PASSWORD_RESET_TOKEN_REPOSITORY,
+      useClass: PrismaPasswordResetTokenRepository,
+    },
     { provide: TOKEN_SERVICE, useClass: JwtTokenService },
+    { provide: TWO_FACTOR_SERVICE, useClass: OtpTwoFactorService },
     LoginUseCase,
     LogoutUseCase,
     RefreshAccessTokenUseCase,
@@ -56,6 +76,12 @@ import { AuthController } from './http/auth.controller';
     ListSessionsUseCase,
     RevokeSessionUseCase,
     ListLoginHistoryUseCase,
+    CompleteTwoFactorLoginUseCase,
+    GetTwoFactorStatusUseCase,
+    StartTwoFactorSetupUseCase,
+    EnableTwoFactorUseCase,
+    DisableTwoFactorUseCase,
+    ResetStaffTwoFactorUseCase,
   ],
   exports: [TOKEN_SERVICE],
 })

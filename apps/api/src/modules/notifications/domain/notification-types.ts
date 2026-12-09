@@ -18,6 +18,10 @@ export const NOTIFICATION_TYPES = {
   PAYMENT_REFUNDED_CUSTOMER: 'PAYMENT_REFUNDED_CUSTOMER',
   SHIPMENT_DISPATCHED_CUSTOMER: 'SHIPMENT_DISPATCHED_CUSTOMER',
   SHIPMENT_DELIVERED_CUSTOMER: 'SHIPMENT_DELIVERED_CUSTOMER',
+  // Security alert: repeated failed sign-ins locked an email. Always sent
+  // (never preference-gated), like the password-reset email.
+  ACCOUNT_LOCKED_ADMIN_ALERT: 'ACCOUNT_LOCKED_ADMIN_ALERT',
 } as const;
 
-export type NotificationTypeValue = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
+export type NotificationTypeValue =
+  (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];

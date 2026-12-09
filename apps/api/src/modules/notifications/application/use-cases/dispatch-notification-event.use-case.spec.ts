@@ -29,14 +29,22 @@ describe('DispatchNotificationEventUseCase', () => {
       setEnabled: jest.fn(),
     };
     emailQueue = { add: jest.fn() } as unknown as jest.Mocked<Queue>;
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
     config = {
       getOrThrow: jest.fn().mockReturnValue({
         storeAdminNotificationEmail: 'admin@za-store.local',
         adminAppUrl: 'http://localhost:3001',
       }),
     } as unknown as ConfigService;
-    useCase = new DispatchNotificationEventUseCase(notifications, preferences, emailQueue, storeContext, config);
+    useCase = new DispatchNotificationEventUseCase(
+      notifications,
+      preferences,
+      emailQueue,
+      storeContext,
+      config,
+    );
   });
 
   it('OrderPlaced: notifies the store admin address and always sends (broadcast, not preference-gated by a specific owner)', async () => {
@@ -56,7 +64,11 @@ describe('DispatchNotificationEventUseCase', () => {
         status: 'PENDING',
       }),
     );
-    expect(emailQueue.add).toHaveBeenCalledWith('send', expect.objectContaining({ to: 'admin@za-store.local' }), expect.any(Object));
+    expect(emailQueue.add).toHaveBeenCalledWith(
+      'send',
+      expect.objectContaining({ to: 'admin@za-store.local' }),
+      expect.any(Object),
+    );
   });
 
   it('CustomerRegistered: suppresses the email (but still records history) when the customer opted out', async () => {
@@ -68,8 +80,16 @@ describe('DispatchNotificationEventUseCase', () => {
       firstName: 'Jane',
     });
 
-    expect(preferences.isEnabled).toHaveBeenCalledWith('store-1', ActorType.CUSTOMER, 'cust-1', NOTIFICATION_TYPES.WELCOME_CUSTOMER, 'EMAIL');
-    expect(notifications.create).toHaveBeenCalledWith(expect.objectContaining({ status: 'SUPPRESSED' }));
+    expect(preferences.isEnabled).toHaveBeenCalledWith(
+      'store-1',
+      ActorType.CUSTOMER,
+      'cust-1',
+      NOTIFICATION_TYPES.WELCOME_CUSTOMER,
+      'EMAIL',
+    );
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'SUPPRESSED' }),
+    );
     expect(emailQueue.add).not.toHaveBeenCalled();
   });
 
@@ -93,8 +113,53 @@ describe('DispatchNotificationEventUseCase', () => {
       rawToken: 'raw-token-value',
     });
 
-    const [, jobData] = emailQueue.add.mock.calls[0] as [string, { html: string }];
-    expect(jobData.html).toContain('http://localhost:3001/reset-password?token=raw-token-value');
+    const [, jobData] = emailQueue.add.mock.calls[0] as [
+      string,
+      { html: string },
+    ];
+    expect(jobData.html).toContain(
+      'http://localhost:3001/reset-password?token=raw-token-value',
+    );
+  });
+
+  it('AccountLocked: alerts the store admin address, without any preference check', async () => {
+    await useCase.execute(EVENT_TYPES.ACCOUNT_LOCKED, {
+      accountType: 'STAFF',
+      email: 'staff@example.com',
+      failedAttempts: 5,
+      lockedUntil: '2026-12-08T12:15:00.000Z',
+      ipAddress: '203.0.113.7',
+    });
+
+    expect(preferences.isEnabled).not.toHaveBeenCalled();
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NOTIFICATION_TYPES.ACCOUNT_LOCKED_ADMIN_ALERT,
+        recipientEmail: 'admin@za-store.local',
+        status: 'PENDING',
+      }),
+    );
+    const [, jobData] = emailQueue.add.mock.calls[0] as [
+      string,
+      { subject: string; html: string },
+    ];
+    expect(jobData.subject).toContain('staff@example.com');
+    expect(jobData.html).toContain('203.0.113.7');
+  });
+
+  it('escapes customer-typed text in the email HTML', async () => {
+    await useCase.execute(EVENT_TYPES.CUSTOMER_REGISTERED, {
+      customerId: 'cust-1',
+      email: 'new@example.com',
+      firstName: '<img src=x onerror=alert(1)>',
+    });
+
+    const [, jobData] = emailQueue.add.mock.calls[0] as [
+      string,
+      { html: string },
+    ];
+    expect(jobData.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(jobData.html).not.toContain('<img');
   });
 
   it('does nothing for an event type it has no mapping for', async () => {

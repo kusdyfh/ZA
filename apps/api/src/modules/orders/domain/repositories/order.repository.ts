@@ -102,14 +102,4 @@ export interface OrderRepository {
   ): Promise<Order>;
   /** Epic 8 (Customer Accounts) — order history, docs/v2/adr/0018. */
   listByCustomerId(customerId: string): Promise<Order[]>;
-  /**
-   * Epic 8's "Guest Order Association" backfill (ADR 0018 §4): links
-   * every order matching `customerEmailSnapshot` with no `customerId`
-   * yet. Returns the number of orders updated.
-   */
-  associateGuestOrders(
-    storeId: string,
-    email: string,
-    customerId: string,
-  ): Promise<number>;
 }

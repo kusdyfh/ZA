@@ -1,4 +1,18 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import { SecurityEventLogger } from '../../../infrastructure/security/security-event-logger';
+import { CustomerPolicy } from '../domain/policies/customer-policy';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { ActorRef } from '@za/types';
 import { Public } from '../../../shared/decorators/public.decorator';
@@ -23,12 +37,17 @@ export class CustomerProfileController {
     private readonly getCustomer: GetCustomerUseCase,
     private readonly updateCustomerProfile: UpdateCustomerProfileUseCase,
     private readonly changeCustomerPassword: ChangeCustomerPasswordUseCase,
+    private readonly securityEvents: SecurityEventLogger,
   ) {}
 
   @Get()
   @ApiOkResponse({ type: CustomerResponseDto })
-  async getProfile(@CurrentActor() actor: ActorRef): Promise<CustomerResponseDto> {
-    const customer = await this.getCustomer.execute({ customerId: requireCustomerId(actor) });
+  async getProfile(
+    @CurrentActor() actor: ActorRef,
+  ): Promise<CustomerResponseDto> {
+    const customer = await this.getCustomer.execute({
+      customerId: requireCustomerId(actor),
+    });
     return CustomerResponseDto.fromDomain(customer);
   }
 
@@ -48,16 +67,24 @@ export class CustomerProfileController {
     return CustomerResponseDto.fromDomain(customer);
   }
 
+  @Throttle({ default: CustomerPolicy.PASSWORD_CHANGE_RATE_LIMIT })
   @Post('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
     @Body() dto: ChangeCustomerPasswordDto,
     @CurrentActor() actor: ActorRef,
+    @Req() request: Request,
   ): Promise<void> {
+    const customerId = requireCustomerId(actor);
     await this.changeCustomerPassword.execute({
-      customerId: requireCustomerId(actor),
+      customerId,
       currentPassword: dto.currentPassword,
       newPassword: dto.newPassword,
+    });
+    this.securityEvents.record('password.changed', {
+      actorType: 'CUSTOMER',
+      userId: customerId,
+      ipAddress: request.ip ?? null,
     });
   }
 }

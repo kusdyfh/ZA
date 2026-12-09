@@ -9,6 +9,10 @@ import type { Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import type { ApiErrorResponse, ApiErrorDetail } from '@za/types';
 import { DomainError } from '../errors/domain-error';
+import { TooManyLoginAttemptsError } from '../../infrastructure/security/too-many-login-attempts.error';
+
+const RATE_LIMITED_MESSAGE =
+  'Too many requests. Please wait a moment and try again.';
 
 /**
  * Maps every thrown error to the envelope specified by
@@ -46,6 +50,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.warn({ err: exception }, 'Request failed');
     }
 
+    if (exception instanceof TooManyLoginAttemptsError) {
+      response.setHeader('Retry-After', String(exception.retryAfterSeconds));
+    }
     response.status(status).json(body satisfies ApiErrorResponse);
   }
 
@@ -85,8 +92,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (/PermissionDenied/.test(name)) {
       return HttpStatus.FORBIDDEN;
     }
+    // Security review (Dec 2026): the per-email sign-in lockout.
+    if (/TooManyLoginAttempts/.test(name)) {
+      return HttpStatus.TOO_MANY_REQUESTS;
+    }
     if (
-      /InvalidCredentials|InvalidRefreshToken|RefreshTokenReused|InvalidPasswordResetToken/.test(
+      /InvalidCredentials|InvalidRefreshToken|RefreshTokenReused|InvalidPasswordResetToken|InvalidTwoFactorChallenge/.test(
         name,
       )
     ) {
@@ -95,7 +106,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     return HttpStatus.BAD_REQUEST;
   }
 
-  private buildErrorBody(exception: unknown, status: HttpStatus): ApiErrorResponse {
+  private buildErrorBody(
+    exception: unknown,
+    status: HttpStatus,
+  ): ApiErrorResponse {
     if (exception instanceof DomainError) {
       return {
         success: false,
@@ -115,7 +129,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
         success: false,
         error: {
           code: this.statusToCode(status),
-          message: this.extractMessage(payload, exception.message),
+          // The throttler's own text is "ThrottlerException: Too Many
+          // Requests" — a class name visitors don't need to see.
+          message:
+            status === HttpStatus.TOO_MANY_REQUESTS
+              ? RATE_LIMITED_MESSAGE
+              : this.extractMessage(payload, exception.message),
           ...(details ? { details } : {}),
         },
       };
@@ -142,7 +161,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     return fallback;
   }
 
-  private extractValidationDetails(payload: unknown): ApiErrorDetail[] | undefined {
+  private extractValidationDetails(
+    payload: unknown,
+  ): ApiErrorDetail[] | undefined {
     if (
       typeof payload === 'object' &&
       payload !== null &&

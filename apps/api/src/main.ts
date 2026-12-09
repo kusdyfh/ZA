@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { join } from 'path';
+import { mkdirSync } from 'node:fs';
+import helmet from 'helmet';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
@@ -20,10 +21,48 @@ async function bootstrap(): Promise<void> {
     rawBody: true,
   });
 
+  const configService = app.get(ConfigService);
+  const appConfig = configService.getOrThrow<AppConfig>('app');
+  const isProduction = appConfig.nodeEnv === 'production';
+
+  // Security headers on every response (security review, Dec 2026). This
+  // is a JSON API, so its own CSP allows nothing to run or frame it; the
+  // storefront and admin send their own CSP for their pages. In
+  // development the CSP is off so the Swagger UI at /v1/docs still loads.
+  app.use(
+    helmet({
+      contentSecurityPolicy: isProduction
+        ? {
+            useDefaults: false,
+            directives: {
+              defaultSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+              baseUri: ["'none'"],
+              formAction: ["'none'"],
+            },
+          }
+        : false,
+      // Product images under /uploads are shown by the storefront and the
+      // admin, which are other origins.
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      crossOriginEmbedderPolicy: false,
+      hsts: { maxAge: 31_536_000, includeSubDomains: true },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
+
   // Serves files written by MediaUploadController (catalog/media/uploads)
   // at /uploads/... — outside the global prefix, same as a real CDN URL
-  // would be, so the Media tab's "url" field works unchanged.
-  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
+  // would be, so the Media tab's "url" field works unchanged. The folder
+  // is UPLOAD_DIR (a persistent volume in production); only image files
+  // are ever written there, and dotfiles/folder indexes are never served.
+  mkdirSync(appConfig.uploadDir, { recursive: true });
+  app.useStaticAssets(appConfig.uploadDir, {
+    prefix: '/uploads',
+    index: false,
+    dotfiles: 'ignore',
+  });
 
   // Behind Railway's (or any) TLS-terminating proxy, the app itself only
   // ever sees plain HTTP — without this, req.protocol is always "http",
@@ -33,9 +72,6 @@ async function bootstrap(): Promise<void> {
 
   const logger = app.get(Logger);
   app.useLogger(logger);
-
-  const configService = app.get(ConfigService);
-  const appConfig = configService.getOrThrow<AppConfig>('app');
 
   app.setGlobalPrefix(appConfig.globalPrefix, {
     exclude: ['health', 'health/ready'],
@@ -59,7 +95,7 @@ async function bootstrap(): Promise<void> {
 
   // Per docs/08-API-REVIEW.md §9, Swagger is admin/dev tooling, not a
   // public surface — not served in production.
-  if (appConfig.nodeEnv !== 'production') {
+  if (!isProduction) {
     const swaggerDocument = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()

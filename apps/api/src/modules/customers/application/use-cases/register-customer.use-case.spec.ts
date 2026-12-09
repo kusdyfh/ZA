@@ -5,7 +5,6 @@ import type { CustomerRefreshTokenRepository } from '../../domain/repositories/c
 import type { CustomerTokenService } from '../../domain/services/customer-token.service';
 import type { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import type { MergeGuestCartUseCase } from './merge-guest-cart.use-case';
-import type { AssociateGuestOrdersUseCase } from './associate-guest-orders.use-case';
 import { Customer } from '../../domain/entities/customer.entity';
 import { Email } from '../../domain/value-objects/email.vo';
 import {
@@ -37,7 +36,6 @@ describe('RegisterCustomerUseCase', () => {
   let tokens: jest.Mocked<CustomerTokenService>;
   let storeContext: StoreContext;
   let mergeGuestCart: jest.Mocked<MergeGuestCartUseCase>;
-  let associateGuestOrders: jest.Mocked<AssociateGuestOrdersUseCase>;
   let useCase: RegisterCustomerUseCase;
 
   const input = {
@@ -69,9 +67,12 @@ describe('RegisterCustomerUseCase', () => {
       verifyAccessToken: jest.fn(),
       verifyRefreshToken: jest.fn(),
     };
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
-    mergeGuestCart = { execute: jest.fn() } as unknown as jest.Mocked<MergeGuestCartUseCase>;
-    associateGuestOrders = { execute: jest.fn() } as unknown as jest.Mocked<AssociateGuestOrdersUseCase>;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
+    mergeGuestCart = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<MergeGuestCartUseCase>;
 
     useCase = new RegisterCustomerUseCase(
       customers,
@@ -80,11 +81,10 @@ describe('RegisterCustomerUseCase', () => {
       tokens,
       storeContext,
       mergeGuestCart,
-      associateGuestOrders,
     );
   });
 
-  it('creates the customer, issues tokens, and runs the guest-association backfill', async () => {
+  it('creates the customer and issues tokens, without linking past guest orders by email', async () => {
     customers.findByEmail.mockResolvedValue(null);
     passwordHasher.hash.mockResolvedValue('hashed');
     customers.create.mockResolvedValue(buildCustomer());
@@ -97,9 +97,6 @@ describe('RegisterCustomerUseCase', () => {
     expect(result.customer.id).toBe('customer-1');
     expect(customers.create).toHaveBeenCalledWith(
       expect.objectContaining({ storeId: 'store-1', passwordHash: 'hashed' }),
-    );
-    expect(associateGuestOrders.execute).toHaveBeenCalledWith(
-      expect.objectContaining({ customerId: 'customer-1', email: 'jane@example.com' }),
     );
     expect(mergeGuestCart.execute).not.toHaveBeenCalled();
   });
@@ -128,24 +125,34 @@ describe('RegisterCustomerUseCase', () => {
 
     await useCase.execute(input);
 
-    expect(customers.create).toHaveBeenCalledWith(expect.objectContaining({ phone: '+9647701234567' }));
+    expect(customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: '+9647701234567' }),
+    );
   });
 
   it('requires a phone number for a new account', async () => {
-    await expect(useCase.execute({ ...input, phone: '' })).rejects.toThrow(CustomerPhoneRequiredError);
-    await expect(useCase.execute({ ...input, phone: undefined })).rejects.toThrow(CustomerPhoneRequiredError);
+    await expect(useCase.execute({ ...input, phone: '' })).rejects.toThrow(
+      CustomerPhoneRequiredError,
+    );
+    await expect(
+      useCase.execute({ ...input, phone: undefined }),
+    ).rejects.toThrow(CustomerPhoneRequiredError);
     expect(customers.create).not.toHaveBeenCalled();
   });
 
   it('rejects a phone that is not an Iraqi mobile number', async () => {
-    await expect(useCase.execute({ ...input, phone: '12345' })).rejects.toThrow(InvalidCustomerPhoneError);
+    await expect(useCase.execute({ ...input, phone: '12345' })).rejects.toThrow(
+      InvalidCustomerPhoneError,
+    );
     expect(customers.create).not.toHaveBeenCalled();
   });
 
   it('rejects an email already in use', async () => {
     customers.findByEmail.mockResolvedValue(buildCustomer());
 
-    await expect(useCase.execute(input)).rejects.toThrow(EmailAlreadyInUseError);
+    await expect(useCase.execute(input)).rejects.toThrow(
+      EmailAlreadyInUseError,
+    );
     expect(customers.create).not.toHaveBeenCalled();
   });
 });
