@@ -1,3 +1,17 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The Docker image (apps/admin/Dockerfile) sets NEXT_OUTPUT=standalone:
+// Next then emits a self-contained server with only the files it needs,
+// traced from the monorepo root. Other builds are unchanged.
+const standaloneOutput =
+  process.env.NEXT_OUTPUT === 'standalone'
+    ? {
+        output: 'standalone',
+        outputFileTracingRoot: join(dirname(fileURLToPath(import.meta.url)), '../..'),
+      }
+    : {};
+
 /**
  * Security headers for every response (security review, Dec 2026). The
  * Content-Security-Policy is only sent by production builds — `next dev`
@@ -41,6 +55,7 @@ function securityHeaders() {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...standaloneOutput,
   reactStrictMode: true,
   // @za/ui ships raw TSX (no build step) so its 'use client' directives
   // are compiled by Next's own SWC pipeline, not pre-processed by tsc

@@ -1,143 +1,143 @@
 # ZA Store — Deployment
 
-Concretizes [01-ARCHITECTURE.md §7](01-ARCHITECTURE.md#7-deployment-topology-hostinger-vps)
-into an actual operational runbook-level spec for the Hostinger VPS.
+Production runs on one VPS managed with [Coolify](https://coolify.io)
+(self-hosted, open source). Coolify builds the apps from this repository with
+the Dockerfiles in `apps/*`, runs them as containers, and serves them over
+HTTPS through its Traefik proxy with Let's Encrypt certificates.
 
-## 1. Server Baseline
+This replaces the earlier Railway (API) + Netlify (storefront) hosting and the
+older Nginx/PM2 plan in [01-ARCHITECTURE.md §7](01-ARCHITECTURE.md).
 
-- **OS**: Ubuntu LTS (22.04 or the current LTS at provisioning time).
-- **Hardening**: non-root deploy user with `sudo`, SSH key-only auth
-  (password auth disabled), `ufw` firewall (allow 22/80/443 only, deny by
-  default), `fail2ban` on SSH.
-- **Runtime**: Node.js via `nvm` (pinned version matching `apps/*`
-  `engines` field, not "whatever's latest"), `pnpm` installed globally.
-- **Database**: PostgreSQL installed locally on the VPS for v1 (simplest
-  operationally at this scale); `pg_hba.conf` restricted to localhost —
-  the API is the only client, no external DB access exposed.
+## 1. Server
 
-## 2. Nginx
+- Contabo Cloud VPS 4 (EU): 4 vCPU, 8 GB RAM, ~100 GB disk, Ubuntu 24.04,
+  with Contabo's daily automatic backup.
+- A 4 GB swap file (`/swapfile`, swappiness 10) so Next.js builds have room.
+- `ufw` allows incoming 22, 80 and 443 (tcp) and 443/udp only. Ports that
+  Docker publishes bypass `ufw`, and Coolify's own dashboard (8000) and
+  realtime service (6001–6002) are published that way; see §7.
+- SSH by key. Turn password login off once every operator has a key.
+- `unattended-upgrades` installs security updates.
+- Coolify installed with its official script (which also installs Docker).
 
-One server block per subdomain, all terminating TLS and reverse-proxying
-to the matching PM2-managed local port
-(per [01-ARCHITECTURE.md §7](01-ARCHITECTURE.md#7-deployment-topology-hostinger-vps)):
+## 2. What runs
 
-```
-zastore.com        → 127.0.0.1:3000   (apps/web)
-admin.zastore.com   → 127.0.0.1:3001   (apps/admin)
-api.zastore.com     → 127.0.0.1:4000   (apps/api)
-```
+| Coolify resource | Built from                             | Public address              | Notes                                           |
+| ---------------- | -------------------------------------- | --------------------------- | ----------------------------------------------- |
+| PostgreSQL 16    | Coolify database                       | none                        | scheduled backups (§6)                          |
+| Redis 7          | Coolify database                       | none                        | BullMQ job state: AOF on (`appendonly yes`)     |
+| API              | `apps/api/Dockerfile` (default target) | `https://api.example.com`   | port 4000; persistent volume at `/data/uploads` |
+| Worker           | `apps/api/Dockerfile`, target `worker` | none                        | same environment variables as the API           |
+| Storefront       | `apps/storefront/Dockerfile`           | `https://example.com`       | port 3000; `www` redirects to it                |
+| Admin            | `apps/admin/Dockerfile`                | `https://admin.example.com` | port 3000                                       |
 
-- Gzip/Brotli compression enabled globally.
-- `admin.zastore.com` additionally IP-allowlisted where feasible (staff
-  work from known networks/VPNs) as defense-in-depth on top of application
-  RBAC — not a substitute for it.
-- Security headers set at the Nginx layer (CSP, `X-Content-Type-Options:
-  nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
-  strict-origin-when-cross-origin`) so they apply uniformly regardless of
-  which app is serving the response.
-- Long-lived, immutable cache headers for `_next/static/*`.
+Settings shared by the four apps:
 
-## 3. SSL & Domain
+- Build pack **Dockerfile**, base directory `/`, the Dockerfile above,
+  branch `master`. The images build from the repository root.
+- **Coolify's own health check off.** Each image has a `HEALTHCHECK` (API
+  `/health`, storefront `/robots.txt`, admin `/login`). With Coolify's check
+  off, Coolify waits for the image's one before it moves traffic to a new
+  container, so a broken deploy never replaces a working one. (Coolify's own
+  check would replace it, and it needs curl, which the images don't include.)
+- Watch paths, so a push only rebuilds the apps it touches: the app's own
+  folder (`apps/api/**` for the API and the worker), plus `packages/**`,
+  `package.json` and `pnpm-lock.yaml`.
 
-- Let's Encrypt via `certbot`, one certificate per subdomain (or a single
-  multi-SAN cert covering all three) — auto-renewal via `certbot`'s
-  systemd timer, verified with a monitoring check (see §8) rather than
-  assumed to "just work."
-- DNS: `A`/`AAAA` records for the root domain and each subdomain pointed
-  at the VPS; if Cloudflare is adopted per
-  [13-PERFORMANCE-STRATEGY.md §7](13-PERFORMANCE-STRATEGY.md#7-cdn),
-  DNS is proxied through it and Nginx's cert becomes the origin cert
-  behind Cloudflare's edge TLS.
+## 3. Environment variables
 
-## 4. PM2
+Set them per app in Coolify. They are secrets unless noted; never commit real
+values. The `.env.example` file next to each app explains every variable.
 
-`ecosystem.config.js` at the repo root defines all three processes:
+**API and worker** (the worker validates the same configuration, so it needs
+the same set):
 
-```
-za-web    → apps/web,   fork mode (Next.js handles its own concurrency)
-za-admin  → apps/admin, fork mode
-za-api    → apps/api,   cluster mode (scaled to CPU core count on the VPS,
-                        since this is the one process that benefits most
-                        from multi-core — the two Next.js apps are largely
-                        I/O-bound rendering work, not CPU-bound)
-```
+| Variable                                                                                               | Value                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                         | the PostgreSQL resource's internal URL                                                                                       |
+| `REDIS_URL`                                                                                            | the Redis resource's internal URL                                                                                            |
+| `CORS_ORIGIN` (not secret)                                                                             | `https://example.com,https://www.example.com,https://admin.example.com`                                                      |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CUSTOMER_JWT_ACCESS_SECRET`, `CUSTOMER_JWT_REFRESH_SECRET` | four different random values (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)                    |
+| `TWO_FACTOR_ENCRYPTION_KEY`                                                                            | a random value of 32+ characters; set it before anyone turns two-step verification on, and never change it afterwards        |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`                                    | the email provider's SMTP relay                                                                                              |
+| `STORE_ADMIN_NOTIFICATION_EMAIL` (not secret)                                                          | where staff notifications go                                                                                                 |
+| `ADMIN_APP_URL`, `STOREFRONT_APP_URL` (not secret)                                                     | `https://admin.example.com`, `https://example.com` (links in emails)                                                         |
+| `BOOTSTRAP_SUPER_ADMIN_EMAIL`, `BOOTSTRAP_SUPER_ADMIN_PASSWORD`                                        | only for seeding a new database (§4), or with `ADMIN_PASSWORD_RESET=true` to recover the Super Admin; remove them afterwards |
 
-- `pm2 startup` + `pm2 save` so all processes survive a VPS reboot.
-- `pm2 reload` (not `restart`) for deploys — cluster mode's reload is
-  zero-downtime for `za-api`; `za-web`/`za-admin` in fork mode briefly drop
-  during reload, acceptable at ZA Store's scale but revisit (cluster mode
-  for them too) if uptime requirements tighten.
-- `pm2-logrotate` module installed to prevent log files from growing
-  unbounded.
+`PORT` (4000), `UPLOAD_DIR` (`/data/uploads`) and `NODE_ENV` (`production`)
+come from the image.
 
-## 5. Environment Variables
+**Storefront** — needed at build time (tick "Build Variable"):
+`NEXT_PUBLIC_API_URL` = `https://api.example.com/v1`,
+`NEXT_PUBLIC_SITE_URL` = `https://example.com`.
 
-- Each app (`apps/web`, `apps/admin`, `apps/api`) has its own `.env` on the
-  server, populated from a checked-in `.env.example` template — never the
-  real values.
-- Per-environment separation: local `.env.local`, staging and production
-  each with their own file, never shared secrets across environments.
-- **Reusability implication**: a new client deployment is, by design,
-  "clone the repo, populate `.env` with that client's DB/Cloudinary/
-  JWT-secret/branding values, deploy" — no code fork required. This is the
-  concrete mechanism (alongside the CMS context and design tokens) that
-  makes the "reusable enterprise platform" goal real rather than aspirational.
+**Admin** — needed at build time:
+`NEXT_PUBLIC_API_URL` = `https://api.example.com/v1`,
+`NEXT_PUBLIC_STOREFRONT_URL` = `https://example.com`.
 
-## 6. Backup Strategy
+`NEXT_PUBLIC_*` values are baked into the build: changing one means
+redeploying that app.
 
-- Nightly `pg_dump` (custom format, compressed) via cron, retained 30 days
-  locally on the VPS and additionally copied to off-VPS storage (object
-  storage — e.g. Backblaze B2 or equivalent low-cost S3-compatible
-  provider) so a VPS-level disaster doesn't take the backups with it.
-- A documented, periodically-tested **restore procedure** (restoring a
-  dump into a scratch database and running a basic integrity check) — an
-  untested backup is not a backup.
-- Cloudinary media is already durable/replicated by the provider — no
-  separate media backup needed, but the Cloudinary account's own
-  access/billing continuity is a business-level dependency worth noting.
+## 4. First deployment
 
-## 7. Monitoring & Logging
+Order matters: the storefront's build reads the API (it prerenders the CMS
+pages and the sitemap, and `scripts/check-api.mjs` stops the build early if
+the API does not answer).
 
-- **Monitoring**: `pm2 monit`/`pm2 status` for process-level health;
-  lightweight external uptime checks (e.g. UptimeRobot or equivalent)
-  hitting each app's health-check endpoint (`GET /health` on the API,
-  a basic `200` check on `/` for the two frontends) from outside the VPS
-  — this is what catches "the VPS is up but Nginx/PM2 silently died,"
-  which internal-only monitoring can't see.
-- **Logging**: structured JSON logs (Nest's built-in Logger or `pino`),
-  rotated via `pm2-logrotate`. At this scale, centralized log shipping
-  (e.g. to a hosted log service) is a nice-to-have, not a launch
-  requirement — revisit once there's more than one VPS or an incident
-  makes local-log searching genuinely painful.
+1. DNS: A records for `example.com`, `www`, `admin` and `api` pointing at the
+   server. If the DNS is on Cloudflare, keep the proxy off (DNS only) until
+   the certificates are issued.
+2. In Coolify, create the project, then PostgreSQL 16 and Redis 7.
+3. Database, one of:
+   - **New database**: deploy the API (it creates the schema with
+     `prisma migrate deploy` when it starts), then run once in its terminal
+     `node dist-seed/prisma/seed-production.js`. That adds the roles,
+     permissions, the store row and the Super Admin from
+     `BOOTSTRAP_SUPER_ADMIN_*`, and is safe to run again. Then remove
+     `BOOTSTRAP_SUPER_ADMIN_PASSWORD`.
+   - **Moving existing data**: restore a `pg_dump` of the old database into
+     the new PostgreSQL first (the database's Import Backup), and copy the old
+     uploads into the API's `/data/uploads` volume. Then deploy the API; it
+     only applies the migrations the dump doesn't have yet.
+4. Deploy the worker.
+5. Deploy the storefront and the admin.
+6. Check `https://api.example.com/health`, the storefront home page and a
+   product page with a photo, admin sign-in, and a test Cash on Delivery
+   order with its emails.
 
-## 8. CI/CD
+## 5. Updates
 
-- **CI** (GitHub Actions or equivalent), on every PR: install, lint,
-  typecheck, unit + integration tests, build all three apps, Lighthouse CI
-  against a preview build for the storefront (enforcing the performance
-  budget from
-  [13-PERFORMANCE-STRATEGY.md §8](13-PERFORMANCE-STRATEGY.md#8-performance-budgets)).
-- **CD**: merge to `main` triggers a deploy job — SSH to the VPS, `git
-  pull`, `pnpm install --frozen-lockfile`, `prisma migrate deploy`
-  (migrations always run **before** the reload, never after — a reload
-  serving new code against an unmigrated schema is exactly the kind of bug
-  this ordering prevents), `pm2 reload ecosystem.config.js`.
-- Manual approval gate on the deploy job is acceptable at this stage
-  (small team, low deploy frequency); revisit for full auto-deploy once
-  the test suite's coverage is trusted enough to remove the human gate.
+- Push to `master`: Coolify rebuilds the apps whose watch paths changed
+  (auto deploy through the webhook Coolify shows for each app).
+- A new API container runs `prisma migrate deploy` before it serves, while
+  the old one keeps serving until the new one is healthy. So a migration must
+  work with the code that is still running: add tables and columns freely;
+  drop or rename in two deploys (first stop using it, later remove it).
+- When the API and the storefront both change, deploy the API first.
+- Roll back from the app's previous image in Coolify.
 
-## 9. Zero-Downtime Deployment
+## 6. Backups
 
-- `pm2 reload` for `za-api` (cluster mode) achieves this natively — old
-  and new processes overlap briefly, no dropped connections.
-- Migrations must be **backward-compatible with the currently-running
-  code** at the moment they run (the brief window between `migrate deploy`
-  and `pm2 reload` still has the old code running against the new schema)
-  — practically: additive migrations (new nullable columns, new tables)
-  ship freely; destructive migrations (dropping/renaming a column) ship as
-  two deploys — first stop reading/writing the old column, then drop it
-  in a later deploy — never as one atomic "rename + change code" migration.
-- **Rollback plan**: redeploy the previous git tag/commit + `pm2 reload`;
-  because destructive migrations are always split into two safe deploys
-  (above), a rollback of the "stop using the column" deploy never needs a
-  matching down-migration to be safe.
+- PostgreSQL: a Coolify scheduled backup, daily, keeping two weeks, with an
+  S3-compatible destination (for example Cloudflare R2 or Backblaze B2) so a
+  copy lives off the server.
+- Uploaded photos (`/data/uploads` volume): covered by Contabo's daily server
+  backup; Coolify can also back the volume up to the same S3 destination.
+- Test a restore now and then: restore the latest dump into a scratch
+  database and open the admin against it. An untested backup is not a backup.
+
+## 7. Coolify dashboard and hardening
+
+- Create the Coolify admin account right after installing: registration is
+  open for 10 minutes after Coolify starts (`docker restart coolify` reopens
+  it), and the first account owns the instance.
+- Give the dashboard its own domain (for example `https://coolify.example.com`,
+  under Settings) so it is served over HTTPS, then stop exposing ports 8000
+  and 6001–6002 publicly. Docker publishes them, so `ufw` does not block them:
+  use the `DOCKER-USER` iptables chain or the provider's firewall.
+- Keep a copy of `/data/coolify/source/.env` (Coolify's own keys) somewhere
+  safe off the server.
+- Turn on Coolify notifications (email or Telegram) for failed deployments
+  and backups.
+- An external uptime check (for example UptimeRobot) on
+  `https://api.example.com/health` and on the storefront.

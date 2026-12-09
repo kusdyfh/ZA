@@ -1,0 +1,42 @@
+# Build context for apps/*/Dockerfile (always built from the repository root).
+# Dependencies and build output are produced inside the image; local secrets
+# and caches must never reach it.
+
+**/node_modules
+**/.pnpm-store
+**/.next
+**/.turbo
+**/.swc
+**/dist
+**/dist-seed
+**/build
+**/out
+**/*.tsbuildinfo
+**/coverage
+**/playwright-report
+**/test-results
+**/e2e/.auth
+
+# Secrets and local settings (the .env.example templates stay).
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+
+# Local uploads and media working folders.
+apps/api/uploads
+.heic-preview
+صور المنتجات
+
+# Not needed to build or run the apps.
+.git
+.github
+.husky
+.vscode
+.idea
+.claude
+docs
+infrastructure
+**/*.log
+**/.DS_Store
+**/Thumbs.db

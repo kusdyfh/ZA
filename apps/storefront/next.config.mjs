@@ -1,3 +1,17 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The Docker image (apps/storefront/Dockerfile) sets NEXT_OUTPUT=standalone:
+// Next then emits a self-contained server with only the files it needs,
+// traced from the monorepo root. Other builds are unchanged.
+const standaloneOutput =
+  process.env.NEXT_OUTPUT === 'standalone'
+    ? {
+        output: 'standalone',
+        outputFileTracingRoot: join(dirname(fileURLToPath(import.meta.url)), '../..'),
+      }
+    : {};
+
 // Product photos uploaded via the admin's drag-and-drop media feature are
 // served straight off the API at `/uploads/products/...` (apps/api/src/main.ts's
 // `useStaticAssets`), so next/image needs that same origin allow-listed —
@@ -60,6 +74,7 @@ function securityHeaders() {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...standaloneOutput,
   reactStrictMode: true,
   // @za/ui ships raw TSX (no build step) so its 'use client' directives
   // are compiled by Next's own SWC pipeline, not pre-processed by tsc
