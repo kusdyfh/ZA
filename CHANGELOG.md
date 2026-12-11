@@ -8,6 +8,34 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.25 — Storefront: Fewer Controls, a Smoother Hero (2026-12-11)
+
+The store shows a handful of products, and the pages themselves group them,
+so the navigation and filtering built for a large catalog came out
+(client request).
+
+- **Header.** No menu button: the side menu, and the search box inside it,
+  are gone. The logo sits in the middle, with account and bag on the right.
+- **Shop and category pages.** No filter panel (brand, color, size, price,
+  featured/best sellers/new arrivals), no Filters button on phones, and no
+  Sort by. The products fill the full width. Filter and sort parameters in
+  an old link (`?brandId=`, `?sort=`) still apply.
+- **Footer.** The Shop column links only to Shop. Categories and
+  Collections are no longer linked from anywhere; the pages still exist.
+- **Empty product list** now reads "New pieces are on the way. Check back
+  soon." instead of suggesting filters that no longer exist.
+- **Hero looks change by an in-place dissolve.** Before, the old look
+  vanished at once and the next one faded up from below after a short gap.
+  Now all three looks stay on the page (loaded with it), the incoming one
+  fades in on top over 600ms on the brand curve, and the outgoing one fades
+  out under it 150ms later. Since the three share one pose, she stays put
+  and only the outfit and hair change. The float no longer restarts on
+  every change, and the swipe spring-back and position dots use the brand
+  carousel timing (350ms). Still every 3 seconds.
+- Removed: `mobile-nav`, `menu-icon`, `search-bar` (and its spec),
+  `filters-panel`, `lib/nav-items`. Spec: `brand-hero.spec.tsx` checks that
+  every look stays mounted and only the shown one changes.
+
 ### Epic 14.24 — Admin: Recover a Lost Super Admin Password (2026-12-04)
 
 The production seed creates the Super Admin once and never changes its

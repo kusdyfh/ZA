@@ -52,7 +52,7 @@ const HERO_CHARACTERS = [
   },
 ] as const;
 
-/** How long each look stays before the next one slides in. */
+/** How long each look stays before the next one dissolves in. */
 const AUTOPLAY_INTERVAL_MS = 3000;
 /**
  * The homepage's first viewport as one illustrated "ZA Pink Cartoon World"
@@ -88,7 +88,6 @@ export function BrandHero({
   product,
 }: BrandHeroProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const active = HERO_CHARACTERS[activeIndex]!;
 
   function goTo(index: number) {
     setActiveIndex(
@@ -217,31 +216,63 @@ export function BrandHero({
           Exported at native 1024×1536 resolution by placing each generated
           asset onto a full-size Canva design page and exporting that page
           directly, after `get-assets` only ever returned a 133×200
-          thumbnail. `key={active.id}` retriggers the fade-up entrance on
-          every slide change, matching `DressShowcase`'s carousel pattern. */}
+          thumbnail. The three share one canvas and pose, so a change of look
+          is an in-place dissolve: she stays put and only the outfit and hair
+          change. */}
       <div className="absolute bottom-0 left-1/2 z-10 h-[300px] w-[199px] -translate-x-1/2 sm:h-[380px] sm:w-[253px] lg:left-[54%] lg:h-[560px] lg:w-[372px]">
         {/* The drag offset lives on its own wrapper: the fade-up animation
-            below writes a literal transform and would override it. */}
+            below writes a literal transform and would override it. After a
+            swipe she settles back on the brand carousel timing (ADR 0029 §6). */}
         <div
           className={cn(
             'h-full w-full',
-            !isDragging && 'transition-transform duration-300 ease-out',
+            !isDragging && 'ease-brand transition-transform duration-[350ms]',
           )}
           style={{ transform: `translateX(${dragX}px)` }}
         >
-          <div
-            key={active.id}
-            className="animate-brand-fade-up relative h-full w-full [animation-delay:120ms]"
-          >
-            <Image
-              src={active.src}
-              alt=""
-              fill
-              sizes="(min-width: 1024px) 372px, (min-width: 640px) 253px, 199px"
-              draggable={false}
-              className="animate-brand-float-slow object-contain object-bottom drop-shadow-[0_18px_28px_rgba(112,64,96,0.22)]"
-              priority
-            />
+          {/* The page-load entrance and the ambient float sit on wrappers
+              that never remount, so a change of look neither replays the
+              entrance nor restarts the float mid-bob. */}
+          <div className="animate-brand-fade-up h-full w-full [animation-delay:120ms]">
+            <div className="animate-brand-float-slow relative h-full w-full">
+              {/* All three looks stay mounted (loaded up front, so a change
+                  never waits on a download), stacked, and only their
+                  opacity changes. The incoming look goes on top and fades in
+                  at once; the outgoing one fades out under it 150ms later, so
+                  the figure never turns see-through mid-change, and hair or
+                  coat edges that only the old look has fade away rather than
+                  pop. Opacity only: it reads the same with reduced motion. */}
+              {HERO_CHARACTERS.map((character, index) => {
+                const isShown = index === activeIndex;
+                return (
+                  <div
+                    key={character.id}
+                    data-shown={isShown}
+                    className={cn(
+                      'ease-brand absolute inset-0 transition-opacity duration-[600ms]',
+                      isShown ? 'z-[1] opacity-100' : 'z-0 opacity-0 delay-150',
+                    )}
+                  >
+                    <Image
+                      src={character.src}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 372px, (min-width: 640px) 253px, 199px"
+                      draggable={false}
+                      className="object-contain object-bottom drop-shadow-[0_18px_28px_rgba(112,64,96,0.22)]"
+                      // The first look is the hero's LCP image; the others
+                      // load straight away too, just behind it.
+                      {...(index === 0
+                        ? { priority: true }
+                        : ({
+                            loading: 'eager',
+                            fetchPriority: 'low',
+                          } as const))}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -256,7 +287,7 @@ export function BrandHero({
               key={character.id}
               data-active={index === activeIndex}
               className={cn(
-                'h-1.5 rounded-full transition-all duration-300',
+                'ease-brand h-1.5 rounded-full transition-[width,background-color] duration-[350ms]',
                 index === activeIndex
                   ? 'bg-brand-plum w-5'
                   : 'bg-brand-petal-300 w-1.5',

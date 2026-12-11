@@ -15,7 +15,7 @@ export function ProductGrid({
   isLoading = false,
   skeletonCount = 8,
   emptyTitle = 'No products found',
-  emptyDescription = 'Try adjusting your search or filters.',
+  emptyDescription = 'New pieces are on the way. Check back soon.',
 }: ProductGridProps) {
   if (isLoading) {
     return (

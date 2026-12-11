@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { Instagram } from 'lucide-react';
-import { NAV_ITEMS } from '@/lib/nav-items';
 import { Logo } from '@/components/brand';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/social';
+
+// Just the one shop page: with a handful of products the store doesn't send
+// shoppers through category or collection listings.
+const SHOP_LINKS = [{ label: 'Shop', href: '/shop' }];
 
 const SUPPORT_LINKS = [
   { label: 'FAQ', href: '/faq' },
@@ -75,12 +78,7 @@ export function SiteFooter() {
             {INSTAGRAM_HANDLE}
           </a>
         </div>
-        <FooterColumn
-          title="Shop"
-          links={NAV_ITEMS.filter(
-            (item) => item.href !== '/about' && item.href !== '/contact',
-          )}
-        />
+        <FooterColumn title="Shop" links={SHOP_LINKS} />
         <FooterColumn title="Support" links={SUPPORT_LINKS} />
         <FooterColumn title="Account" links={ACCOUNT_LINKS} />
         <FooterColumn title="Legal" links={LEGAL_LINKS} />

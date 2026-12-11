@@ -82,6 +82,24 @@ describe('BrandHero looks', () => {
     expect(activeLook(container)).toBe('0');
   });
 
+  it('keeps every look on the page and only changes which one is shown', () => {
+    const { container } = renderHero();
+    const looks = () => [...container.querySelectorAll('[data-shown]')];
+    const shown = () => looks().map((look) => look.getAttribute('data-shown'));
+    const [firstLook] = looks();
+
+    expect(looks()).toHaveLength(3);
+    expect(shown()).toEqual(['true', 'false', 'false']);
+
+    act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(shown()).toEqual(['false', 'true', 'false']);
+    // The outgoing look is the same element, still mounted, so it can fade
+    // out under the new one instead of vanishing.
+    expect(looks()[0]).toBe(firstLook);
+  });
+
   it('does not auto-advance for visitors who prefer reduced motion', () => {
     mockReducedMotion(true);
     const { container } = renderHero();
