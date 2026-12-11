@@ -4,6 +4,7 @@ import {
   parseOverride,
   parseStock,
   stockChanges,
+  toColorNotesPayload,
   toMediaPayload,
   toVariantSyncPayload,
   type DraftMedia,
@@ -51,7 +52,9 @@ describe('SKU suggestions', () => {
   });
 
   it('keeps suggestions unique, ignoring letter case', () => {
-    expect(suggestSku(['ZAYRA', 'PINK', 'S'], new Set(['zayra-pink-s']))).toBe('ZAYRA-PINK-S-2');
+    expect(suggestSku(['ZAYRA', 'PINK', 'S'], new Set(['zayra-pink-s']))).toBe(
+      'ZAYRA-PINK-S-2',
+    );
     expect(suggestSku(['ZAYRA', '', 'S'], new Set())).toBe('ZAYRA-S');
   });
 });
@@ -65,13 +68,25 @@ describe('buildMatrix', () => {
       current: [],
       excluded: new Set(),
     });
-    expect(rows.map((r) => r.sku)).toEqual(['ZAYRA-PINK-S', 'ZAYRA-PINK-M', 'ZAYRA-C2-S', 'ZAYRA-C2-M']);
+    expect(rows.map((r) => r.sku)).toEqual([
+      'ZAYRA-PINK-S',
+      'ZAYRA-PINK-M',
+      'ZAYRA-C2-S',
+      'ZAYRA-C2-M',
+    ]);
     expect(rows.every((r) => r.stock === '0' && r.id === undefined)).toBe(true);
     expect(dropped).toEqual([]);
   });
 
   it('keeps existing rows (id, SKU, price, stock) and reports the ones no longer chosen', () => {
-    const kept = row({ key: 'a', id: 'v-1', sku: 'OLD-SKU', priceOverride: '45000', stock: '7', savedStock: 7 });
+    const kept = row({
+      key: 'a',
+      id: 'v-1',
+      sku: 'OLD-SKU',
+      priceOverride: '45000',
+      stock: '7',
+      savedStock: 7,
+    });
     const gone = row({ key: 'b', id: 'v-2', colorId: 'navy', sku: 'NAVY' });
     const { rows, dropped } = buildMatrix({
       productSku: 'ZAYRA',
@@ -81,7 +96,11 @@ describe('buildMatrix', () => {
       excluded: new Set(),
     });
     expect(rows[0]).toBe(kept);
-    expect(rows[1]).toMatchObject({ colorId: 'pink', sizeId: 'm', sku: 'ZAYRA-PINK-M' });
+    expect(rows[1]).toMatchObject({
+      colorId: 'pink',
+      sizeId: 'm',
+      sku: 'ZAYRA-PINK-M',
+    });
     expect(dropped).toEqual([gone]);
   });
 
@@ -97,13 +116,27 @@ describe('buildMatrix', () => {
   });
 
   it('makes one plain row when no color or size is chosen', () => {
-    const { rows } = buildMatrix({ productSku: 'LAB-COAT', colors: [], sizes: [], current: [], excluded: new Set() });
+    const { rows } = buildMatrix({
+      productSku: 'LAB-COAT',
+      colors: [],
+      sizes: [],
+      current: [],
+      excluded: new Set(),
+    });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ colorId: null, sizeId: null, sku: 'LAB-COAT' });
+    expect(rows[0]).toMatchObject({
+      colorId: null,
+      sizeId: null,
+      sku: 'LAB-COAT',
+    });
   });
 
   it('reads the chosen colors and sizes back from rows, in list order', () => {
-    const axes = axesOf([row({ colorId: 'navy', sizeId: 'm' }), row()], [pink, navy], [s, m]);
+    const axes = axesOf(
+      [row({ colorId: 'navy', sizeId: 'm' }), row()],
+      [pink, navy],
+      [s, m],
+    );
     expect(axes.colors).toEqual([pink, navy]);
     expect(axes.sizes).toEqual([s, m]);
   });
@@ -128,7 +161,10 @@ describe('parsing what the admin typed', () => {
 
 describe('checkVariants', () => {
   it('accepts a clean set', () => {
-    const check = checkVariants([row({ key: 'a' }), row({ key: 'b', sizeId: 'm', sku: 'ZAYRA-PINK-M', stock: '3' })]);
+    const check = checkVariants([
+      row({ key: 'a' }),
+      row({ key: 'b', sizeId: 'm', sku: 'ZAYRA-PINK-M', stock: '3' }),
+    ]);
     expect(check.isValid).toBe(true);
     expect(check.warnings).toEqual([]);
   });
@@ -153,9 +189,18 @@ describe('checkVariants', () => {
     const check = checkVariants([
       row({ key: 'a', priceOverride: '0' }),
       row({ key: 'b', sizeId: 'm', sku: 'B', stock: '-2' }),
-      row({ key: 'c', sizeId: 'l', sku: 'C', stock: '1', reserved: 3, savedStock: 5 }),
+      row({
+        key: 'c',
+        sizeId: 'l',
+        sku: 'C',
+        stock: '1',
+        reserved: 3,
+        savedStock: 5,
+      }),
     ]);
-    expect(check.rowErrors.a).toEqual({ priceOverride: 'Must be greater than zero, or empty' });
+    expect(check.rowErrors.a).toEqual({
+      priceOverride: 'Must be greater than zero, or empty',
+    });
     expect(check.rowErrors.b).toEqual({ stock: 'A whole number, 0 or more' });
     expect(check.rowErrors.c).toEqual({ stock: '3 are in carts — at least 3' });
   });
@@ -184,10 +229,15 @@ describe('checkMedia', () => {
     );
     expect(check.rowErrors.a).toEqual({
       url: 'Add the image or video address',
-      altText: 'Describe the image (shown to screen readers and search engines)',
+      altText:
+        'Describe the image (shown to screen readers and search engines)',
     });
-    expect(check.rowErrors.b).toEqual({ colorId: 'This product has no variant in this color any more' });
-    expect(check.rowErrors.c).toEqual({ isCover: 'The cover must be an image' });
+    expect(check.rowErrors.b).toEqual({
+      colorId: 'This product has no variant in this color any more',
+    });
+    expect(check.rowErrors.c).toEqual({
+      isCover: 'The cover must be an image',
+    });
     expect(check.formErrors).toEqual(['Choose one cover image.']);
   });
 
@@ -228,8 +278,21 @@ describe('payloads', () => {
         row({ sku: 'B', priceOverride: '' }),
       ]),
     ).toEqual([
-      { id: 'v-1', sku: 'A', barcode: null, colorId: 'pink', sizeId: 's', priceOverride: 45000 },
-      { sku: 'B', barcode: null, colorId: 'pink', sizeId: 's', priceOverride: null },
+      {
+        id: 'v-1',
+        sku: 'A',
+        barcode: null,
+        colorId: 'pink',
+        sizeId: 's',
+        priceOverride: 45000,
+      },
+      {
+        sku: 'B',
+        barcode: null,
+        colorId: 'pink',
+        sizeId: 's',
+        priceOverride: null,
+      },
     ]);
   });
 
@@ -248,16 +311,51 @@ describe('payloads', () => {
   });
 
   it('strips local keys from media', () => {
-    expect(toMediaPayload([media({ key: 'x', url: ' /a.jpg ', altText: ' A ' })])).toEqual([
-      { type: 'IMAGE', url: '/a.jpg', altText: 'A', isCover: false, colorId: null },
+    expect(
+      toMediaPayload([media({ key: 'x', url: ' /a.jpg ', altText: ' A ' })]),
+    ).toEqual([
+      {
+        type: 'IMAGE',
+        url: '/a.jpg',
+        altText: 'A',
+        isCover: false,
+        colorId: null,
+      },
     ]);
   });
 });
 
 describe('mediaSrc', () => {
   it('loads storefront paths from the storefront and leaves full addresses alone', () => {
-    expect(mediaSrc('/products/zayra-scrub/baby-pink-1.jpg')).toBe('http://localhost:3000/products/zayra-scrub/baby-pink-1.jpg');
-    expect(mediaSrc('http://localhost:4100/uploads/products/a.png')).toBe('http://localhost:4100/uploads/products/a.png');
+    expect(mediaSrc('/products/zayra-scrub/baby-pink-1.jpg')).toBe(
+      'http://localhost:3000/products/zayra-scrub/baby-pink-1.jpg',
+    );
+    expect(mediaSrc('http://localhost:4100/uploads/products/a.png')).toBe(
+      'http://localhost:4100/uploads/products/a.png',
+    );
     expect(mediaSrc('//cdn.example.com/a.png')).toBe('//cdn.example.com/a.png');
+  });
+});
+
+describe('toColorNotesPayload', () => {
+  it('keeps one trimmed note per color still on the product, leaving out blanks', () => {
+    expect(
+      toColorNotesPayload(
+        { pink: '  Ships in 7–10 days ', navy: '   ', wine: 'Back soon' },
+        ['pink', 'navy', 'pink'],
+      ),
+    ).toEqual([{ colorId: 'pink', note: 'Ships in 7–10 days' }]);
+  });
+
+  it('sorts by color, so the same notes always compare equal', () => {
+    expect(
+      toColorNotesPayload({ pink: 'Limited stock', navy: 'يتأخر التوصيل' }, [
+        'pink',
+        'navy',
+      ]),
+    ).toEqual([
+      { colorId: 'navy', note: 'يتأخر التوصيل' },
+      { colorId: 'pink', note: 'Limited stock' },
+    ]);
   });
 });

@@ -27,13 +27,16 @@ jest.mock('@za/ui', () => ({
 
 jest.mock('./variant-picker', () => ({
   VariantPicker: ({
+    colorNote,
     onSelectColor,
     onSelectSize,
   }: {
+    colorNote: string | null;
     onSelectColor: (id: string) => void;
     onSelectSize: (id: string) => void;
   }) => (
     <div>
+      {colorNote && <p data-testid="color-note">{colorNote}</p>}
       <button type="button" onClick={() => onSelectColor('color-1')}>
         Pick red
       </button>
@@ -141,6 +144,22 @@ describe('AddToCartForm', () => {
     await user.click(screen.getByText('Pick blue'));
 
     expect(onSelectColor).toHaveBeenCalledWith('color-2');
+  });
+
+  it("hands the picker the picked color's note, and none for a color without one", async () => {
+    const user = userEvent.setup();
+    render(
+      <AddToCartForm
+        variants={variants}
+        colorNotes={[{ colorId: 'color-2', note: 'Ships in 7–10 days' }]}
+      />,
+    );
+
+    expect(screen.queryByTestId('color-note')).not.toBeInTheDocument();
+    await user.click(screen.getByText('Pick blue'));
+    expect(screen.getByTestId('color-note')).toHaveTextContent(
+      'Ships in 7–10 days',
+    );
   });
 
   it('adds the pre-selected variant and quantity to the cart, then opens the drawer', async () => {

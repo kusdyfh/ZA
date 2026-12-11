@@ -155,6 +155,7 @@ export function ProductDetailContent({ slug }: { slug: string }) {
             <div className="mt-6">
               <AddToCartForm
                 variants={variants}
+                colorNotes={data.colorNotes}
                 selectedColorId={selectedColorId}
                 onSelectColor={setPickedColorId}
               />

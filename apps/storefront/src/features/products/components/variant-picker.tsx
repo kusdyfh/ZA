@@ -1,5 +1,6 @@
 'use client';
 
+import { Info } from 'lucide-react';
 import { cn } from '@za/shared';
 import { useColorsQuery } from '@/features/colors/api';
 import { useSizesQuery } from '@/features/sizes/api';
@@ -8,6 +9,8 @@ import type { ProductVariant } from '../types';
 export interface VariantPickerProps {
   variants: ProductVariant[];
   selectedColorId: string | null;
+  /** The store's note about the picked color (e.g. a later delivery), if any. */
+  colorNote?: string | null;
   selectedSizeId: string | null;
   onSelectColor: (colorId: string) => void;
   onSelectSize: (sizeId: string) => void;
@@ -16,6 +19,7 @@ export interface VariantPickerProps {
 export function VariantPicker({
   variants,
   selectedColorId,
+  colorNote = null,
   selectedSizeId,
   onSelectColor,
   onSelectSize,
@@ -87,6 +91,22 @@ export function VariantPicker({
                 />
               );
             })}
+          </div>
+          {/* Announced when a pick brings up a note. Written by the store,
+              often in Arabic, so it takes its own direction. */}
+          <div aria-live="polite">
+            {colorNote && (
+              <p
+                dir="auto"
+                className="bg-brand-gold-tint text-brand-ink rounded-brand-sm mt-3 flex items-start gap-2 px-3 py-2 text-sm dark:bg-neutral-800 dark:text-neutral-100"
+              >
+                <Info
+                  className="text-brand-berry mt-0.5 h-4 w-4 shrink-0 dark:text-neutral-300"
+                  aria-hidden="true"
+                />
+                <span>{colorNote}</span>
+              </p>
+            )}
           </div>
         </div>
       )}

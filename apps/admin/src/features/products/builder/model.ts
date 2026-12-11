@@ -1,3 +1,4 @@
+import type { ProductColorNote } from '../color-notes-api';
 import type { ProductMediaEntry } from '../media-api';
 import type { ProductVariant } from '../variants-api';
 
@@ -38,7 +39,10 @@ export function newKey(prefix: string): string {
 }
 
 /** The same color+size pairing, as one comparable string. */
-export function comboKey(colorId: string | null, sizeId: string | null): string {
+export function comboKey(
+  colorId: string | null,
+  sizeId: string | null,
+): string {
   return `${colorId ?? '-'}|${sizeId ?? '-'}`;
 }
 
@@ -91,17 +95,36 @@ export function toVariantSyncPayload(rows: DraftVariant[]) {
       barcode: row.barcode.trim() || null,
       colorId: row.colorId,
       sizeId: row.sizeId,
-      priceOverride: override === undefined || Number.isNaN(override) ? null : override,
+      priceOverride:
+        override === undefined || Number.isNaN(override) ? null : override,
     };
   });
 }
 
 /** Rows whose stock count differs from what the server has, ready for PUT /inventory/stock/levels. */
-export function stockChanges(rows: DraftVariant[]): Array<{ variantId: string; quantity: number }> {
+export function stockChanges(
+  rows: DraftVariant[],
+): Array<{ variantId: string; quantity: number }> {
   return rows.flatMap((row) => {
     const wanted = parseStock(row.stock);
-    if (!row.id || wanted === null || wanted === (row.savedStock ?? 0)) return [];
+    if (!row.id || wanted === null || wanted === (row.savedStock ?? 0))
+      return [];
     return [{ variantId: row.id, quantity: wanted }];
+  });
+}
+
+/**
+ * The body for PUT /catalog/products/:id/color-notes: one note per color
+ * still on the product, trimmed, blanks left out (clearing a note removes
+ * it). Sorted, so the same notes always compare equal.
+ */
+export function toColorNotesPayload(
+  notes: Record<string, string>,
+  colorIds: Iterable<string>,
+): ProductColorNote[] {
+  return [...new Set(colorIds)].sort().flatMap((colorId) => {
+    const note = notes[colorId]?.trim() ?? '';
+    return note ? [{ colorId, note }] : [];
   });
 }
 

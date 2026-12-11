@@ -12,6 +12,7 @@ import {
   useLocale,
   useMessages,
 } from '@/lib/i18n';
+import type { ProductColorNote } from '../color-notes-api';
 import { productMessages } from '../messages';
 import type { ProductStatus } from '../types';
 import type { DetailsValues } from './details-step';
@@ -44,6 +45,7 @@ export function ReviewStep({
   media,
   colors,
   sizes,
+  colorNotes,
   items,
   unsavedSteps,
   onGoTo,
@@ -55,6 +57,8 @@ export function ReviewStep({
   media: DraftMedia[];
   colors: Color[];
   sizes: Size[];
+  /** Notes for the product's colors only, as they will be sent. */
+  colorNotes: ProductColorNote[];
   items: ReadinessItem[];
   unsavedSteps: string[];
   onGoTo: (step: StepKey) => void;
@@ -67,6 +71,10 @@ export function ReviewStep({
   const colorIds = new Set(variants.map((row) => row.colorId));
   const sizeIds = new Set(variants.map((row) => row.sizeId));
   const shownColors = colors.filter((color) => colorIds.has(color.id));
+  const notedColors = shownColors.flatMap((color) => {
+    const note = colorNotes.find((item) => item.colorId === color.id)?.note;
+    return note ? [{ color, note }] : [];
+  });
   const shownSizes = [...sizes]
     .filter((size) => sizeIds.has(size.id))
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -167,6 +175,28 @@ export function ReviewStep({
                     />
                   ))}
                 </div>
+              )}
+              {notedColors.length > 0 && (
+                <ul
+                  className="flex flex-col gap-1 text-xs text-neutral-600 dark:text-neutral-400"
+                  aria-label={t.colorNotes}
+                >
+                  {notedColors.map(({ color, note }) => (
+                    <li key={color.id} className="flex items-start gap-1.5">
+                      <span
+                        className="mt-0.5 h-3 w-3 shrink-0 rounded-full border border-black/10"
+                        style={{ backgroundColor: color.hexCode }}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                          {color.name}:
+                        </span>{' '}
+                        <span dir="auto">{note}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
               {shownSizes.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" aria-label={t.sizes}>

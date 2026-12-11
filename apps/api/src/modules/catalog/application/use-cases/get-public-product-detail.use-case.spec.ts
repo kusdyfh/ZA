@@ -75,6 +75,7 @@ describe('GetPublicProductDetailUseCase', () => {
       variants: [],
       media: [],
       specifications: [],
+      colorNotes: [{ colorId: 'color-1', note: 'Ships in 7–10 days' }],
     });
     listProductRelations.execute.mockImplementation(({ type }) => {
       if (type === PRODUCT_RELATION_TYPE.RELATED)
@@ -108,6 +109,9 @@ describe('GetPublicProductDetailUseCase', () => {
     expect(result.crossSell).toEqual(crossSell);
     expect(result.upSell).toEqual(upSell);
     expect(result.product).toBe(product);
+    expect(result.colorNotes).toEqual([
+      { colorId: 'color-1', note: 'Ships in 7–10 days' },
+    ]);
   });
 
   it('propagates ProductNotFoundError from the slug resolution without calling the other use-cases', async () => {

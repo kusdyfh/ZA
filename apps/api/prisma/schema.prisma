@@ -540,6 +540,7 @@ model Product {
   variants       ProductVariant[]
   media          ProductMedia[]
   specifications ProductSpecification[]
+  colorNotes     ProductColorNote[]
 
   relatedFrom ProductRelation[] @relation("ProductRelationsFrom")
   relatedTo   ProductRelation[] @relation("ProductRelationsTo")
@@ -578,8 +579,9 @@ model Color {
   name    String
   hexCode String
 
-  variants ProductVariant[]
-  media    ProductMedia[]
+  variants     ProductVariant[]
+  media        ProductMedia[]
+  productNotes ProductColorNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -693,6 +695,25 @@ model ProductSpecification {
 
   @@index([productId])
   @@map("product_specifications")
+}
+
+/// A short note about one color of one product, shown on the product page
+/// when a shopper picks that color (e.g. "This color ships in 7–10 days").
+/// Per product, not on Color: the same shade can be late for one product
+/// and in stock for another. No storeId, same reasoning as
+/// ProductSpecification (docs/v2/adr/0013). Deleting the product or the
+/// color deletes the note.
+model ProductColorNote {
+  id        String  @id @default(cuid())
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  color     Color   @relation(fields: [colorId], references: [id], onDelete: Cascade)
+  colorId   String
+  note      String
+
+  @@unique([productId, colorId])
+  @@index([colorId])
+  @@map("product_color_notes")
 }
 
 enum ProductRelationType {

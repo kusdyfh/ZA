@@ -2,7 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import { Product } from '../../domain/entities/product.entity';
 import { ProductVariant } from '../../domain/entities/product-variant.entity';
-import { PRODUCT_REPOSITORY, type ProductRepository } from '../../domain/repositories/product.repository';
+import {
+  PRODUCT_REPOSITORY,
+  type ProductRepository,
+} from '../../domain/repositories/product.repository';
 import {
   PRODUCT_VARIANT_REPOSITORY,
   type ProductVariantRepository,
@@ -17,6 +20,11 @@ import {
   type ProductSpecificationItem,
   type ProductSpecificationRepository,
 } from '../../domain/repositories/product-specification.repository';
+import {
+  PRODUCT_COLOR_NOTE_REPOSITORY,
+  type ProductColorNoteItem,
+  type ProductColorNoteRepository,
+} from '../../domain/repositories/product-color-note.repository';
 import { ProductNotFoundError } from '../../domain/errors/catalog.errors';
 
 export interface GetProductDetailInput {
@@ -28,6 +36,8 @@ export interface ProductDetail {
   variants: ProductVariant[];
   media: ProductMediaItem[];
   specifications: ProductSpecificationItem[];
+  /** One note per color at most, shown when that color is picked. */
+  colorNotes: ProductColorNoteItem[];
 }
 
 /**
@@ -40,10 +50,14 @@ export interface ProductDetail {
 export class GetProductDetailUseCase {
   constructor(
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
-    @Inject(PRODUCT_VARIANT_REPOSITORY) private readonly variants: ProductVariantRepository,
-    @Inject(PRODUCT_MEDIA_REPOSITORY) private readonly media: ProductMediaRepository,
+    @Inject(PRODUCT_VARIANT_REPOSITORY)
+    private readonly variants: ProductVariantRepository,
+    @Inject(PRODUCT_MEDIA_REPOSITORY)
+    private readonly media: ProductMediaRepository,
     @Inject(PRODUCT_SPECIFICATION_REPOSITORY)
     private readonly specifications: ProductSpecificationRepository,
+    @Inject(PRODUCT_COLOR_NOTE_REPOSITORY)
+    private readonly colorNotes: ProductColorNoteRepository,
     private readonly storeContext: StoreContext,
   ) {}
 
@@ -54,12 +68,13 @@ export class GetProductDetailUseCase {
       throw new ProductNotFoundError(input.productId);
     }
 
-    const [variants, media, specifications] = await Promise.all([
+    const [variants, media, specifications, colorNotes] = await Promise.all([
       this.variants.listByProduct(storeId, product.id),
       this.media.listByProduct(product.id),
       this.specifications.listByProduct(product.id),
+      this.colorNotes.listByProduct(product.id),
     ]);
 
-    return { product, variants, media, specifications };
+    return { product, variants, media, specifications, colorNotes };
   }
 }

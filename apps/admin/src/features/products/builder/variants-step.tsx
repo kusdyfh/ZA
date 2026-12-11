@@ -17,6 +17,7 @@ import { ApiError } from '@/lib/api/client';
 import { useCreateColorMutation, type Color } from '@/features/colors/api';
 import { useCreateSizeMutation, type Size } from '@/features/sizes/api';
 import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
+import { COLOR_NOTE_MAX_LENGTH } from '../color-notes-api';
 import { productMessages } from '../messages';
 import { axesOf, buildMatrix, type NamedOption } from './matrix';
 import { comboKey, parseStock, type DraftVariant } from './model';
@@ -55,7 +56,7 @@ function CellInput({
   );
 }
 
-/** Step 2: which colors and sizes the product comes in, and each variant's SKU, price and stock. */
+/** Step 2: which colors and sizes the product comes in, a note per color, and each variant's SKU, price and stock. */
 export function VariantsStep({
   draft,
   onChange,
@@ -67,6 +68,8 @@ export function VariantsStep({
   serverErrors,
   showErrors,
   stockEnabled,
+  colorNotes,
+  onColorNotesChange,
 }: {
   draft: VariantsDraft;
   onChange: (draft: VariantsDraft) => void;
@@ -78,6 +81,9 @@ export function VariantsStep({
   serverErrors: RowErrors<VariantField>;
   showErrors: boolean;
   stockEnabled: boolean;
+  /** Each color's note for shoppers, by color id; null hides the notes. */
+  colorNotes: Record<string, string> | null;
+  onColorNotesChange: (notes: Record<string, string>) => void;
 }) {
   const colorOptions: NamedOption[] = colors.map((color) => ({
     id: color.id,
@@ -234,6 +240,68 @@ export function VariantsStep({
                 }
               />
             </div>
+
+            {colorNotes && axes.colors.length > 0 && (
+              <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+                <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                  {t.colorNotes}
+                </p>
+                <p className="mb-3 mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t.colorNotesHelp}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {axes.colors.map((option) => {
+                    const note = colorNotes[option.id] ?? '';
+                    const nearLimit = note.length >= COLOR_NOTE_MAX_LENGTH - 40;
+                    return (
+                      // The note drops under the name when the card is narrow.
+                      <li
+                        key={option.id}
+                        className="flex flex-wrap items-start gap-x-2 gap-y-1"
+                      >
+                        <span className="flex w-28 shrink-0 items-center gap-2 pt-2">
+                          <span
+                            className="h-4 w-4 shrink-0 rounded-full border border-black/10"
+                            style={{
+                              backgroundColor: colorById.get(option.id)
+                                ?.hexCode,
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="truncate text-sm text-neutral-700 dark:text-neutral-300"
+                            title={option.name}
+                          >
+                            {option.name}
+                          </span>
+                        </span>
+                        <div className="min-w-[12rem] flex-1">
+                          <CellInput
+                            aria-label={t.colorNoteFor(option.name)}
+                            // Empty, it follows the page (so the hint reads right); typed, the note's own language.
+                            dir={note ? 'auto' : undefined}
+                            maxLength={COLOR_NOTE_MAX_LENGTH}
+                            placeholder={t.colorNotePlaceholder}
+                            value={note}
+                            onChange={(event) =>
+                              onColorNotesChange({
+                                ...colorNotes,
+                                [option.id]: event.target.value,
+                              })
+                            }
+                          />
+                          {nearLimit && (
+                            <p className="mt-1 text-end text-xs tabular-nums text-neutral-500">
+                              {note.length}/{COLOR_NOTE_MAX_LENGTH}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </CardContent>
         </Card>
 

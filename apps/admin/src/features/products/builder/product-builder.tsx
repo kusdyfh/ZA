@@ -15,6 +15,10 @@ import {
   useCreateProductMutation,
   useUpdateProductMutation,
 } from '../api';
+import {
+  useProductColorNotesQuery,
+  useSetProductColorNotesMutation,
+} from '../color-notes-api';
 import { useProductMediaQuery, useSetProductMediaMutation } from '../media-api';
 import { useProductVariantsQuery } from '../variants-api';
 import { productMessages } from '../messages';
@@ -36,6 +40,7 @@ import {
   mediaToDraft,
   parseStock,
   stockChanges,
+  toColorNotesPayload,
   toMediaPayload,
   toVariantSyncPayload,
   variantToDraft,
@@ -156,7 +161,10 @@ export function ProductBuilder({ product }: { product?: Product }) {
   );
   const stockQuery = useStockLevelsQuery(variantIds);
   const mediaQuery = useProductMediaQuery(productId);
+  const colorNotesQuery = useProductColorNotesQuery(productId);
   const stockEnabled = !stockQuery.isError;
+  // Like stock: if the notes can't be read, the step works without them.
+  const colorNotesEnabled = !colorNotesQuery.isError;
 
   const [variants, setVariants] = useState<VariantsDraft | null>(
     isNew ? { rows: [], parked: [], excluded: new Set() } : null,
@@ -167,6 +175,13 @@ export function ProductBuilder({ product }: { product?: Product }) {
   >({});
   const [media, setMedia] = useState<DraftMedia[] | null>(isNew ? [] : null);
   const [savedMedia, setSavedMedia] = useState(mediaSignature([]));
+  /** Each color's note as typed, by color id; kept when a color is unticked, in case it comes back. */
+  const [colorNotes, setColorNotes] = useState<Record<string, string> | null>(
+    isNew ? {} : null,
+  );
+  const [savedColorNotes, setSavedColorNotes] = useState<
+    Record<string, string>
+  >({});
 
   // Load the saved variants (with their stock) and media once, into the working copy.
   const stockSettled =
@@ -207,6 +222,20 @@ export function ProductBuilder({ product }: { product?: Product }) {
     setSavedMedia(mediaSignature(entries));
   }, [media, mediaQuery.data]);
 
+  useEffect(() => {
+    if (colorNotes !== null) return;
+    if (colorNotesQuery.isError) {
+      setColorNotes({});
+      return;
+    }
+    if (!colorNotesQuery.data) return;
+    const loaded = Object.fromEntries(
+      colorNotesQuery.data.map((item) => [item.colorId, item.note]),
+    );
+    setColorNotes(loaded);
+    setSavedColorNotes(loaded);
+  }, [colorNotes, colorNotesQuery.data, colorNotesQuery.isError]);
+
   const rows = useMemo(() => variants?.rows ?? [], [variants]);
   const entries = useMemo(() => media ?? [], [media]);
   const variantsDirty =
@@ -234,6 +263,18 @@ export function ProductBuilder({ product }: { product?: Product }) {
     () => colors.filter((color) => productColorIds.has(color.id)),
     [colors, productColorIds],
   );
+  // Only the colors the product is sold in count: an unticked color's note is not sent.
+  const colorNotesPayload = useMemo(
+    () => toColorNotesPayload(colorNotes ?? {}, productColorIds),
+    [colorNotes, productColorIds],
+  );
+  const colorNotesDirty =
+    colorNotesEnabled &&
+    colorNotes !== null &&
+    JSON.stringify(colorNotesPayload) !==
+      JSON.stringify(toColorNotesPayload(savedColorNotes, productColorIds));
+  /** The variants step holds the variants (with stock) and the color notes. */
+  const variantsStepDirty = variantsDirty || colorNotesDirty;
   const colorName = (id: string) =>
     colors.find((color) => color.id === id)?.name ?? t.removedColor;
   const mediaCheck = checkMedia(
@@ -262,6 +303,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
   const syncMutation = useSyncVariantsMutation(productId);
   const stockMutation = useSetStockLevelsMutation();
   const mediaMutation = useSetProductMediaMutation(productId);
+  const colorNotesMutation = useSetProductColorNotesMutation(productId);
   const [isPublishing, setIsPublishing] = useState(false);
   // Success is confirmed in the action bar itself, where the admin is looking (a toast would cover the buttons).
   const [notice, setNotice] = useState<string | null>(null);
@@ -276,10 +318,11 @@ export function ProductBuilder({ product }: { product?: Product }) {
     syncMutation.isPending ||
     stockMutation.isPending ||
     mediaMutation.isPending ||
+    colorNotesMutation.isPending ||
     statusMutation.isPending ||
     isPublishing;
 
-  const anyDirty = detailsDirty || variantsDirty || mediaDirty;
+  const anyDirty = detailsDirty || variantsStepDirty || mediaDirty;
   useEffect(() => {
     if (!anyDirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -426,6 +469,36 @@ export function ProductBuilder({ product }: { product?: Product }) {
     return !stockFailed;
   }
 
+  async function saveColorNotes(): Promise<boolean> {
+    try {
+      await colorNotesMutation.mutateAsync(colorNotesPayload);
+      setSavedColorNotes(
+        Object.fromEntries(
+          colorNotesPayload.map((item) => [item.colorId, item.note]),
+        ),
+      );
+      return true;
+    } catch (error) {
+      showToast({
+        tone: 'danger',
+        title: t.couldNotSaveColorNotes,
+        description: describeError(error),
+      });
+      return false;
+    }
+  }
+
+  /** The variants first: a note is only accepted for a color the product is sold in. */
+  async function saveVariantsStep(): Promise<boolean> {
+    reveal('variants');
+    if (variantsDirty && !(await saveVariants())) return false;
+    if (colorNotesDirty) {
+      if (!(await saveColorNotes())) return false;
+      if (!variantsDirty) setNotice(t.colorNotesSaved);
+    }
+    return true;
+  }
+
   async function saveMedia(): Promise<boolean> {
     reveal('media');
     if (!media) return false;
@@ -457,7 +530,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
   async function saveAll(): Promise<boolean> {
     const pending: Array<[StepKey, boolean, () => Promise<boolean>]> = [
       ['details', detailsDirty, saveDetails],
-      ['variants', variantsDirty, saveVariants],
+      ['variants', variantsStepDirty, saveVariantsStep],
       ['media', mediaDirty, saveMedia],
     ];
     for (const [key, isDirty, save] of pending) {
@@ -505,13 +578,13 @@ export function ProductBuilder({ product }: { product?: Product }) {
       step === 'details'
         ? saveDetails
         : step === 'variants'
-          ? saveVariants
+          ? saveVariantsStep
           : saveMedia;
     const isDirty =
       step === 'details'
         ? detailsDirty
         : step === 'variants'
-          ? variantsDirty
+          ? variantsStepDirty
           : mediaDirty;
     const isValid =
       step === 'details'
@@ -551,12 +624,12 @@ export function ProductBuilder({ product }: { product?: Product }) {
       key: 'variants',
       label: STEP_LABELS.variants,
       hint: t.variantCount(rows.length),
-      isDirty: variantsDirty,
+      isDirty: variantsStepDirty,
       state: isNew
         ? 'locked'
         : !variantCheck.isValid && (shown.variants || savedVariantCount > 0)
           ? 'attention'
-          : savedVariantCount > 0 && !variantsDirty
+          : savedVariantCount > 0 && !variantsStepDirty
             ? 'complete'
             : 'todo',
     },
@@ -591,11 +664,12 @@ export function ProductBuilder({ product }: { product?: Product }) {
     },
   ];
 
-  const isLoadingDrafts = !isNew && (variants === null || media === null);
+  const isLoadingDrafts =
+    !isNew && (variants === null || media === null || colorNotes === null);
   const index = STEP_ORDER.indexOf(step);
   const unsavedSteps = [
     detailsDirty && STEP_LABELS.details,
-    variantsDirty && STEP_LABELS.variants,
+    variantsStepDirty && STEP_LABELS.variants,
     mediaDirty && STEP_LABELS.media,
   ].filter((label): label is string => Boolean(label));
 
@@ -631,6 +705,8 @@ export function ProductBuilder({ product }: { product?: Product }) {
             serverErrors={serverVariantErrors}
             showErrors={shown.variants}
             stockEnabled={stockEnabled}
+            colorNotes={colorNotesEnabled ? (colorNotes ?? {}) : null}
+            onColorNotesChange={setColorNotes}
           />
         )}
 
@@ -653,6 +729,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
             media={entries}
             colors={colors}
             sizes={sizes}
+            colorNotes={colorNotesPayload}
             items={checklist}
             unsavedSteps={unsavedSteps}
             onGoTo={goTo}
@@ -692,7 +769,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
                       step === 'details'
                         ? detailsDirty
                         : step === 'variants'
-                          ? variantsDirty
+                          ? variantsStepDirty
                           : mediaDirty
                     )
                   ? t.saveAndContinue

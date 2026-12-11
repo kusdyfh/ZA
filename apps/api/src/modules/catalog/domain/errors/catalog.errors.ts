@@ -11,7 +11,9 @@ export class InvalidNameError extends DomainError {
 export class InvalidSlugError extends DomainError {
   readonly code = 'INVALID_SLUG';
   constructor(value: string) {
-    super(`"${value}" is not a valid slug (lowercase letters, numbers, and single hyphens only).`);
+    super(
+      `"${value}" is not a valid slug (lowercase letters, numbers, and single hyphens only).`,
+    );
   }
 }
 
@@ -32,7 +34,9 @@ export class SkuAlreadyInUseError extends DomainError {
 export class InvalidMoneyAmountError extends DomainError {
   readonly code = 'INVALID_MONEY_AMOUNT';
   constructor(value: string) {
-    super(`"${value}" is not a valid money amount — it must be zero or greater.`);
+    super(
+      `"${value}" is not a valid money amount — it must be zero or greater.`,
+    );
   }
 }
 
@@ -53,14 +57,18 @@ export class DiscountPriceNotLowerThanPriceError extends DomainError {
 export class DiscountPriceNotPositiveError extends DomainError {
   readonly code = 'DISCOUNT_PRICE_NOT_POSITIVE';
   constructor() {
-    super('Discount price must be greater than zero. Leave it empty to have no discount.');
+    super(
+      'Discount price must be greater than zero. Leave it empty to have no discount.',
+    );
   }
 }
 
 export class PriceOverrideNotPositiveError extends DomainError {
   readonly code = 'PRICE_OVERRIDE_NOT_POSITIVE';
   constructor() {
-    super('Price override must be greater than zero. Leave it empty to use the product price.');
+    super(
+      'Price override must be greater than zero. Leave it empty to use the product price.',
+    );
   }
 }
 
@@ -88,7 +96,9 @@ export class CategoryCycleError extends DomainError {
 export class CategoryNotEmptyError extends DomainError {
   readonly code = 'CATEGORY_NOT_EMPTY';
   constructor() {
-    super('This category still has subcategories or products — reassign or remove them first.');
+    super(
+      'This category still has subcategories or products — reassign or remove them first.',
+    );
   }
 }
 
@@ -109,7 +119,9 @@ export class ProductNotFoundError extends DomainError {
 export class ArchivedProductNotAddableError extends DomainError {
   readonly code = 'ARCHIVED_PRODUCT_NOT_ADDABLE';
   constructor(productId: string) {
-    super(`Product "${productId}" is archived and cannot be added to a collection.`);
+    super(
+      `Product "${productId}" is archived and cannot be added to a collection.`,
+    );
   }
 }
 
@@ -193,7 +205,9 @@ export class VariantBarcodeAlreadyInUseError extends DomainError {
 export class DuplicateVariantAttributesError extends DomainError {
   readonly code = 'DUPLICATE_VARIANT_ATTRIBUTES';
   constructor() {
-    super('A variant with this exact color/size combination already exists for this product.');
+    super(
+      'A variant with this exact color/size combination already exists for this product.',
+    );
   }
 }
 
@@ -228,14 +242,18 @@ export class SelfProductRelationError extends DomainError {
 export class LastVariantOfActiveProductError extends DomainError {
   readonly code = 'LAST_VARIANT_OF_ACTIVE_PRODUCT';
   constructor() {
-    super('Cannot remove the last variant of an Active product — archive or draft it first.');
+    super(
+      'Cannot remove the last variant of an Active product — archive or draft it first.',
+    );
   }
 }
 
 export class LastCoverImageOfActiveProductError extends DomainError {
   readonly code = 'LAST_COVER_IMAGE_OF_ACTIVE_PRODUCT';
   constructor() {
-    super('Cannot remove the cover image of an Active product — archive or draft it first.');
+    super(
+      'Cannot remove the cover image of an Active product — archive or draft it first.',
+    );
   }
 }
 
@@ -262,6 +280,24 @@ export class MediaColorNotOnProductError extends DomainError {
   constructor(colorId: string) {
     super(
       `An image is set to a color (${colorId}) that none of this product's variants has. Pick one of the product's colors, or share the image with all colors.`,
+    );
+  }
+}
+
+export class ColorNoteNotOnProductError extends DomainError {
+  readonly code = 'COLOR_NOTE_NOT_ON_PRODUCT';
+  constructor(colorId: string) {
+    super(
+      `A note is set for a color (${colorId}) that none of this product's variants has. Add the color to the product first, or leave its note out.`,
+    );
+  }
+}
+
+export class ColorNoteGivenTwiceError extends DomainError {
+  readonly code = 'COLOR_NOTE_GIVEN_TWICE';
+  constructor(colorId: string) {
+    super(
+      `Color ${colorId} has more than one note. Give each color one note at most.`,
     );
   }
 }

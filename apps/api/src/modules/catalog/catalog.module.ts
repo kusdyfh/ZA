@@ -10,6 +10,7 @@ import { PRODUCT_VARIANT_REPOSITORY } from './domain/repositories/product-varian
 import { PRODUCT_VARIANT_SET_REPOSITORY } from './domain/repositories/product-variant-set.repository';
 import { PRODUCT_MEDIA_REPOSITORY } from './domain/repositories/product-media.repository';
 import { PRODUCT_SPECIFICATION_REPOSITORY } from './domain/repositories/product-specification.repository';
+import { PRODUCT_COLOR_NOTE_REPOSITORY } from './domain/repositories/product-color-note.repository';
 import { PRODUCT_RELATION_REPOSITORY } from './domain/repositories/product-relation.repository';
 
 import { PrismaCategoryRepository } from './infrastructure/repositories/prisma-category.repository';
@@ -22,6 +23,7 @@ import { PrismaSizeRepository } from './infrastructure/repositories/prisma-size.
 import { PrismaProductVariantRepository } from './infrastructure/repositories/prisma-product-variant.repository';
 import { PrismaProductMediaRepository } from './infrastructure/repositories/prisma-product-media.repository';
 import { PrismaProductSpecificationRepository } from './infrastructure/repositories/prisma-product-specification.repository';
+import { PrismaProductColorNoteRepository } from './infrastructure/repositories/prisma-product-color-note.repository';
 import { PrismaProductRelationRepository } from './infrastructure/repositories/prisma-product-relation.repository';
 
 import { CreateCategoryUseCase } from './application/use-cases/create-category.use-case';
@@ -76,6 +78,8 @@ import { ListProductMediaUseCase } from './application/use-cases/list-product-me
 
 import { SetProductSpecificationsUseCase } from './application/use-cases/set-product-specifications.use-case';
 import { ListProductSpecificationsUseCase } from './application/use-cases/list-product-specifications.use-case';
+import { SetProductColorNotesUseCase } from './application/use-cases/set-product-color-notes.use-case';
+import { ListProductColorNotesUseCase } from './application/use-cases/list-product-color-notes.use-case';
 
 import { UpdateProductContentUseCase } from './application/use-cases/update-product-content.use-case';
 
@@ -99,6 +103,7 @@ import { ProductVariantsController } from './http/product-variants.controller';
 import { ProductMediaController } from './http/product-media.controller';
 import { MediaUploadController } from './http/media-upload.controller';
 import { ProductSpecificationsController } from './http/product-specifications.controller';
+import { ProductColorNotesController } from './http/product-color-notes.controller';
 import { ProductRelationsController } from './http/product-relations.controller';
 import { CategoriesController } from './http/categories.controller';
 import { CollectionsController } from './http/collections.controller';
@@ -129,11 +134,18 @@ const REPOSITORY_PROVIDERS = [
     useClass: PrismaProductVariantRepository,
   },
   // The same Prisma repository also serves whole-set operations (the product builder).
-  { provide: PRODUCT_VARIANT_SET_REPOSITORY, useExisting: PRODUCT_VARIANT_REPOSITORY },
+  {
+    provide: PRODUCT_VARIANT_SET_REPOSITORY,
+    useExisting: PRODUCT_VARIANT_REPOSITORY,
+  },
   { provide: PRODUCT_MEDIA_REPOSITORY, useClass: PrismaProductMediaRepository },
   {
     provide: PRODUCT_SPECIFICATION_REPOSITORY,
     useClass: PrismaProductSpecificationRepository,
+  },
+  {
+    provide: PRODUCT_COLOR_NOTE_REPOSITORY,
+    useClass: PrismaProductColorNoteRepository,
   },
   {
     provide: PRODUCT_RELATION_REPOSITORY,
@@ -195,6 +207,9 @@ const USE_CASE_PROVIDERS = [
   SetProductSpecificationsUseCase,
   ListProductSpecificationsUseCase,
 
+  SetProductColorNotesUseCase,
+  ListProductColorNotesUseCase,
+
   UpdateProductContentUseCase,
 
   SetProductRelationsUseCase,
@@ -221,6 +236,7 @@ const USE_CASE_PROVIDERS = [
     ProductMediaController,
     MediaUploadController,
     ProductSpecificationsController,
+    ProductColorNotesController,
     ProductRelationsController,
     CategoriesController,
     CollectionsController,

@@ -53,11 +53,19 @@ export interface ProductSpecification {
   sortOrder: number;
 }
 
+/** A short note about one of the product's colors (e.g. a later delivery). */
+export interface ProductColorNote {
+  colorId: string;
+  note: string;
+}
+
 export interface PublicProductDetail {
   product: Product;
   variants: ProductVariant[];
   media: ProductMedia[];
   specifications: ProductSpecification[];
+  /** At most one per color. Absent from an API older than the color notes. */
+  colorNotes?: ProductColorNote[];
   related: Product[];
   crossSell: Product[];
   upSell: Product[];

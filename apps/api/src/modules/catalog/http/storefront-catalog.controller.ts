@@ -15,6 +15,7 @@ import { ProductResponseDto } from '../application/dto/product-response.dto';
 import { ProductVariantResponseDto } from '../application/dto/product-variant-response.dto';
 import { ProductMediaResponseDto } from '../application/dto/product-media-response.dto';
 import { ProductSpecificationResponseDto } from '../application/dto/product-specification-response.dto';
+import { ProductColorNoteResponseDto } from '../application/dto/product-color-note-response.dto';
 import { CollectionResponseDto } from '../application/dto/collection-response.dto';
 import { PRODUCT_STATUS } from '../domain/constants/product-status.constants';
 import type { ProductPlacementValue } from '../domain/constants/product-placement.constants';
@@ -129,6 +130,9 @@ export class StorefrontCatalogController {
       media: detail.media.map((item) => ProductMediaResponseDto.fromItem(item)),
       specifications: detail.specifications.map((item) =>
         ProductSpecificationResponseDto.fromItem(item),
+      ),
+      colorNotes: detail.colorNotes.map((item) =>
+        ProductColorNoteResponseDto.fromItem(item),
       ),
       related: detail.related.map((product) =>
         ProductResponseDto.fromDomain(product),

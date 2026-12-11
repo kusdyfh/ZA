@@ -33,6 +33,7 @@ import { ProductResponseDto } from '../application/dto/product-response.dto';
 import { ProductVariantResponseDto } from '../application/dto/product-variant-response.dto';
 import { ProductMediaResponseDto } from '../application/dto/product-media-response.dto';
 import { ProductSpecificationResponseDto } from '../application/dto/product-specification-response.dto';
+import { ProductColorNoteResponseDto } from '../application/dto/product-color-note-response.dto';
 import {
   paginate,
   type PaginatedResult,
@@ -45,6 +46,7 @@ class ProductDetailResponseDto {
   variants!: ProductVariantResponseDto[];
   media!: ProductMediaResponseDto[];
   specifications!: ProductSpecificationResponseDto[];
+  colorNotes!: ProductColorNoteResponseDto[];
 }
 
 /**
@@ -123,6 +125,9 @@ export class ProductsController {
       media: detail.media.map((item) => ProductMediaResponseDto.fromItem(item)),
       specifications: detail.specifications.map((item) =>
         ProductSpecificationResponseDto.fromItem(item),
+      ),
+      colorNotes: detail.colorNotes.map((item) =>
+        ProductColorNoteResponseDto.fromItem(item),
       ),
     };
   }

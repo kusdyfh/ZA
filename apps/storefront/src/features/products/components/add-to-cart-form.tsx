@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api/client';
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartDrawer } from '@/lib/cart/cart-drawer-context';
 import { useAddCartItemMutation } from '@/features/cart/api';
-import type { ProductVariant } from '../types';
+import type { ProductColorNote, ProductVariant } from '../types';
 import { VariantPicker } from './variant-picker';
 
 function describeError(error: unknown): string {
@@ -15,6 +15,8 @@ function describeError(error: unknown): string {
 
 export interface AddToCartFormProps {
   variants: ProductVariant[];
+  /** The store's note per color, shown while that color is picked. */
+  colorNotes?: ProductColorNote[];
   /** Controlled color, so the gallery can follow it. Uncontrolled when omitted. */
   selectedColorId?: string | null;
   onSelectColor?: (colorId: string) => void;
@@ -22,6 +24,7 @@ export interface AddToCartFormProps {
 
 export function AddToCartForm({
   variants,
+  colorNotes = [],
   selectedColorId: controlledColorId,
   onSelectColor,
 }: AddToCartFormProps) {
@@ -96,6 +99,10 @@ export function AddToCartForm({
       <VariantPicker
         variants={variants}
         selectedColorId={selectedColorId}
+        colorNote={
+          colorNotes.find((item) => item.colorId === selectedColorId)?.note ??
+          null
+        }
         selectedSizeId={selectedSizeId}
         onSelectColor={handleSelectColor}
         onSelectSize={setSelectedSizeId}

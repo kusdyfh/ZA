@@ -8,6 +8,39 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.26 — Products: a Note for Each Color (2026-12-11)
+
+The store can now attach a short note to any color of a product (a later
+delivery, limited stock), and shoppers see it on the product page when they
+pick that color (client request).
+
+- **Admin, product builder → Variants step.** Under the color chips, each
+  color the product comes in has an optional note field (200 characters at
+  most), so a note goes in right where the color is added. It saves with the
+  variants (they go first, since a note is only accepted for one of the
+  product's colors). Clearing the text removes the note, and an unticked
+  color's note is not sent. The review step's preview lists the notes under
+  the swatches.
+- **Storefront, product page.** The picked color's note shows under the
+  swatches in a soft gold box with an info icon. It is announced to screen
+  readers and takes its own text direction, so Arabic reads right to left.
+  A color with no note shows nothing.
+- **API.** New table `product_color_notes` (one note per product and color;
+  deleting the product or the color deletes it), migration
+  `20261211120000_product_color_notes`. New admin endpoints `GET`/`PUT
+  /v1/catalog/products/:productId/color-notes` (`products.view` /
+  `products.manage`); the PUT replaces the whole set, trims notes and drops
+  blank ones, and rejects an unknown color, a color the product isn't sold in,
+  or two notes for one color. Shoppers get the notes as `colorNotes` in the
+  public product detail (`GET /v1/catalog/storefront/products/:slug/detail`),
+  which only serves Active products; the admin `GET /v1/catalog/products/:id/detail`
+  carries them too.
+- Notes are per product, not on the color itself: the same shade can be late
+  for one product and in stock for another.
+- Specs: `set-product-color-notes.use-case.spec.ts` (new),
+  `get-public-product-detail.use-case.spec.ts`, the builder's `logic.spec.ts`,
+  `variant-picker.spec.tsx` (new) and `add-to-cart-form.spec.tsx`.
+
 ### Epic 14.25 — Storefront: Fewer Controls, a Smoother Hero (2026-12-11)
 
 The store shows a handful of products, and the pages themselves group them,
