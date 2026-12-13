@@ -22,6 +22,7 @@ import {
   Package,
   Coins,
   Type,
+  CaseSensitive,
   type LucideIcon,
 } from 'lucide-react';
 import { defineMessages } from './i18n/define-messages';
@@ -45,6 +46,7 @@ export const navMessages = defineMessages(
     reviews: 'Reviews',
     cms: 'CMS',
     homepageTexts: 'Homepage texts',
+    storeFonts: 'Store fonts',
     shipping: 'Shipping',
     shipments: 'Shipments',
     zones: 'Zones',
@@ -75,6 +77,7 @@ export const navMessages = defineMessages(
     reviews: 'التقييمات',
     cms: 'صفحات المتجر',
     homepageTexts: 'نصوص الصفحة الرئيسية',
+    storeFonts: 'خطوط المتجر',
     shipping: 'الشحن',
     shipments: 'الشحنات',
     zones: 'مناطق التوصيل',
@@ -142,6 +145,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'reviews', href: '/reviews', icon: Star },
       { label: 'cms', href: '/cms', icon: FileText },
       { label: 'homepageTexts', href: '/homepage-texts', icon: Type },
+      { label: 'storeFonts', href: '/store-fonts', icon: CaseSensitive },
     ],
   },
   {

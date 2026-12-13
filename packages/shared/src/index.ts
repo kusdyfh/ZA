@@ -6,3 +6,4 @@ export * from './iraq-locations';
 export * from './iraqi-phone';
 export * from './photo-alt-text';
 export * from './homepage-texts';
+export * from './store-fonts';

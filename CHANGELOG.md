@@ -8,6 +8,58 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.30 — Arabic Store Fonts (2026-12-13)
+
+Arabic text on the storefront now has its own fonts, chosen to sit beside
+ZA's (client request: as many fitting fonts as possible, Arabic first).
+Staff pick them on a new admin page. ZA's English fonts (Fraunces, Nunito
+Sans and Caveat) stay as they are.
+
+- **27 Arabic fonts for three uses** (`@za/shared` `store-fonts.ts`), all
+  from Google Fonts. Some fonts serve more than one use.
+  - Headings, beside Fraunces: 16 fonts. Recommended: El Messiri.
+  - Text and buttons, beside Nunito Sans: 16 fonts. Recommended: Rubik.
+  - Handwritten touches, beside Caveat: 6 fonts. Recommended: Aref Ruqaa.
+  - Each font was compared beside ZA's own. Nastaliq, Quran and colour
+    fonts, and very heavy or code-like display fonts, were left out.
+- **API.**
+  - A new `store_fonts` table holds one JSON document per store. Its
+    migration (`20261213140000_store_fonts`) runs by itself when the API
+    starts.
+  - Only the uses that differ from the recommended fonts are stored.
+  - `GET` and `PUT /v1/cms/store-fonts` need `content.manage`.
+    `GET /v1/storefront/cms/store-fonts` is public.
+  - `PUT` takes `{ fonts: { display, body, script } }`. A font that is not
+    on that use's list, a missing use or an extra field is refused with
+    `VALIDATION_FAILED` (400).
+- **Storefront.**
+  - Every page reads the choice on the server and keeps it for a minute,
+    so the static pages stay static. A saved choice shows within a minute
+    or two. If the API can't be reached, the recommended fonts are used.
+  - Each font stack is ZA's font, then the Arabic font: Latin letters keep
+    ZA's look and Arabic letters get the chosen font. This replaces the
+    device's own Arabic font (Epic 14.29).
+  - `next/font` serves all 27 fonts from the store itself (the CSP stays
+    `font-src 'self'`). A browser downloads only the fonts a page uses.
+  - Arabic text has no letter-spacing, which would pull joined letters
+    apart. Arabic headings and handwriting get a little more line height,
+    so wrapped lines don't touch.
+- **Admin.** «خطوط المتجر» is a new sidebar link in the Marketing group
+  (`/store-fonts`).
+  - A live preview shows a section of the store in the chosen fonts. A box
+    tries your own text in every font.
+  - Each use has a tab with its fonts as cards: the name, a sample beside
+    ZA's English font and a short description. The recommended font is
+    marked, and one button brings it back.
+  - An unsaved-changes bar appears, leaving with unsaved changes asks
+    first, and a link opens the store.
+- **Specs.**
+  - API: the use cases (4), and the two routes through the API's own
+    request pipeline (4).
+  - Storefront: the font stacks (3) and reading the choice (3).
+  - Admin: the page's form (5).
+- No new dependencies (`next/font` is part of Next.js).
+
 ### Epic 14.29 — Homepage Texts Editor (2026-12-13)
 
 Staff can now change the words of every homepage section from the admin:

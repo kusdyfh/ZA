@@ -331,6 +331,7 @@ model Store {
   // Printed order invoices.
   invoiceSettings InvoiceSettings?
   homepageTexts   HomepageTexts?
+  storeFonts      StoreFonts?
 
   @@map("stores")
 }
@@ -1377,6 +1378,22 @@ model HomepageTexts {
   updatedAt DateTime @updatedAt
 
   @@map("homepage_texts")
+}
+
+/// The Arabic fonts the storefront sets its Arabic text in, picked on the
+/// admin's Store fonts page. One row per store. `fonts` maps a role
+/// ("display", "body", "script") to a font id from @za/shared's
+/// store-fonts.ts and holds only the roles that differ from the defaults.
+/// No row, or a role missing from it, means the default font.
+model StoreFonts {
+  id        String   @id @default(cuid())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId   String   @unique
+  fonts     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("store_fonts")
 }
 
 // ---------------------------------------------------------------------------
