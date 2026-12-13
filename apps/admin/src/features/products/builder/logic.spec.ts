@@ -4,6 +4,7 @@ import { mediaSrc } from './media-preview';
 import {
   isAutoPhotoAlt,
   loadedPhotoAlt,
+  mediaToDraft,
   parseOverride,
   parseStock,
   stockChanges,
@@ -43,6 +44,7 @@ function media(overrides: Partial<DraftMedia> = {}): DraftMedia {
     altText: 'Pink scrub, front',
     isCover: false,
     colorId: null,
+    framing: { zoom: 1, offsetX: 0, offsetY: 0 },
     ...overrides,
   };
 }
@@ -323,8 +325,36 @@ describe('payloads', () => {
         altText: 'A',
         isCover: false,
         colorId: null,
+        framing: { zoom: 1, offsetX: 0, offsetY: 0 },
       },
     ]);
+  });
+
+  it("sends a photo's framing within the limits, and none for a video", () => {
+    expect(
+      toMediaPayload([
+        media({ framing: { zoom: 4, offsetX: -120, offsetY: 33.333 } }),
+        media({
+          type: 'VIDEO',
+          url: 'https://example.com/v.mp4',
+          framing: { zoom: 2, offsetX: 10, offsetY: 0 },
+        }),
+      ]).map((entry) => entry.framing),
+    ).toEqual([
+      { zoom: 3, offsetX: -100, offsetY: 33.3 },
+      { zoom: 1, offsetX: 0, offsetY: 0 },
+    ]);
+  });
+
+  it('shows a photo saved before framings existed whole', () => {
+    const draft = mediaToDraft({
+      type: 'IMAGE',
+      url: '/a.jpg',
+      altText: 'A',
+      isCover: true,
+      colorId: null,
+    });
+    expect(draft.framing).toEqual({ zoom: 1, offsetX: 0, offsetY: 0 });
   });
 });
 

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { clampPhotoFraming, DEFAULT_PHOTO_FRAMING } from '@za/shared';
 import { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import {
   PRODUCT_MEDIA_REPOSITORY,
@@ -40,7 +41,9 @@ export interface SetProductMediaInput {
  * An entry may name the `colorId` it shows (the storefront gallery filters
  * on it); every referenced color must exist in the current store and be
  * one of the product's own variant colors — an image for a color the
- * product isn't sold in would never be shown, so it is a mistake. Also
+ * product isn't sold in would never be shown, so it is a mistake. Each
+ * image's framing (its zoom and shift in the storefront's frame) is kept
+ * within @za/shared's limits; a video never has one. Also
  * keeps `Product.seo.ogImageUrl` synced to the cover image per
  * docs/product/03-PRODUCTS.md §SEO ("defaults to the primary product
  * image") — list/grid views only carry `ogImageUrl`, not the full media
@@ -53,7 +56,8 @@ export class SetProductMediaUseCase {
     private readonly media: ProductMediaRepository,
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
     @Inject(COLOR_REPOSITORY) private readonly colors: ColorRepository,
-    @Inject(PRODUCT_VARIANT_REPOSITORY) private readonly variants: ProductVariantRepository,
+    @Inject(PRODUCT_VARIANT_REPOSITORY)
+    private readonly variants: ProductVariantRepository,
     private readonly storeContext: StoreContext,
   ) {}
 
@@ -64,12 +68,20 @@ export class SetProductMediaUseCase {
       throw new ProductNotFoundError(input.productId);
     }
 
-    ProductPolicy.validateMediaSet(input.media);
-    ProductPolicy.assertActiveProductKeepsCoverImage(product, input.media);
+    const media = input.media.map((item) => ({
+      ...item,
+      framing:
+        item.type === PRODUCT_MEDIA_TYPE.IMAGE
+          ? clampPhotoFraming(item.framing)
+          : { ...DEFAULT_PHOTO_FRAMING },
+    }));
+
+    ProductPolicy.validateMediaSet(media);
+    ProductPolicy.assertActiveProductKeepsCoverImage(product, media);
 
     const colorIds = [
       ...new Set(
-        input.media
+        media
           .map((item) => item.colorId)
           .filter((id): id is string => id !== null),
       ),
@@ -81,7 +93,9 @@ export class SetProductMediaUseCase {
     }
     if (colorIds.length > 0) {
       const productColors = new Set(
-        (await this.variants.listByProduct(storeId, product.id)).map((variant) => variant.colorId),
+        (await this.variants.listByProduct(storeId, product.id)).map(
+          (variant) => variant.colorId,
+        ),
       );
       const stray = colorIds.find((colorId) => !productColors.has(colorId));
       if (stray) {
@@ -89,9 +103,9 @@ export class SetProductMediaUseCase {
       }
     }
 
-    await this.media.replaceForProduct(input.productId, input.media);
+    await this.media.replaceForProduct(input.productId, media);
 
-    const coverImage = input.media.find(
+    const coverImage = media.find(
       (item) => item.isCover && item.type === PRODUCT_MEDIA_TYPE.IMAGE,
     );
     const ogImageUrl = coverImage?.url ?? null;

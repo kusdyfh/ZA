@@ -94,6 +94,33 @@ describe('ProductGallery', () => {
       screen.queryByRole('button', { name: 'Next image' }),
     ).not.toBeInTheDocument();
   });
+
+  it('shows each photo, and its thumbnail, zoomed and moved by its framing', async () => {
+    const user = userEvent.setup();
+    const framed: ProductMedia[] = [
+      {
+        ...item('front', 0, null, true),
+        framing: { zoom: 1.2, offsetX: 0, offsetY: -5 },
+      },
+      item('back', 1, null),
+    ];
+    const { container } = render(
+      <ProductGallery media={framed} productName="Scrub" />,
+    );
+    const layerOf = (name: string) =>
+      screen.getByRole('img', { name }).parentElement as HTMLElement;
+
+    expect(layerOf('front').style.transform).toBe(
+      'translate(0%, -5%) scale(1.2)',
+    );
+    const thumbnailLayers = [
+      ...container.querySelectorAll<HTMLElement>('button img'),
+    ].map((image) => image.parentElement?.style.transform);
+    expect(thumbnailLayers).toEqual(['translate(0%, -5%) scale(1.2)', '']);
+
+    await user.click(screen.getByRole('button', { name: 'Next image' }));
+    expect(layerOf('back').style.transform).toBe('');
+  });
 });
 
 describe('ProductGallery photo descriptions', () => {

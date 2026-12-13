@@ -75,6 +75,7 @@ import { SyncProductVariantsUseCase } from './application/use-cases/sync-product
 
 import { SetProductMediaUseCase } from './application/use-cases/set-product-media.use-case';
 import { ListProductMediaUseCase } from './application/use-cases/list-product-media.use-case';
+import { GetCardPhotoFramingsUseCase } from './application/use-cases/get-card-photo-framings.use-case';
 
 import { SetProductSpecificationsUseCase } from './application/use-cases/set-product-specifications.use-case';
 import { ListProductSpecificationsUseCase } from './application/use-cases/list-product-specifications.use-case';
@@ -203,6 +204,7 @@ const USE_CASE_PROVIDERS = [
 
   SetProductMediaUseCase,
   ListProductMediaUseCase,
+  GetCardPhotoFramingsUseCase,
 
   SetProductSpecificationsUseCase,
   ListProductSpecificationsUseCase,

@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Shirt } from 'lucide-react';
 import { Heading } from '@za/ui';
@@ -11,7 +10,7 @@ import {
   formatCurrency,
   type HomepageTexts,
 } from '@za/shared';
-import { PRODUCT_PHOTO_FIT } from '@/features/products/photo-frame';
+import { ProductPhoto } from '@/features/products/components/product-photo';
 import { getProductPricing } from '@/features/products/pricing';
 import type { Product } from '@/features/products/types';
 import { Book } from './book';
@@ -170,12 +169,11 @@ function PhotoPage({
         />
         <div className="bg-brand-blush rounded-brand-md shadow-brand-tight relative h-full w-full overflow-hidden">
           {product.ogImageUrl ? (
-            <Image
+            <ProductPhoto
               src={product.ogImageUrl}
               alt={product.name}
-              fill
               sizes="260px"
-              className={PRODUCT_PHOTO_FIT}
+              framing={product.ogImageFraming}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center">

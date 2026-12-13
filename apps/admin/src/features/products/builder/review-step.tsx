@@ -2,7 +2,7 @@
 
 import { CheckCircle2, CircleAlert, CircleDashed } from 'lucide-react';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@za/ui';
-import { formatCurrency } from '@za/shared';
+import { cn, formatCurrency } from '@za/shared';
 import type { Color } from '@/features/colors/api';
 import type { Size } from '@/features/sizes/api';
 import {
@@ -16,7 +16,7 @@ import type { ProductColorNote } from '../color-notes-api';
 import { productMessages } from '../messages';
 import type { ProductStatus } from '../types';
 import type { DetailsValues } from './details-step';
-import { MediaPreview } from './media-preview';
+import { FramedPhotoLayer, STORE_FRAME_COLOUR } from './framed-photo';
 import {
   parseOverride,
   parseStock,
@@ -105,12 +105,20 @@ export function ReviewStep({
         </CardHeader>
         <CardContent>
           <div className="overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
-            <div className="relative aspect-[4/5] bg-neutral-100 dark:bg-neutral-800">
+            <div
+              className={cn(
+                // The store's own card frame: 3:4, the photo whole, as framed.
+                'relative aspect-[3/4] overflow-hidden',
+                cover
+                  ? STORE_FRAME_COLOUR
+                  : 'bg-neutral-100 dark:bg-neutral-800',
+              )}
+            >
               {cover ? (
-                <MediaPreview
+                <FramedPhotoLayer
                   url={cover.url}
                   alt={cover.altText}
-                  className="object-cover"
+                  framing={cover.framing}
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-sm text-neutral-500">

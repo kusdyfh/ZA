@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { DEFAULT_PHOTO_FRAMING } from '@za/shared';
 import { ListFeaturedProductsUseCase } from '../application/use-cases/list-featured-products.use-case';
 import { ListBestSellersUseCase } from '../application/use-cases/list-best-sellers.use-case';
 import { ListNewArrivalsUseCase } from '../application/use-cases/list-new-arrivals.use-case';
@@ -9,6 +10,7 @@ import { GetPublicProductDetailUseCase } from '../application/use-cases/get-publ
 import { ListPublicProductVariantsUseCase } from '../application/use-cases/list-public-product-variants.use-case';
 import { ListPublicCollectionsUseCase } from '../application/use-cases/list-public-collections.use-case';
 import { ListPublicCollectionProductsUseCase } from '../application/use-cases/list-public-collection-products.use-case';
+import { GetCardPhotoFramingsUseCase } from '../application/use-cases/get-card-photo-framings.use-case';
 import { PublicListProductsQueryDto } from '../application/dto/public-list-products-query.dto';
 import { PublicProductDetailResponseDto } from '../application/dto/public-product-detail-response.dto';
 import { ProductResponseDto } from '../application/dto/product-response.dto';
@@ -17,6 +19,7 @@ import { ProductMediaResponseDto } from '../application/dto/product-media-respon
 import { ProductSpecificationResponseDto } from '../application/dto/product-specification-response.dto';
 import { ProductColorNoteResponseDto } from '../application/dto/product-color-note-response.dto';
 import { CollectionResponseDto } from '../application/dto/collection-response.dto';
+import type { Product } from '../domain/entities/product.entity';
 import { PRODUCT_STATUS } from '../domain/constants/product-status.constants';
 import type { ProductPlacementValue } from '../domain/constants/product-placement.constants';
 import {
@@ -34,6 +37,9 @@ import { Public } from '../../../shared/decorators/public.decorator';
  * that never existed before — every route below still requires nothing
  * more than `@Public()`, and every one is a thin composition over
  * already-existing Catalog use-cases (ADR 0021 §2).
+ *
+ * Every product it returns carries `ogImageFraming`, how its photo sits in
+ * the storefront's frame (looked up per response in one query).
  */
 @ApiTags('Catalog — Storefront')
 @Public()
@@ -49,27 +55,25 @@ export class StorefrontCatalogController {
     private readonly listPublicProductVariants: ListPublicProductVariantsUseCase,
     private readonly listPublicCollections: ListPublicCollectionsUseCase,
     private readonly listPublicCollectionProducts: ListPublicCollectionProductsUseCase,
+    private readonly getCardPhotoFramings: GetCardPhotoFramingsUseCase,
   ) {}
 
   @Get('featured-products')
   @ApiOkResponse({ type: ProductResponseDto, isArray: true })
   async featuredProducts(): Promise<ProductResponseDto[]> {
-    const products = await this.listFeaturedProducts.execute();
-    return products.map((product) => ProductResponseDto.fromDomain(product));
+    return this.present(await this.listFeaturedProducts.execute());
   }
 
   @Get('best-sellers')
   @ApiOkResponse({ type: ProductResponseDto, isArray: true })
   async bestSellers(): Promise<ProductResponseDto[]> {
-    const products = await this.listBestSellers.execute();
-    return products.map((product) => ProductResponseDto.fromDomain(product));
+    return this.present(await this.listBestSellers.execute());
   }
 
   @Get('new-arrivals')
   @ApiOkResponse({ type: ProductResponseDto, isArray: true })
   async newArrivals(): Promise<ProductResponseDto[]> {
-    const products = await this.listNewArrivals.execute();
-    return products.map((product) => ProductResponseDto.fromDomain(product));
+    return this.present(await this.listNewArrivals.execute());
   }
 
   /**
@@ -101,10 +105,13 @@ export class StorefrontCatalogController {
     const dtos = products.map((product) =>
       ProductResponseDto.fromDomain(product),
     );
-    return paginate(dtos, query, {
+    const page = paginate(dtos, query, {
       searchableFields: ['name', 'sku'],
       sortableFields: ['name', 'price'],
     });
+    // Only the page's products are shown, so only theirs are looked up.
+    await this.addPhotoFramings(page.data);
+    return page;
   }
 
   @Get('products/:slug')
@@ -113,7 +120,9 @@ export class StorefrontCatalogController {
     @Param('slug') slug: string,
   ): Promise<ProductResponseDto> {
     const product = await this.getPublicProductBySlug.execute({ slug });
-    return ProductResponseDto.fromDomain(product);
+    const dto = ProductResponseDto.fromDomain(product);
+    await this.addPhotoFramings([dto]);
+    return dto;
   }
 
   @Get('products/:slug/detail')
@@ -122,8 +131,9 @@ export class StorefrontCatalogController {
     @Param('slug') slug: string,
   ): Promise<PublicProductDetailResponseDto> {
     const detail = await this.getPublicProductDetail.execute({ slug });
-    return {
-      product: ProductResponseDto.fromDomain(detail.product),
+    const toDto = (product: Product) => ProductResponseDto.fromDomain(product);
+    const response = {
+      product: toDto(detail.product),
       variants: detail.variants.map((variant) =>
         ProductVariantResponseDto.fromDomain(variant),
       ),
@@ -134,16 +144,17 @@ export class StorefrontCatalogController {
       colorNotes: detail.colorNotes.map((item) =>
         ProductColorNoteResponseDto.fromItem(item),
       ),
-      related: detail.related.map((product) =>
-        ProductResponseDto.fromDomain(product),
-      ),
-      crossSell: detail.crossSell.map((product) =>
-        ProductResponseDto.fromDomain(product),
-      ),
-      upSell: detail.upSell.map((product) =>
-        ProductResponseDto.fromDomain(product),
-      ),
+      related: detail.related.map(toDto),
+      crossSell: detail.crossSell.map(toDto),
+      upSell: detail.upSell.map(toDto),
     };
+    await this.addPhotoFramings([
+      response.product,
+      ...response.related,
+      ...response.crossSell,
+      ...response.upSell,
+    ]);
+    return response;
   }
 
   @Get('products/:productId/variants')
@@ -173,9 +184,25 @@ export class StorefrontCatalogController {
   async collectionProducts(
     @Param('id') id: string,
   ): Promise<ProductResponseDto[]> {
-    const products = await this.listPublicCollectionProducts.execute({
-      collectionId: id,
-    });
-    return products.map((product) => ProductResponseDto.fromDomain(product));
+    return this.present(
+      await this.listPublicCollectionProducts.execute({ collectionId: id }),
+    );
+  }
+
+  /** The products as responses, each with its photo's framing. */
+  private async present(products: Product[]): Promise<ProductResponseDto[]> {
+    const dtos = products.map((product) =>
+      ProductResponseDto.fromDomain(product),
+    );
+    await this.addPhotoFramings(dtos);
+    return dtos;
+  }
+
+  /** Sets each response's `ogImageFraming`: its cover's, or the default. */
+  private async addPhotoFramings(dtos: ProductResponseDto[]): Promise<void> {
+    const framings = await this.getCardPhotoFramings.execute(dtos);
+    for (const dto of dtos) {
+      dto.ogImageFraming = framings.get(dto.id) ?? { ...DEFAULT_PHOTO_FRAMING };
+    }
   }
 }

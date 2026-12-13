@@ -9,9 +9,9 @@ import { useAutoplay } from './use-autoplay';
 import { CreepyLink } from './creepy-link';
 import {
   PRODUCT_PHOTO_ASPECT,
-  PRODUCT_PHOTO_FIT,
   PRODUCT_PHOTO_SURFACE,
 } from '@/features/products/photo-frame';
+import { ProductPhoto } from '@/features/products/components/product-photo';
 import type { Product } from '@/features/products/types';
 import { Logo } from './logo';
 import {
@@ -319,12 +319,11 @@ export function BrandHero({
                   PRODUCT_PHOTO_SURFACE,
                 )}
               >
-                <Image
+                <ProductPhoto
                   src={product.ogImageUrl}
                   alt={product.name}
-                  fill
                   sizes="(min-width: 1024px) 112px, 80px"
-                  className={PRODUCT_PHOTO_FIT}
+                  framing={product.ogImageFraming}
                 />
               </div>
             </div>

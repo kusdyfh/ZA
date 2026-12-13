@@ -676,6 +676,13 @@ model ProductMedia {
   /// its photos, they simply become shared.
   color     Color?           @relation(fields: [colorId], references: [id], onDelete: SetNull)
   colorId   String?
+  /// How the photo sits in the storefront's 3:4 frame, set by staff so a
+  /// product's photos match (`PhotoFraming` in @za/shared): its zoom (1 =
+  /// whole photo) and its shift in % of the frame's width and height.
+  /// Always the default for a video.
+  zoom      Float            @default(1)
+  offsetX   Float            @default(0)
+  offsetY   Float            @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

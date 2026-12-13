@@ -57,6 +57,7 @@ const coverImage: ProductMediaItem = {
   sortOrder: 0,
   isCover: true,
   colorId: null,
+  framing: { zoom: 1, offsetX: 0, offsetY: 0 },
 };
 
 describe('ChangeProductStatusUseCase', () => {
@@ -91,6 +92,7 @@ describe('ChangeProductStatusUseCase', () => {
     media = {
       replaceForProduct: jest.fn(),
       listByProduct: jest.fn(),
+      listCoverImages: jest.fn(),
     };
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),

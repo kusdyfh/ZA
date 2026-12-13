@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, ShirtIcon } from 'lucide-react';
 import { Badge } from '@za/ui';
@@ -11,13 +10,10 @@ import {
   useRemoveWishlistItemMutation,
   useWishlistQuery,
 } from '@/features/wishlist/api';
-import {
-  PRODUCT_PHOTO_ASPECT,
-  PRODUCT_PHOTO_FIT,
-  PRODUCT_PHOTO_SURFACE,
-} from '../photo-frame';
+import { PRODUCT_PHOTO_ASPECT, PRODUCT_PHOTO_SURFACE } from '../photo-frame';
 import { getProductPricing } from '../pricing';
 import type { Product } from '../types';
+import { ProductPhoto } from './product-photo';
 
 export interface ProductCardProps {
   product: Product;
@@ -27,10 +23,10 @@ export interface ProductCardProps {
 /**
  * List views (featured/best-sellers/new-arrivals/shop/collection) only
  * return `ProductResponseDto`, which has no cover-media field — only
- * `ogImageUrl` (ADR 0021). Reused here as the card image rather than
- * fetching each product's media individually (would be an N+1 request
- * per grid, effectively re-implementing a listing endpoint client-side).
- * Falls back to a neutral placeholder when unset.
+ * `ogImageUrl` (ADR 0021) and that photo's framing. Reused here as the
+ * card image rather than fetching each product's media individually (would
+ * be an N+1 request per grid, effectively re-implementing a listing
+ * endpoint client-side). Falls back to a neutral placeholder when unset.
  */
 export function ProductCard({ product, className }: ProductCardProps) {
   const { isAuthenticated } = useCustomerAuth();
@@ -68,15 +64,12 @@ export function ProductCard({ product, className }: ProductCardProps) {
         )}
       >
         {product.ogImageUrl ? (
-          <Image
+          <ProductPhoto
             src={product.ogImageUrl}
             alt={product.name}
-            fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            className={cn(
-              PRODUCT_PHOTO_FIT,
-              'transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100',
-            )}
+            framing={product.ogImageFraming}
+            className="transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         ) : (
           <div className="text-brand-dusty flex h-full items-center justify-center dark:text-neutral-600">

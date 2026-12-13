@@ -1,4 +1,10 @@
-import { defaultPhotoAlt, isGeneratedName } from '@za/shared';
+import {
+  clampPhotoFraming,
+  defaultPhotoAlt,
+  DEFAULT_PHOTO_FRAMING,
+  isGeneratedName,
+  normalizePhotoFraming,
+} from '@za/shared';
 import type { ProductColorNote } from '../color-notes-api';
 import type { ProductMediaEntry } from '../media-api';
 import type { ProductVariant } from '../variants-api';
@@ -164,14 +170,28 @@ export function loadedPhotoAlt(
     : (altText ?? '');
 }
 
-export function mediaToDraft(entry: ProductMediaEntry): DraftMedia {
-  return { ...entry, key: newKey('media'), altText: entry.altText ?? '' };
+export function mediaToDraft(
+  entry: Omit<ProductMediaEntry, 'framing'> & {
+    framing?: ProductMediaEntry['framing'];
+  },
+): DraftMedia {
+  return {
+    ...entry,
+    key: newKey('media'),
+    altText: entry.altText ?? '',
+    framing: normalizePhotoFraming(entry.framing),
+  };
 }
 
+/** The body for PUT /catalog/products/:id/media. A video is never framed. */
 export function toMediaPayload(entries: DraftMedia[]): ProductMediaEntry[] {
   return entries.map(({ key: _key, ...entry }) => ({
     ...entry,
     url: entry.url.trim(),
     altText: entry.altText.trim(),
+    framing:
+      entry.type === 'IMAGE'
+        ? clampPhotoFraming(entry.framing)
+        : { ...DEFAULT_PHOTO_FRAMING },
   }));
 }

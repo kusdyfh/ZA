@@ -11,7 +11,9 @@
  *   frame's colour rather than showing as a white box. A white garment would
  *   take a blush tint too; give the frame a neutral colour here if white
  *   pieces arrive.
+ * - Staff can zoom and move each photo in the admin so a product's photos
+ *   match (`PhotoFraming` in @za/shared). `ProductPhoto` draws a photo this
+ *   way, its framing included.
  */
 export const PRODUCT_PHOTO_ASPECT = 'aspect-[3/4]';
 export const PRODUCT_PHOTO_SURFACE = 'bg-brand-blush';
-export const PRODUCT_PHOTO_FIT = 'object-contain mix-blend-multiply';

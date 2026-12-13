@@ -1,3 +1,4 @@
+import type { PhotoFraming } from '@za/shared';
 import type { Product } from '../../domain/entities/product.entity';
 import type { ProductPlacementValue } from '../../domain/constants/product-placement.constants';
 
@@ -23,6 +24,12 @@ export class ProductResponseDto {
   metaTitle!: string | null;
   metaDescription!: string | null;
   ogImageUrl!: string | null;
+  /**
+   * How the photo above sits in the storefront's frame (the framing staff
+   * gave the cover image). Sent by the storefront's catalog routes only;
+   * absent elsewhere.
+   */
+  ogImageFraming?: PhotoFraming;
 
   static fromDomain(product: Product): ProductResponseDto {
     const dto = new ProductResponseDto();

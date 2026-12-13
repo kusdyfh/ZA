@@ -1,15 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn, photoAltText } from '@za/shared';
-import {
-  PRODUCT_PHOTO_ASPECT,
-  PRODUCT_PHOTO_FIT,
-  PRODUCT_PHOTO_SURFACE,
-} from '../photo-frame';
+import { PRODUCT_PHOTO_ASPECT, PRODUCT_PHOTO_SURFACE } from '../photo-frame';
 import type { ProductMedia } from '../types';
+import { ProductPhoto } from './product-photo';
 
 const SWIPE_THRESHOLD_PX = 40;
 
@@ -157,14 +153,13 @@ function GalleryView({
             aria-label={describe(active)}
           />
         ) : (
-          <Image
+          <ProductPhoto
             key={active?.id}
             src={active?.url ?? ''}
             alt={active ? describe(active) : productName}
-            fill
             sizes="(min-width: 1152px) 540px, (min-width: 1024px) 50vw, 100vw"
+            framing={active?.framing}
             priority
-            className={PRODUCT_PHOTO_FIT}
           />
         )}
 
@@ -224,12 +219,11 @@ function GalleryView({
                   Video
                 </div>
               ) : (
-                <Image
+                <ProductPhoto
                   src={item.url}
                   alt=""
-                  fill
                   sizes="48px"
-                  className={PRODUCT_PHOTO_FIT}
+                  framing={item.framing}
                 />
               )}
             </button>

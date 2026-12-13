@@ -1,10 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Film,
+  Move,
   Star,
   Trash2,
   UploadCloud,
@@ -21,13 +22,21 @@ import {
   Spinner,
   useToast,
 } from '@za/ui';
-import { cn, defaultPhotoAlt, isGeneratedName } from '@za/shared';
+import {
+  cn,
+  defaultPhotoAlt,
+  DEFAULT_PHOTO_FRAMING,
+  isDefaultPhotoFraming,
+  isGeneratedName,
+  type PhotoFraming,
+} from '@za/shared';
 import { useApiErrorMessage, useMessages } from '@/lib/i18n';
 import type { Color } from '@/features/colors/api';
 import { uploadProductMediaFile } from '../media-api';
 import { productMessages } from '../messages';
-import { MediaPreview } from './media-preview';
+import { FramedPhoto } from './framed-photo';
 import { isAutoPhotoAlt, newKey, type DraftMedia } from './model';
+import { PhotoFramingDialog } from './photo-framing-dialog';
 import type { MediaField, StepCheck } from './validation';
 
 /**
@@ -67,10 +76,24 @@ export function MediaStep({
   const [uploading, setUploading] = useState<string[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
+  /** The photo the zoom & move dialog opened on; null while it is closed. */
+  const [framingKey, setFramingKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Uploads finish one by one; always build on the latest list.
   const latest = useRef(entries);
   latest.current = entries;
+  // Stable, so the dialog's focus handling doesn't run again on every edit.
+  const closeFraming = useCallback(() => setFramingKey(null), []);
+
+  function applyFramings(framings: Record<string, PhotoFraming>) {
+    onChange(
+      latest.current.map((entry) => {
+        const framing = framings[entry.key];
+        return framing ? { ...entry, framing } : entry;
+      }),
+    );
+    setFramingKey(null);
+  }
 
   function update(key: string, patch: Partial<DraftMedia>) {
     onChange(
@@ -115,6 +138,7 @@ export function MediaStep({
               altTextFromFileName(file.name) || defaultPhotoAlt(productName),
             isCover: !hasCover,
             colorId: null,
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
         ]);
       } catch (error) {
@@ -146,6 +170,7 @@ export function MediaStep({
         altText: '',
         isCover: false,
         colorId: null,
+        framing: { ...DEFAULT_PHOTO_FRAMING },
       },
     ]);
     setVideoUrl('');
@@ -226,7 +251,8 @@ export function MediaStep({
             </div>
           ))}
           <div className="flex items-end gap-2">
-            <div className="flex-1">
+            {/* min-w-0: lets the field shrink, so a phone screen doesn't scroll sideways. */}
+            <div className="min-w-0 flex-1">
               <Input
                 label={t.videoByAddress}
                 dir="ltr"
@@ -301,15 +327,16 @@ export function MediaStep({
                     : 'border-neutral-200 dark:border-neutral-800',
                 )}
               >
-                <div className="relative aspect-[4/3] bg-neutral-100 dark:bg-neutral-800">
+                <div className="relative">
                   {entry.type === 'IMAGE' ? (
-                    <MediaPreview
+                    // As the store will show it: a 3:4 frame, zoomed and moved as set.
+                    <FramedPhoto
                       url={entry.url}
                       alt={entry.altText}
-                      className="object-contain"
+                      framing={entry.framing}
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-neutral-400">
+                    <div className="flex aspect-[3/4] items-center justify-center bg-neutral-100 text-neutral-400 dark:bg-neutral-800">
                       <Film className="h-8 w-8" aria-hidden="true" />
                     </div>
                   )}
@@ -321,6 +348,26 @@ export function MediaStep({
                   <span className="absolute end-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">
                     {index + 1}
                   </span>
+                  {entry.type === 'IMAGE' && (
+                    <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+                      {isDefaultPhotoFraming(entry.framing) ? (
+                        <span />
+                      ) : (
+                        <span className="rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-neutral-700 shadow-sm dark:bg-neutral-900/90 dark:text-neutral-200">
+                          {t.adjusted}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setFramingKey(entry.key)}
+                        aria-label={t.adjustPhoto(index + 1)}
+                        className="focus-visible:shadow-focus flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-neutral-800 shadow-sm transition-colors hover:bg-white focus-visible:outline-none dark:bg-neutral-900/90 dark:text-neutral-100 dark:hover:bg-neutral-900"
+                      >
+                        <Move className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t.adjust}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col gap-3 p-3">
                   {entry.type === 'VIDEO' && (
@@ -448,6 +495,24 @@ export function MediaStep({
           </ul>
         </Callout>
       )}
+
+      <PhotoFramingDialog
+        photos={entries.flatMap((entry) =>
+          entry.type === 'IMAGE'
+            ? [
+                {
+                  key: entry.key,
+                  url: entry.url,
+                  altText: entry.altText,
+                  framing: entry.framing,
+                },
+              ]
+            : [],
+        )}
+        openKey={framingKey}
+        onClose={closeFraming}
+        onApply={applyFramings}
+      />
     </div>
   );
 }

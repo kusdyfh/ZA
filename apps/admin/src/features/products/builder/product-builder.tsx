@@ -226,6 +226,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
             : (item.altText ?? ''),
         isCover: item.isCover,
         colorId: item.colorId,
+        framing: item.framing,
       }),
     );
     setMedia(entries);

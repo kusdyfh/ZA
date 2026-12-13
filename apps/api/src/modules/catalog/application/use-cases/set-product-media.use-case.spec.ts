@@ -1,3 +1,4 @@
+import { DEFAULT_PHOTO_FRAMING } from '@za/shared';
 import { SetProductMediaUseCase } from './set-product-media.use-case';
 import type { ProductMediaRepository } from '../../domain/repositories/product-media.repository';
 import type { ProductRepository } from '../../domain/repositories/product.repository';
@@ -61,7 +62,11 @@ describe('SetProductMediaUseCase', () => {
   let useCase: SetProductMediaUseCase;
 
   beforeEach(() => {
-    media = { replaceForProduct: jest.fn(), listByProduct: jest.fn() };
+    media = {
+      replaceForProduct: jest.fn(),
+      listByProduct: jest.fn(),
+      listCoverImages: jest.fn(),
+    };
     products = {
       create: jest.fn(),
       save: jest.fn(),
@@ -118,12 +123,55 @@ describe('SetProductMediaUseCase', () => {
         altText: 'A',
         isCover: true,
         colorId: null,
+        framing: { ...DEFAULT_PHOTO_FRAMING },
       },
     ];
 
     await useCase.execute({ productId: 'prod-1', media: entries });
 
     expect(media.replaceForProduct).toHaveBeenCalledWith('prod-1', entries);
+  });
+
+  it("stores each image's framing, kept within the limits, and none for a video", async () => {
+    products.findById.mockResolvedValue(buildProduct());
+
+    await useCase.execute({
+      productId: 'prod-1',
+      media: [
+        {
+          type: PRODUCT_MEDIA_TYPE.IMAGE,
+          url: 'https://example.com/a.jpg',
+          altText: 'A',
+          isCover: true,
+          colorId: null,
+          framing: { zoom: 1.256, offsetX: -12.34, offsetY: 7.06 },
+        },
+        {
+          type: PRODUCT_MEDIA_TYPE.IMAGE,
+          url: 'https://example.com/b.jpg',
+          altText: 'B',
+          isCover: false,
+          colorId: null,
+          // At zoom 1 a photo's centre stays inside the frame: 50% at most.
+          framing: { zoom: 1, offsetX: 80, offsetY: -90 },
+        },
+        {
+          type: PRODUCT_MEDIA_TYPE.VIDEO,
+          url: 'https://example.com/c.mp4',
+          altText: null,
+          isCover: false,
+          colorId: null,
+          framing: { zoom: 2, offsetX: 10, offsetY: 10 },
+        },
+      ],
+    });
+
+    const stored = media.replaceForProduct.mock.calls[0]![1];
+    expect(stored.map((item) => item.framing)).toEqual([
+      { zoom: 1.26, offsetX: -12.3, offsetY: 7.1 },
+      { zoom: 1, offsetX: 50, offsetY: -50 },
+      { zoom: 1, offsetX: 0, offsetY: 0 },
+    ]);
   });
 
   it('rejects an image with no alt text before writing anything', async () => {
@@ -138,6 +186,7 @@ describe('SetProductMediaUseCase', () => {
             altText: null,
             isCover: false,
             colorId: null,
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
         ],
       }),
@@ -157,6 +206,7 @@ describe('SetProductMediaUseCase', () => {
             altText: 'A',
             isCover: true,
             colorId: null,
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
           {
             type: PRODUCT_MEDIA_TYPE.IMAGE,
@@ -164,6 +214,7 @@ describe('SetProductMediaUseCase', () => {
             altText: 'B',
             isCover: true,
             colorId: null,
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
         ],
       }),
@@ -184,6 +235,7 @@ describe('SetProductMediaUseCase', () => {
             altText: 'A',
             isCover: false,
             colorId: null,
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
         ],
       }),
@@ -200,6 +252,7 @@ describe('SetProductMediaUseCase', () => {
         altText: 'A',
         isCover: true,
         colorId: 'color-1',
+        framing: { ...DEFAULT_PHOTO_FRAMING },
       },
       {
         type: PRODUCT_MEDIA_TYPE.IMAGE,
@@ -207,6 +260,7 @@ describe('SetProductMediaUseCase', () => {
         altText: 'B',
         isCover: false,
         colorId: 'color-1',
+        framing: { ...DEFAULT_PHOTO_FRAMING },
       },
     ];
 
@@ -230,6 +284,7 @@ describe('SetProductMediaUseCase', () => {
             altText: 'A',
             isCover: true,
             colorId: 'color-2',
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
         ],
       }),
@@ -250,6 +305,7 @@ describe('SetProductMediaUseCase', () => {
           altText: 'A',
           isCover: true,
           colorId: null,
+          framing: { ...DEFAULT_PHOTO_FRAMING },
         },
       ],
     });
@@ -269,6 +325,7 @@ describe('SetProductMediaUseCase', () => {
             altText: 'A',
             isCover: true,
             colorId: 'ghost',
+            framing: { ...DEFAULT_PHOTO_FRAMING },
           },
         ],
       }),
@@ -291,6 +348,7 @@ describe('SetProductMediaUseCase', () => {
           altText: 'Not cover',
           isCover: false,
           colorId: null,
+          framing: { ...DEFAULT_PHOTO_FRAMING },
         },
         {
           type: PRODUCT_MEDIA_TYPE.IMAGE,
@@ -298,6 +356,7 @@ describe('SetProductMediaUseCase', () => {
           altText: 'Cover',
           isCover: true,
           colorId: null,
+          framing: { ...DEFAULT_PHOTO_FRAMING },
         },
       ],
     });
@@ -336,6 +395,7 @@ describe('SetProductMediaUseCase', () => {
           altText: 'Cover',
           isCover: true,
           colorId: null,
+          framing: { ...DEFAULT_PHOTO_FRAMING },
         },
       ],
     });

@@ -1,3 +1,5 @@
+import type { PhotoFraming } from '@za/shared';
+
 export const PRODUCT_STATUSES = ['DRAFT', 'ACTIVE', 'ARCHIVED'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
@@ -22,6 +24,8 @@ export interface Product {
   metaTitle: string | null;
   metaDescription: string | null;
   ogImageUrl: string | null;
+  /** How that photo sits in its frame. Absent from an API older than photo framings. */
+  ogImageFraming?: PhotoFraming;
 }
 
 export interface ProductVariant {
@@ -44,6 +48,8 @@ export interface ProductMedia {
   sortOrder: number;
   isCover: boolean;
   colorId: string | null;
+  /** How the photo sits in its frame. Absent from an API older than photo framings. */
+  framing?: PhotoFraming;
 }
 
 export interface ProductSpecification {

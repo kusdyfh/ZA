@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PhotoFraming } from '@za/shared';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { getStoredAuth } from '@/lib/auth/token-storage';
 
@@ -13,6 +14,8 @@ export interface ProductMedia {
   sortOrder: number;
   isCover: boolean;
   colorId: string | null;
+  /** How the photo sits in the store's frame. Absent from an API older than photo framings. */
+  framing?: PhotoFraming;
 }
 
 export interface ProductMediaEntry {
@@ -22,6 +25,8 @@ export interface ProductMediaEntry {
   isCover: boolean;
   /** The color this image shows; null when shared by every color. */
   colorId: string | null;
+  /** How the photo sits in the store's frame: its zoom and how far it is moved. */
+  framing: PhotoFraming;
 }
 
 const QUERY_KEY = 'product-media';

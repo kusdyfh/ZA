@@ -1,3 +1,4 @@
+import type { PhotoFraming } from '@za/shared';
 import type { ProductMediaTypeValue } from '../constants/product-media-type.constants';
 
 export const PRODUCT_MEDIA_REPOSITORY = Symbol('PRODUCT_MEDIA_REPOSITORY');
@@ -12,6 +13,8 @@ export interface ProductMediaItem {
   isCover: boolean;
   /** The color this image shows; null = shared by every color of the product. */
   colorId: string | null;
+  /** How the photo sits in the storefront's frame; the default for a video. */
+  framing: PhotoFraming;
 }
 
 export interface ProductMediaInput {
@@ -20,6 +23,7 @@ export interface ProductMediaInput {
   altText: string | null;
   isCover: boolean;
   colorId: string | null;
+  framing: PhotoFraming;
 }
 
 /**
@@ -34,4 +38,6 @@ export interface ProductMediaRepository {
     media: ProductMediaInput[],
   ): Promise<void>;
   listByProduct(productId: string): Promise<ProductMediaItem[]>;
+  /** The cover image of each of these products that has one, in one query. */
+  listCoverImages(productIds: string[]): Promise<ProductMediaItem[]>;
 }
