@@ -42,7 +42,10 @@ export function CalligraphyCard({
       aria-label={eyebrow ?? text}
     >
       {eyebrow && (
-        <p className="font-script text-brand-berry mb-4 text-center text-2xl">
+        <p
+          dir="auto"
+          className="font-script text-brand-berry mb-4 text-center text-2xl"
+        >
           {eyebrow}
         </p>
       )}

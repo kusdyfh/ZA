@@ -8,6 +8,55 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.29 — Homepage Texts Editor (2026-12-13)
+
+Staff can now change the words of every homepage section from the admin:
+the book (The ZA Edit), the art wall and all the others (client request).
+The pictures, the products and the page's layout stay as they are.
+
+- **One list of texts** (`@za/shared` `homepage-texts.ts`). It holds the 83
+  editable texts in 12 sections, in page order. Each has its original
+  English text and a length limit: labels 40 characters, lines 120,
+  paragraphs 400. The API, the storefront and the admin all read this list.
+  An empty text shows the original, spacing is tidied to one line, and
+  unknown keys are dropped.
+- **API.**
+  - A new `homepage_texts` table holds one JSON document per store. Its
+    migration (`20261213120000_homepage_texts`) runs by itself when the API
+    starts.
+  - Only the texts that differ from the originals are stored. A later change
+    to an original therefore still reaches every text nobody edited.
+  - `GET` and `PUT /v1/cms/homepage-texts` need `content.manage`, like the
+    CMS pages. `GET /v1/storefront/cms/homepage-texts` is public.
+  - A text over its limit is refused with `HOMEPAGE_TEXT_TOO_LONG` (400),
+    which names the field.
+- **Admin.** «نصوص الصفحة الرئيسية» is a new sidebar link in the Marketing
+  group (`/homepage-texts`).
+  - There is one card per section, in page order. Each card says where its
+    section sits, and each field says where its text shows.
+  - An edited field shows its original text and a button to restore it. A
+    whole section can be restored too.
+  - An unsaved-changes bar appears, leaving with unsaved changes asks first,
+    and a link opens the homepage.
+  - `HOMEPAGE_TEXT_TOO_LONG` has an Arabic message.
+- **Storefront.**
+  - The homepage loads its texts on the server with the rest of the page, so
+    the old text never flashes. It shows the originals if the API can't be
+    reached.
+  - Every editable text has `dir="auto"`, so Arabic reads right to left.
+  - The storefront's fonts are Latin-only, so Arabic text shows in the
+    device's own Arabic font.
+  - The book's first-page title no longer counts the pieces. It now reads
+    "Soft pieces, one calm shift".
+  - The hero's second line is not editable: only screen readers read it.
+- **Specs.**
+  - API: the use cases (5), and the two routes through the API's own request
+    pipeline (4).
+  - Storefront: the lookbook, newsletter and rotating artwork (3 new, 2
+    updated).
+  - Admin: the form (6) and its helpers (4).
+- No new dependencies.
+
 ### Epic 14.28 — Product Photos Shown Whole (2026-12-13)
 
 The store's photos are 3:4 portraits of a whole scrub set on white

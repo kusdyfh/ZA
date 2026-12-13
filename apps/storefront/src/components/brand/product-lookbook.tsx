@@ -5,7 +5,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Shirt } from 'lucide-react';
 import { Heading } from '@za/ui';
-import { cn, formatCurrency } from '@za/shared';
+import {
+  cn,
+  DEFAULT_HOMEPAGE_TEXTS,
+  formatCurrency,
+  type HomepageTexts,
+} from '@za/shared';
 import { PRODUCT_PHOTO_FIT } from '@/features/products/photo-frame';
 import { getProductPricing } from '@/features/products/pricing';
 import type { Product } from '@/features/products/types';
@@ -18,8 +23,12 @@ import { DoodleUnderline, PaperTape, Sparkle, TwinkleStar } from './decorative';
 export interface ProductLookbookProps {
   /** Up to three products; only the first three are shown. */
   products: Product[];
+  /** The homepage texts; the book reads its `lookbook.*` fields. */
+  texts?: Readonly<HomepageTexts>;
   className?: string;
 }
+
+type Texts = Readonly<HomepageTexts>;
 
 const MAX_PRODUCTS = 3;
 const PAGE_WIDTH = 260;
@@ -60,7 +69,7 @@ function Page({
   );
 }
 
-function CoverFace() {
+function CoverFace({ texts }: { texts: Texts }) {
   return (
     <div className="bg-brand-plum text-brand-paper relative h-full w-full overflow-hidden">
       <div
@@ -81,12 +90,12 @@ function CoverFace() {
         >
           <Logo variant="wordmark" className="h-16" />
         </div>
-        <div>
+        <div dir="auto">
           <p className="font-script text-brand-petal-100 text-4xl leading-none">
-            The ZA Edit
+            {texts['lookbook.coverTitle']}
           </p>
           <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-white/70">
-            Lookbook
+            {texts['lookbook.coverSubtitle']}
           </p>
         </div>
         <Sparkle className="text-brand-gold h-4 w-4" />
@@ -95,41 +104,54 @@ function CoverFace() {
   );
 }
 
-function InsideCover() {
+function InsideCover({ texts }: { texts: Texts }) {
   return (
     <Page side="left" className="bg-brand-blush items-center justify-center">
       <Logo variant="wordmark" loading="eager" className="h-28" />
       <DoodleUnderline className="text-brand-petal-300 mt-4" />
-      <p className="font-script text-brand-berry mt-3 text-2xl">
-        for long shifts
+      <p dir="auto" className="font-script text-brand-berry mt-3 text-2xl">
+        {texts['lookbook.insideCover']}
       </p>
     </Page>
   );
 }
 
-function IntroPage({ count }: { count: number }) {
+function IntroPage({ texts }: { texts: Texts }) {
   return (
     <Page side="right" className="items-center justify-center px-7 text-center">
       <Sparkle className="text-brand-gold h-5 w-5" />
-      <p className="font-script text-brand-berry mt-3 text-2xl">
-        Meet the edit
+      <p dir="auto" className="font-script text-brand-berry mt-3 text-2xl">
+        {texts['lookbook.introEyebrow']}
       </p>
-      <h3 className="font-display text-brand-ink mt-2 text-2xl font-semibold leading-tight">
-        {count === 1 ? 'One piece' : `${count} pieces`}, one calm shift
+      <h3
+        dir="auto"
+        className="font-display text-brand-ink mt-2 text-2xl font-semibold leading-tight"
+      >
+        {texts['lookbook.introTitle']}
       </h3>
       <DoodleUnderline className="text-brand-petal-300 mt-3" />
-      <p className="text-brand-mauve mt-4 text-[15px] leading-relaxed">
-        Chosen for the way real days go: soft fabric, thoughtful pockets, room
-        to move.
+      <p
+        dir="auto"
+        className="text-brand-mauve mt-4 text-[15px] leading-relaxed"
+      >
+        {texts['lookbook.introText']}
       </p>
-      <p className="font-script text-brand-plum mt-5 text-xl">
-        Turn the page →
+      <p dir="auto" className="font-script text-brand-plum mt-5 text-xl">
+        {texts['lookbook.introNext']}
       </p>
     </Page>
   );
 }
 
-function PhotoPage({ product, index }: { product: Product; index: number }) {
+function PhotoPage({
+  product,
+  index,
+  lookLabel,
+}: {
+  product: Product;
+  index: number;
+  lookLabel: string;
+}) {
   return (
     <Page side="left" className="p-5">
       <p className="font-display text-brand-plum text-sm font-semibold tracking-widest">
@@ -157,14 +179,25 @@ function PhotoPage({ product, index }: { product: Product; index: number }) {
           )}
         </div>
       </div>
-      <p className="font-script text-brand-berry mt-3 text-center text-xl">
-        Look {pad(index + 1)}
+      <p
+        dir="auto"
+        className="font-script text-brand-berry mt-3 text-center text-xl"
+      >
+        {lookLabel} {pad(index + 1)}
       </p>
     </Page>
   );
 }
 
-function DetailsPage({ product, index }: { product: Product; index: number }) {
+function DetailsPage({
+  product,
+  index,
+  shopLabel,
+}: {
+  product: Product;
+  index: number;
+  shopLabel: string;
+}) {
   const pricing = getProductPricing(product);
   const money = (amount: number) =>
     formatCurrency(amount, { currency: product.currency });
@@ -204,50 +237,64 @@ function DetailsPage({ product, index }: { product: Product; index: number }) {
       <div className="mt-auto">
         <Link
           href={`/products/${product.slug}`}
+          dir="auto"
           className="rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight hover:bg-brand-berry focus-visible:shadow-focus inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold outline-none"
         >
-          Shop this piece
+          {shopLabel}
         </Link>
       </div>
     </Page>
   );
 }
 
-function ClosingNote() {
+function ClosingNote({ texts }: { texts: Texts }) {
   return (
     <Page side="left" className="items-center justify-center px-7 text-center">
-      <p className="font-script text-brand-ink text-3xl leading-snug">
-        &ldquo;Clothes that show up for you the way you show up for everyone
-        else.&rdquo;
+      <p
+        dir="auto"
+        className="font-script text-brand-ink text-3xl leading-snug"
+      >
+        &ldquo;{texts['lookbook.quote']}&rdquo;
       </p>
       <DoodleUnderline className="text-brand-petal-300 mt-4" />
-      <p className="text-brand-mauve mt-3 text-xs uppercase tracking-wide">
-        The ZA Store Philosophy
+      <p
+        dir="auto"
+        className="text-brand-mauve mt-3 text-xs uppercase tracking-wide"
+      >
+        {texts['lookbook.quoteBy']}
       </p>
     </Page>
   );
 }
 
-function EndPage({ onRestart }: { onRestart: () => void }) {
+function EndPage({
+  texts,
+  onRestart,
+}: {
+  texts: Texts;
+  onRestart: () => void;
+}) {
   return (
     <Page side="right" className="items-center justify-center px-7 text-center">
       <TwinkleStar className="text-brand-gold h-6 w-6" />
-      <p className="font-script text-brand-berry mt-3 text-3xl">
-        That&rsquo;s the edit
+      <p dir="auto" className="font-script text-brand-berry mt-3 text-3xl">
+        {texts['lookbook.endTitle']}
       </p>
       <div className="mt-6 flex flex-col items-center gap-3">
         <Link
           href="/shop"
+          dir="auto"
           className="rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight hover:bg-brand-berry focus-visible:shadow-focus inline-flex items-center px-6 py-2.5 text-sm font-semibold outline-none"
         >
-          Shop all
+          {texts['lookbook.shopAll']}
         </Link>
         <button
           type="button"
+          dir="auto"
           onClick={onRestart}
           className="text-brand-plum hover:bg-brand-blush focus-visible:shadow-focus rounded-brand-pill px-4 py-1.5 text-sm font-semibold outline-none"
         >
-          Read again
+          {texts['lookbook.readAgain']}
         </button>
       </div>
     </Page>
@@ -260,23 +307,35 @@ function EndPage({ onRestart }: { onRestart: () => void }) {
  * link to its page on the right; a cover, an intro page and a closing note
  * frame them. Renders nothing without products.
  */
-export function ProductLookbook({ products, className }: ProductLookbookProps) {
+export function ProductLookbook({
+  products,
+  texts = DEFAULT_HOMEPAGE_TEXTS,
+  className,
+}: ProductLookbookProps) {
   const shown = products.slice(0, MAX_PRODUCTS);
   if (shown.length === 0) return null;
 
+  const lookLabel = texts['lookbook.look'];
+  const shopLabel = texts['lookbook.shopPiece'];
   // sheets[i].back and sheets[i + 1].front form a spread, so a product's photo
   // is the back of one sheet and its details the front of the next.
   const sheets: BookSheet[] = [
     {
-      front: <IntroPage count={shown.length} />,
-      back: <PhotoPage product={shown[0]!} index={0} />,
+      front: <IntroPage texts={texts} />,
+      back: <PhotoPage product={shown[0]!} index={0} lookLabel={lookLabel} />,
     },
     ...shown.map((product, index): BookSheet => ({
-      front: <DetailsPage product={product} index={index} />,
+      front: (
+        <DetailsPage product={product} index={index} shopLabel={shopLabel} />
+      ),
       back: shown[index + 1] ? (
-        <PhotoPage product={shown[index + 1]!} index={index + 1} />
+        <PhotoPage
+          product={shown[index + 1]!}
+          index={index + 1}
+          lookLabel={lookLabel}
+        />
       ) : (
-        <ClosingNote />
+        <ClosingNote texts={texts} />
       ),
     })),
   ];
@@ -286,24 +345,30 @@ export function ProductLookbook({ products, className }: ProductLookbookProps) {
       className={cn('bg-brand-blush py-section-y overflow-hidden', className)}
     >
       <div className="mb-10 text-center">
-        <p className="font-script text-brand-berry text-2xl">Turn the page</p>
+        <p dir="auto" className="font-script text-brand-berry text-2xl">
+          {texts['lookbook.eyebrow']}
+        </p>
         <Heading
           level={2}
           as="h2"
+          dir="auto"
           className="text-brand-ink dark:text-brand-ink"
         >
-          The ZA Edit
+          {texts['lookbook.title']}
         </Heading>
       </div>
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Book
-          label="The ZA Edit lookbook"
+          label={`${texts['lookbook.title']} — ${texts['lookbook.coverSubtitle']}`}
+          openHint={texts['lookbook.coverHint']}
           pageWidth={PAGE_WIDTH}
           pageHeight={PAGE_HEIGHT}
-          cover={<CoverFace />}
-          insideCover={<InsideCover />}
+          cover={<CoverFace texts={texts} />}
+          insideCover={<InsideCover texts={texts} />}
           sheets={sheets}
-          endPage={({ restart }) => <EndPage onRestart={restart} />}
+          endPage={({ restart }) => (
+            <EndPage texts={texts} onRestart={restart} />
+          )}
         />
       </div>
     </section>

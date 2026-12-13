@@ -131,6 +131,7 @@ export function DressShowcase({ slides }: DressShowcaseProps) {
             </div>
             <p
               aria-live="polite"
+              dir="auto"
               className="font-script text-brand-berry text-2xl"
             >
               {active.label}

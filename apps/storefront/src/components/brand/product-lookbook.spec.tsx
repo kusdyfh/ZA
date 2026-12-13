@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { DEFAULT_HOMEPAGE_TEXTS } from '@za/shared';
 import { ProductLookbook } from './product-lookbook';
 import type { Product } from '@/features/products/types';
 
@@ -54,7 +55,8 @@ const products = [
   makeProduct({ id: 'p4', name: 'Fourth Piece', slug: 'fourth-piece' }),
 ];
 
-const book = () => screen.getByRole('group', { name: 'The ZA Edit lookbook' });
+const book = () =>
+  screen.getByRole('group', { name: 'The ZA Edit — Lookbook' });
 
 async function openAndTurn(
   user: ReturnType<typeof userEvent.setup>,
@@ -112,12 +114,43 @@ describe('ProductLookbook', () => {
     expect(screen.queryByText('Fourth Piece')).not.toBeInTheDocument();
   });
 
-  it('introduces the edit with the number of pieces', async () => {
+  it('introduces the edit', async () => {
     const user = userEvent.setup();
     render(<ProductLookbook products={products} />);
     await user.click(screen.getByRole('button', { name: /open the book/i }));
 
-    expect(screen.getByText('3 pieces, one calm shift')).toBeInTheDocument();
+    expect(screen.getByText('Soft pieces, one calm shift')).toBeInTheDocument();
+  });
+
+  it('shows the texts set in the admin, reading Arabic right to left', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductLookbook
+        products={products}
+        texts={{
+          ...DEFAULT_HOMEPAGE_TEXTS,
+          'lookbook.eyebrow': 'قلّبي الصفحات',
+          'lookbook.title': 'مختارات ZA',
+          'lookbook.coverHint': 'اضغطي على الغلاف',
+          'lookbook.introTitle': 'قطع ناعمة لشفت هادئ',
+          'lookbook.look': 'إطلالة',
+          'lookbook.shopPiece': 'تسوّقي القطعة',
+        }}
+      />,
+    );
+
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'مختارات ZA',
+    });
+    expect(heading).toHaveAttribute('dir', 'auto');
+    expect(screen.getByText('قلّبي الصفحات')).toBeInTheDocument();
+    expect(screen.getByText('اضغطي على الغلاف')).toBeInTheDocument();
+
+    await openAndTurn(user, 1);
+    expect(screen.getByText('قطع ناعمة لشفت هادئ')).toBeInTheDocument();
+    expect(screen.getByText('إطلالة 01')).toBeInTheDocument();
+    expect(screen.getAllByText('تسوّقي القطعة')[0]).toBeInTheDocument();
   });
 
   it('gives each product a spread: its photo, then its details and a link to its page', async () => {
@@ -206,7 +239,7 @@ describe('ProductLookbook', () => {
     render(<ProductLookbook products={[products[0]!]} />);
     await user.click(screen.getByRole('button', { name: /open the book/i }));
 
-    expect(screen.getByText('One piece, one calm shift')).toBeInTheDocument();
+    expect(screen.getByText('Soft pieces, one calm shift')).toBeInTheDocument();
     expect(book()).toBeInTheDocument();
   });
 });

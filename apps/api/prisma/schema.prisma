@@ -330,6 +330,7 @@ model Store {
 
   // Printed order invoices.
   invoiceSettings InvoiceSettings?
+  homepageTexts   HomepageTexts?
 
   @@map("stores")
 }
@@ -1360,6 +1361,22 @@ model CmsPage {
 
   @@unique([storeId, slug])
   @@map("cms_pages")
+}
+
+/// The words on the storefront homepage (section headings, cards, buttons,
+/// captions), edited from the admin's Homepage texts page. One row per store.
+/// `texts` maps a field key ("hero.title", "lookbook.quote"…) to its text
+/// and holds only the fields that differ from the defaults in @za/shared's
+/// homepage-texts.ts. No row, or a field missing from it, means the default.
+model HomepageTexts {
+  id        String   @id @default(cuid())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId   String   @unique
+  texts     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("homepage_texts")
 }
 
 // ---------------------------------------------------------------------------

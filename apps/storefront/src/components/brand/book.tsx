@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
-import { cn } from '@za/shared';
+import { cn, DEFAULT_HOMEPAGE_TEXTS } from '@za/shared';
 import { usePrefersReducedMotion } from './use-autoplay';
 
 /**
@@ -50,6 +50,8 @@ export interface BookProps {
   endPage: (api: BookApi) => ReactNode;
   /** Accessible name of the book. */
   label: string;
+  /** Shown under the closed book. */
+  openHint?: string;
   pageWidth?: number;
   pageHeight?: number;
   className?: string;
@@ -96,6 +98,7 @@ export function Book({
   sheets,
   endPage,
   label,
+  openHint = DEFAULT_HOMEPAGE_TEXTS['lookbook.coverHint'],
   pageWidth = 260,
   pageHeight = 380,
   className,
@@ -472,8 +475,8 @@ export function Book({
           </button>
         </div>
       ) : (
-        <p className="font-script text-brand-berry mt-6 text-xl">
-          Tap or swipe the cover to open
+        <p dir="auto" className="font-script text-brand-berry mt-6 text-xl">
+          {openHint}
         </p>
       )}
     </div>

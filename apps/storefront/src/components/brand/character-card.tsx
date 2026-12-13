@@ -1,6 +1,6 @@
 import type { ComponentType, SVGProps } from 'react';
 import Link from 'next/link';
-import { cn } from '@za/shared';
+import { cn, DEFAULT_HOMEPAGE_TEXTS } from '@za/shared';
 import { PortraitBlob } from './portrait-blob';
 import { Sticker } from './decorative';
 
@@ -10,6 +10,8 @@ export interface CharacterCardProps {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   tone?: 'rose' | 'plum' | 'gold' | 'lavender';
   href: string;
+  /** The sticker's words. */
+  ctaLabel?: string;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function CharacterCard({
   icon,
   tone = 'rose',
   href,
+  ctaLabel = DEFAULT_HOMEPAGE_TEXTS['characters.button'],
   className,
 }: CharacterCardProps) {
   return (
@@ -37,13 +40,18 @@ export function CharacterCard({
     >
       <PortraitBlob icon={icon} tone={tone} className="h-28 w-28" />
       <div>
-        <p className="font-display text-brand-ink text-lg font-semibold">
+        <p
+          dir="auto"
+          className="font-display text-brand-ink text-lg font-semibold"
+        >
           {name}
         </p>
-        <p className="text-brand-mauve mt-1 text-sm">{tagline}</p>
+        <p dir="auto" className="text-brand-mauve mt-1 text-sm">
+          {tagline}
+        </p>
       </div>
       <Sticker tone={tone} rotate={-3}>
-        Shop the look
+        <span dir="auto">{ctaLabel}</span>
       </Sticker>
     </Link>
   );

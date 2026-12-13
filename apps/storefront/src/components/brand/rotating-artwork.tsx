@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { cn } from '@za/shared';
+import { cn, DEFAULT_HOMEPAGE_TEXTS, type HomepageTexts } from '@za/shared';
 import {
   Cloud,
   Flower,
@@ -15,7 +15,8 @@ import { hasKeyboardFocus, useAutoplay } from './use-autoplay';
 
 interface ArtworkScene {
   id: string;
-  caption: string;
+  /** Which homepage text is its caption. */
+  caption: 'artwork.1' | 'artwork.2' | 'artwork.3' | 'artwork.4';
   gradient: string;
 }
 
@@ -27,24 +28,24 @@ interface ArtworkScene {
 const SCENES: ArtworkScene[] = [
   {
     id: 'sparkle',
-    caption: 'sparkle & shine',
+    caption: 'artwork.1',
     gradient: 'bg-brand-gradient-hero',
   },
   {
     id: 'bloom',
-    caption: 'soft bloom',
+    caption: 'artwork.2',
     gradient:
       'bg-gradient-to-br from-brand-petal-100 via-brand-blush to-brand-cream',
   },
   {
     id: 'care',
-    caption: 'made with care',
+    caption: 'artwork.3',
     gradient:
       'bg-gradient-to-br from-brand-plum-tint via-brand-blush to-brand-cream',
   },
   {
     id: 'dream',
-    caption: 'dreamy & warm',
+    caption: 'artwork.4',
     gradient:
       'bg-gradient-to-br from-brand-lavender-tint via-brand-petal-100 to-brand-cream',
   },
@@ -61,7 +62,12 @@ const ROTATE_MS = 4500;
  * are no buttons. Auto-rotation pauses on hover/focus and while dragging, and
  * respects `prefers-reduced-motion` (manual control only).
  */
-export function RotatingArtwork() {
+export function RotatingArtwork({
+  texts = DEFAULT_HOMEPAGE_TEXTS,
+}: {
+  /** The homepage texts; the captions are its `artwork.*` fields. */
+  texts?: Readonly<HomepageTexts>;
+}) {
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -130,9 +136,10 @@ export function RotatingArtwork() {
           </div>
           <p
             aria-live="polite"
+            dir="auto"
             className="font-script text-brand-berry relative text-3xl sm:text-4xl"
           >
-            {active.caption}
+            {texts[active.caption]}
           </p>
         </div>
       </div>

@@ -1,0 +1,183 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type * as ZaUi from '@za/ui';
+import { DEFAULT_HOMEPAGE_TEXTS, type HomepageTexts } from '@za/shared';
+import { HomepageTextsForm } from './homepage-texts-form';
+import { useUpdateHomepageTextsMutation } from './api';
+
+const showToastMock = jest.fn();
+
+jest.mock('@za/ui', () => {
+  const actual = jest.requireActual<typeof ZaUi>('@za/ui');
+  return { ...actual, useToast: () => ({ showToast: showToastMock }) };
+});
+
+jest.mock('./api', () => ({ useUpdateHomepageTextsMutation: jest.fn() }));
+
+const useUpdateMock = useUpdateHomepageTextsMutation as jest.Mock;
+
+function mockSave(
+  result: (texts: HomepageTexts) => Promise<unknown> = (texts) =>
+    Promise.resolve({ texts, updatedAt: '2026-12-13T10:00:00.000Z' }),
+) {
+  const mutateAsync = jest.fn(result);
+  useUpdateMock.mockReturnValue({ mutateAsync, isPending: false });
+  return mutateAsync;
+}
+
+const originals = (): HomepageTexts => ({ ...DEFAULT_HOMEPAGE_TEXTS });
+
+function renderForm(initial = originals(), updatedAt: string | null = null) {
+  return render(<HomepageTextsForm initial={initial} updatedAt={updatedAt} />);
+}
+
+const section = (name: string) =>
+  screen
+    .getByRole('heading', { name })
+    .closest('[id^="homepage-section-"]') as HTMLElement;
+
+describe('HomepageTextsForm', () => {
+  beforeEach(() => showToastMock.mockClear());
+
+  it('shows every section with its current texts, ready for Arabic or English', () => {
+    mockSave();
+    renderForm();
+
+    expect(
+      screen.getByText('Showing the original texts — nothing saved yet.'),
+    ).toBeInTheDocument();
+    const wall = section('Art / Story Wall');
+    const title = within(wall).getByLabelText('Heading');
+    expect(title).toHaveValue('Art / Story Wall');
+    expect(title).toHaveAttribute('dir', 'auto');
+    expect(within(wall).getByLabelText('Quote panel: quote').tagName).toBe(
+      'TEXTAREA',
+    );
+    expect(
+      within(section('The book (The ZA Edit)')).getByLabelText('Cover: title'),
+    ).toHaveValue('The ZA Edit');
+    expect(
+      screen.queryByText('You have unsaved changes.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('marks an edited text, shows its original and can restore it', async () => {
+    mockSave();
+    const user = userEvent.setup();
+    renderForm();
+
+    const title = within(section('Art / Story Wall')).getByLabelText('Heading');
+    await user.clear(title);
+    await user.type(title, 'جدار الفن');
+
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+    expect(screen.getByText('Original: Art / Story Wall')).toBeInTheDocument();
+    expect(
+      within(section('Art / Story Wall')).getByText('1 edited'),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Restore original: Heading' }),
+    );
+
+    expect(title).toHaveValue('Art / Story Wall');
+    expect(
+      screen.queryByText('You have unsaved changes.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('says a cleared text falls back to its original', async () => {
+    mockSave();
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.clear(within(section('Top banner')).getByLabelText('Button'));
+
+    expect(
+      screen.getByText('Empty — the store will show the original: Shop now'),
+    ).toBeInTheDocument();
+  });
+
+  it('saves every text at once and confirms', async () => {
+    const mutateAsync = mockSave();
+    const user = userEvent.setup();
+    renderForm();
+
+    const coverTitle = within(section('The book (The ZA Edit)')).getByLabelText(
+      'Cover: title',
+    );
+    await user.clear(coverTitle);
+    await user.type(coverTitle, 'كتاب ZA');
+    await user.click(screen.getAllByRole('button', { name: 'Save texts' })[0]!);
+
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    const sent = mutateAsync.mock.calls[0]![0];
+    expect(Object.keys(sent)).toHaveLength(
+      Object.keys(DEFAULT_HOMEPAGE_TEXTS).length,
+    );
+    expect(sent['lookbook.coverTitle']).toBe('كتاب ZA');
+    expect(sent['hero.title']).toBe('Find your fit.');
+    expect(showToastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tone: 'success',
+        title: 'Homepage texts saved',
+      }),
+    );
+    expect(
+      screen.queryByText('You have unsaved changes.'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/^Last saved /)).toBeInTheDocument();
+  });
+
+  it('keeps the edits and explains when saving fails', async () => {
+    mockSave(() => Promise.reject(new Error('offline')));
+    const user = userEvent.setup();
+    renderForm();
+
+    const name = within(section('Character Showcase')).getByLabelText(
+      'Card 1: name',
+    );
+    await user.clear(name);
+    await user.type(name, 'طالبة طب');
+    await user.click(screen.getAllByRole('button', { name: 'Save texts' })[0]!);
+
+    expect(showToastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tone: 'danger',
+        title: "Couldn't save the texts",
+      }),
+    );
+    expect(name).toHaveValue('طالبة طب');
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+  });
+
+  it('restores a whole section, and discards unsaved changes', async () => {
+    mockSave();
+    const user = userEvent.setup();
+    const saved = {
+      ...originals(),
+      'lookbook.title': 'مختارات ZA',
+      'lookbook.shopAll': 'تسوّقي الكل',
+    };
+    renderForm(saved, '2026-12-12T09:00:00.000Z');
+
+    const book = section('The book (The ZA Edit)');
+    expect(within(book).getByText('2 edited')).toBeInTheDocument();
+    await user.click(
+      within(book).getByRole('button', { name: 'Restore this section' }),
+    );
+
+    expect(within(book).getByLabelText('Heading')).toHaveValue('The ZA Edit');
+    expect(within(book).getByLabelText('Last page: shop button')).toHaveValue(
+      'Shop all',
+    );
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+
+    expect(within(book).getByLabelText('Heading')).toHaveValue('مختارات ZA');
+    expect(
+      screen.queryByText('You have unsaved changes.'),
+    ).not.toBeInTheDocument();
+  });
+});

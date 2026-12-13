@@ -9,6 +9,7 @@ import {
   featuredProductsQueryOptions,
   newArrivalsQueryOptions,
 } from '@/features/products/api';
+import { homepageTextsQueryOptions } from '@/features/cms/homepage-texts';
 import { buildMetadata, SITE_URL } from '@/lib/seo';
 import { JsonLd } from '@/components/json-ld';
 import { HomeContent } from './home-content';
@@ -28,6 +29,8 @@ export default async function HomePage() {
     queryClient.prefetchQuery(featuredProductsQueryOptions()),
     queryClient.prefetchQuery(bestSellersQueryOptions()),
     queryClient.prefetchQuery(newArrivalsQueryOptions()),
+    // Server-rendered with the page, so an edited heading never flashes its default first.
+    queryClient.prefetchQuery(homepageTextsQueryOptions()),
   ]);
 
   return (

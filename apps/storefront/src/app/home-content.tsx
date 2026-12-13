@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Heading, Skeleton } from '@za/ui';
 import { cn } from '@za/shared';
+import { useHomepageTexts } from '@/features/cms/homepage-texts';
 import { useProductsByPlacementQuery } from '@/features/products/api';
 import { ProductGrid } from '@/features/products/components/product-grid';
 import {
@@ -46,51 +47,16 @@ const TrustBadges = dynamic(
 
 // ADR 0029 §4 — rose/plum are the ~30% mid-tier family, used freely; gold
 // and lavender are ≤10% rare accents, at most one per composition, never
-// both together. Each array below is its own composition.
+// both together. Each array below is its own composition. Their words come
+// from the homepage texts (`n` picks the card's fields there).
 const CHARACTERS = [
-  {
-    name: 'Medical Student',
-    tagline: 'Notes, coffee, and a lucky pen',
-    icon: GraduationCap,
-    tone: 'rose' as const,
-    href: '/shop',
-  },
-  {
-    name: 'Doctor',
-    tagline: 'Ready for rounds, ready for anything',
-    icon: Stethoscope,
-    tone: 'plum' as const,
-    href: '/shop?isFeatured=true',
-  },
-  {
-    name: 'Intern',
-    tagline: 'First week jitters, first real scrubs',
-    icon: BookOpen,
-    tone: 'rose' as const,
-    href: '/shop?isNewArrival=true',
-  },
-  {
-    name: 'Night Shift',
-    tagline: 'Soft fabric for the long haul',
-    icon: Moon,
-    tone: 'plum' as const,
-    href: '/shop?isBestSeller=true',
-  },
-  {
-    name: 'University Life',
-    tagline: 'Lecture halls to clinical rounds',
-    icon: Building2,
-    tone: 'rose' as const,
-    href: '/shop',
-  },
-  {
-    name: 'Coffee Break',
-    tagline: 'Five minutes, extra oat milk',
-    icon: Coffee,
-    tone: 'gold' as const,
-    href: '/shop?isFeatured=true',
-  },
-];
+  { n: 1, icon: GraduationCap, tone: 'rose', href: '/shop' },
+  { n: 2, icon: Stethoscope, tone: 'plum', href: '/shop?isFeatured=true' },
+  { n: 3, icon: BookOpen, tone: 'rose', href: '/shop?isNewArrival=true' },
+  { n: 4, icon: Moon, tone: 'plum', href: '/shop?isBestSeller=true' },
+  { n: 5, icon: Building2, tone: 'rose', href: '/shop' },
+  { n: 6, icon: Coffee, tone: 'gold', href: '/shop?isFeatured=true' },
+] as const;
 
 // Static class map — Tailwind's JIT scanner can't detect dynamically
 // interpolated `bg-brand-${tone}-100`-style class names, so every tone
@@ -107,37 +73,30 @@ const INSTAGRAM_TILE_CLASSES: Record<
 };
 
 const LIFESTYLE_MOMENTS = [
-  {
-    title: 'Coffee Break',
-    caption: 'Five quiet minutes between rounds',
-    icon: Coffee,
-    tone: 'rose' as const,
-    href: '/shop?isFeatured=true',
-  },
-  {
-    title: 'Night Shift',
-    caption: 'Soft, breathable, built to last',
-    icon: Moon,
-    tone: 'plum' as const,
-    href: '/shop?isBestSeller=true',
-  },
-  {
-    title: 'Study Session',
-    caption: 'From lecture hall to lab bench',
-    icon: BookOpen,
-    tone: 'rose' as const,
-    href: '/shop?isNewArrival=true',
-  },
-  {
-    title: 'University Life',
-    caption: 'Where the journey begins',
-    icon: GraduationCap,
-    tone: 'plum' as const,
-    href: '/shop',
-  },
-];
+  { n: 1, icon: Coffee, tone: 'rose', href: '/shop?isFeatured=true' },
+  { n: 2, icon: Moon, tone: 'plum', href: '/shop?isBestSeller=true' },
+  { n: 3, icon: BookOpen, tone: 'rose', href: '/shop?isNewArrival=true' },
+  { n: 4, icon: GraduationCap, tone: 'plum', href: '/shop' },
+] as const;
 
+// The texts can be written in Arabic, so every element showing one has
+// `dir="auto"`: it reads right to left when the text starts in Arabic.
 export function HomeContent() {
+  // Every word below comes from the homepage texts (admin → Homepage
+  // texts), server-rendered with the page; the defaults fill any gap.
+  const texts = useHomepageTexts();
+  const characters = CHARACTERS.map(({ n, ...character }) => ({
+    ...character,
+    name: texts[`characters.${n}.name`],
+    tagline: texts[`characters.${n}.tagline`],
+    ctaLabel: texts['characters.button'],
+  }));
+  const lifestyleMoments = LIFESTYLE_MOMENTS.map(({ n, ...moment }) => ({
+    ...moment,
+    title: texts[`lifestyle.${n}.title`],
+    caption: texts[`lifestyle.${n}.caption`],
+  }));
+
   // Each homepage section is its own admin-curated placement (product →
   // "Homepage placement" checkboxes) — independent of each other and of
   // isFeatured/isBestSeller/isNewArrival (those stay /shop's filter tags).
@@ -153,7 +112,7 @@ export function HomeContent() {
   const dressShowcaseSlides = [
     {
       id: 'doll-dress-up',
-      label: "This Season's Edit",
+      label: texts['dressUp.label'],
       icon: Stethoscope,
       tone: 'plum' as const,
       products: dollDressUp.data ?? [],
@@ -163,32 +122,29 @@ export function HomeContent() {
   const wallFrames: WallFrame[] = [
     {
       type: 'story',
-      eyebrow: 'Featured Collection',
-      title: "Pieces we can't stop wearing",
-      narrative:
-        "Soft fabrics, thoughtful pockets, and details that hold up through the longest shifts — this season's edit, chosen for the way real days actually go.",
+      eyebrow: texts['artWall.featured.eyebrow'],
+      title: texts['artWall.featured.title'],
+      narrative: texts['artWall.featured.text'],
       icon: Sparkle,
       tone: 'rose',
       products: artStoryWall.data?.slice(0, 3),
     },
     {
       type: 'quote',
-      quote:
-        'Clothes that show up for you the way you show up for everyone else.',
-      attribution: 'The ZA Store Philosophy',
+      quote: texts['artWall.quote'],
+      attribution: texts['artWall.quoteBy'],
     },
     {
       type: 'story',
-      eyebrow: 'Our Story',
-      title: 'From late nights to long shifts',
-      narrative:
-        'ZA Store started with a simple idea: the people who take care of everyone else deserve clothes that take care of them.',
+      eyebrow: texts['artWall.story.eyebrow'],
+      title: texts['artWall.story.title'],
+      narrative: texts['artWall.story.text'],
       icon: Moon,
       tone: 'plum',
       products: artStoryWall.data?.slice(3, 6),
       children: (
         <Sticker tone="plum" className="absolute -bottom-3 right-4">
-          Est. for long shifts
+          <span dir="auto">{texts['artWall.story.sticker']}</span>
         </Sticker>
       ),
     },
@@ -205,9 +161,9 @@ export function HomeContent() {
     // real bug caught via live visual verification while building this).
     <div className="bg-brand-cream text-brand-ink">
       <BrandHero
-        title="Find your fit."
+        title={texts['hero.title']}
         subtitle="Premium scrubs and lab coats made for long shifts, designed to feel like yours."
-        ctaLabel="Shop now"
+        ctaLabel={texts['hero.button']}
         ctaHref="/shop"
         product={homeHero.data?.[0]}
       />
@@ -218,25 +174,26 @@ export function HomeContent() {
       <CalligraphyCard
         src="/brand/calligraphy-tagline.png"
         text="يليق بكِ الطب، فجمالكِ وحده يُداوي"
-        eyebrow="In her own words"
+        eyebrow={texts['calligraphy.eyebrow']}
         crop={{ x: 290, y: 190, width: 830, height: 235 }}
       />
 
       {/* Character Showcase */}
       <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-8 text-center">
-          <p className="font-script text-brand-berry text-2xl">
-            Who are you today?
+          <p dir="auto" className="font-script text-brand-berry text-2xl">
+            {texts['characters.eyebrow']}
           </p>
           <Heading
             level={2}
             as="h2"
+            dir="auto"
             className="text-brand-ink dark:text-brand-ink"
           >
-            Character Showcase
+            {texts['characters.title']}
           </Heading>
         </div>
-        <CharacterCarousel characters={CHARACTERS} />
+        <CharacterCarousel characters={characters} />
       </section>
 
       {/* Art / Story Wall — consolidates the Featured Collection story, the
@@ -246,15 +203,16 @@ export function HomeContent() {
           than a uniform white ecommerce block. */}
       <section className="bg-brand-blush py-section-y">
         <div className="mb-10 text-center">
-          <p className="font-script text-brand-berry text-2xl">
-            Framed for you
+          <p dir="auto" className="font-script text-brand-berry text-2xl">
+            {texts['artWall.eyebrow']}
           </p>
           <Heading
             level={2}
             as="h2"
+            dir="auto"
             className="text-brand-ink dark:text-brand-ink"
           >
-            Art / Story Wall
+            {texts['artWall.title']}
           </Heading>
         </div>
         <ArtStoryWall frames={wallFrames} />
@@ -265,22 +223,24 @@ export function HomeContent() {
       <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-script text-brand-berry text-xl">
-              Handpicked, just for you
+            <p dir="auto" className="font-script text-brand-berry text-xl">
+              {texts['showcase.eyebrow']}
             </p>
             <Heading
               level={3}
               as="h2"
+              dir="auto"
               className="text-brand-ink dark:text-brand-ink"
             >
-              10 Products Showcase
+              {texts['showcase.title']}
             </Heading>
           </div>
           <Link
             href="/shop"
+            dir="auto"
             className="rounded-brand-pill border-brand-plum text-brand-plum hover:bg-brand-plum hover:text-brand-paper border px-4 py-1.5 text-sm font-semibold"
           >
-            View all
+            {texts['showcase.viewAll']}
           </Link>
         </div>
         <ProductGrid
@@ -293,7 +253,7 @@ export function HomeContent() {
       {/* The ZA Edit — its own "The Book (ZA Edit)" placement, as a
           page-turning lookbook (blush, between the cream product grid and
           the lavender Dress-Up). */}
-      <ProductLookbook products={zaEditBook.data ?? []} />
+      <ProductLookbook products={zaEditBook.data ?? []} texts={texts} />
 
       {/* Doll Dress-Up — a pale lavender wash, the sequence's one rare
           accent tint (ADR 0029 §4: gold/lavender, used sparingly), now with
@@ -302,13 +262,16 @@ export function HomeContent() {
       <section className="bg-brand-lavender-tint py-section-y relative isolate overflow-hidden">
         <FluidMorphBg className="-z-10" />
         <div className="mb-10 text-center">
-          <p className="font-script text-brand-berry text-2xl">Try it on</p>
+          <p dir="auto" className="font-script text-brand-berry text-2xl">
+            {texts['dressUp.eyebrow']}
+          </p>
           <Heading
             level={2}
             as="h2"
+            dir="auto"
             className="text-brand-ink dark:text-brand-ink"
           >
-            Doll Dress-Up
+            {texts['dressUp.title']}
           </Heading>
         </div>
         <DressShowcase slides={dressShowcaseSlides} />
@@ -317,18 +280,19 @@ export function HomeContent() {
       {/* Medical Lifestyle */}
       <section className="py-section-y">
         <div className="mb-8 text-center">
-          <p className="font-script text-brand-berry text-2xl">
-            A day in the life
+          <p dir="auto" className="font-script text-brand-berry text-2xl">
+            {texts['lifestyle.eyebrow']}
           </p>
           <Heading
             level={2}
             as="h2"
+            dir="auto"
             className="text-brand-ink dark:text-brand-ink"
           >
-            Medical Lifestyle
+            {texts['lifestyle.title']}
           </Heading>
         </div>
-        <LifestyleSection moments={LIFESTYLE_MOMENTS} />
+        <LifestyleSection moments={lifestyleMoments} />
       </section>
 
       {/* Rotating Artwork — a purely decorative, auto-advancing carousel.
@@ -336,18 +300,19 @@ export function HomeContent() {
           cream for Instagram/Newsletter. */}
       <section className="bg-brand-blush py-section-y">
         <div className="mb-8 text-center">
-          <p className="font-script text-brand-berry text-2xl">
-            A little something extra
+          <p dir="auto" className="font-script text-brand-berry text-2xl">
+            {texts['artwork.eyebrow']}
           </p>
           <Heading
             level={2}
             as="h2"
+            dir="auto"
             className="text-brand-ink dark:text-brand-ink"
           >
-            Rotating Artwork
+            {texts['artwork.title']}
           </Heading>
         </div>
-        <RotatingArtwork />
+        <RotatingArtwork texts={texts} />
       </section>
 
       {/* Instagram — the handle and button link to the store's real account; the tile grid is still decorative (no live feed integration). */}
@@ -364,9 +329,10 @@ export function HomeContent() {
           <Heading
             level={2}
             as="h2"
+            dir="auto"
             className="text-brand-ink dark:text-brand-ink"
           >
-            Follow along
+            {texts['instagram.title']}
           </Heading>
         </div>
         <div
@@ -395,7 +361,7 @@ export function HomeContent() {
             className="rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight hover:bg-brand-berry inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
           >
             <Instagram className="h-4 w-4" aria-hidden="true" />
-            Follow us on Instagram
+            <span dir="auto">{texts['instagram.button']}</span>
             <span className="sr-only">
               {' '}
               ({INSTAGRAM_HANDLE}, opens in a new tab)
@@ -405,10 +371,10 @@ export function HomeContent() {
       </section>
 
       <div className="pb-section-y px-4 sm:px-6">
-        <NewsletterSection />
+        <NewsletterSection texts={texts} />
       </div>
 
-      <TrustBadges />
+      <TrustBadges texts={texts} />
     </div>
   );
 }

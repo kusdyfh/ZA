@@ -203,7 +203,10 @@ export function BrandHero({
           outer wrapper; the animation lives on the inner block. */}
       <div className="absolute left-[8%] top-[16%] z-20 max-w-[80%] -rotate-1 sm:top-[13%] sm:max-w-[70%] lg:left-[10%] lg:top-[16%] lg:max-w-[36%]">
         <div className="animate-brand-fade-up">
-          <h1 className="font-display text-brand-ink text-4xl font-semibold leading-[0.95] sm:text-5xl lg:text-6xl">
+          <h1
+            dir="auto"
+            className="font-display text-brand-ink text-4xl font-semibold leading-[0.95] sm:text-5xl lg:text-6xl"
+          >
             {title}
           </h1>
           <p className="sr-only">{subtitle}</p>
@@ -337,7 +340,7 @@ export function BrandHero({
               className="h-3.5 w-3.5 lg:h-4 lg:w-4"
               aria-hidden="true"
             />
-            {ctaLabel}
+            <span dir="auto">{ctaLabel}</span>
           </CreepyLink>
         </div>
       </div>

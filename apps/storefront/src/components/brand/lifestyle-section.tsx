@@ -47,7 +47,7 @@ export function LifestyleSection({
             tone={moment.tone}
             className="h-16 w-16"
           />
-          <div>
+          <div dir="auto">
             <p className="font-display text-brand-ink text-base font-semibold">
               {moment.title}
             </p>

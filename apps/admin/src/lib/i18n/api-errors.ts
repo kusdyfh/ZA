@@ -103,6 +103,7 @@ const ARABIC_API_ERRORS: Record<string, string> = {
   REVIEW_NOT_FOUND: 'التقييم غير موجود، ربما حُذف.',
   REVIEW_ALREADY_MODERATED: 'تمت مراجعة هذا التقييم مسبقًا.',
   CMS_PAGE_NOT_FOUND: 'الصفحة غير موجودة.',
+  HOMEPAGE_TEXT_TOO_LONG: 'بعض النصوص أطول من المسموح. اختصرها ثم احفظ.',
 
   // Staff and roles
   INVALID_ADMIN_USER_NAME: 'اسم الموظف غير صالح.',

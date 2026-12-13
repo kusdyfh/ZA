@@ -64,11 +64,17 @@ export function ArtStoryWall({
                 rotate={rotate * 3}
                 className="-top-3 left-1/2 -translate-x-1/2"
               />
-              <p className="font-script text-brand-ink text-3xl leading-snug sm:text-4xl">
+              <p
+                dir="auto"
+                className="font-script text-brand-ink text-3xl leading-snug sm:text-4xl"
+              >
                 &ldquo;{frame.quote}&rdquo;
               </p>
               {frame.attribution && (
-                <p className="text-brand-mauve mt-4 text-sm uppercase tracking-wide">
+                <p
+                  dir="auto"
+                  className="text-brand-mauve mt-4 text-sm uppercase tracking-wide"
+                >
                   {frame.attribution}
                 </p>
               )}
@@ -93,7 +99,7 @@ export function ArtStoryWall({
                 tone={frame.tone ?? 'rose'}
                 className="h-20 w-20 shrink-0"
               />
-              <div>
+              <div dir="auto">
                 <p className="font-script text-brand-berry text-xl">
                   {frame.eyebrow}
                 </p>
@@ -102,7 +108,9 @@ export function ArtStoryWall({
                 </h3>
               </div>
             </div>
-            <p className="text-brand-mauve text-sm">{frame.narrative}</p>
+            <p dir="auto" className="text-brand-mauve text-sm">
+              {frame.narrative}
+            </p>
             {frame.products && frame.products.length > 0 && (
               <div className="mt-1 grid grid-cols-3 gap-3">
                 {frame.products.slice(0, 3).map((product) => (

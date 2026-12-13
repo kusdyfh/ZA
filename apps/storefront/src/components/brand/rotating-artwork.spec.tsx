@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@/test-utils/pointer-event';
+import { DEFAULT_HOMEPAGE_TEXTS } from '@za/shared';
 import { RotatingArtwork } from './rotating-artwork';
 
 function mockReducedMotion(matches: boolean) {
@@ -31,6 +32,16 @@ describe('RotatingArtwork', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('captions each scene with its homepage text', () => {
+    render(
+      <RotatingArtwork
+        texts={{ ...DEFAULT_HOMEPAGE_TEXTS, 'artwork.1': 'لمعة وأناقة' }}
+      />,
+    );
+
+    expect(screen.getByText('لمعة وأناقة')).toHaveAttribute('dir', 'auto');
   });
 
   it('has no buttons', () => {
