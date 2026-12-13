@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn } from '@za/shared';
+import { cn, photoAltText } from '@za/shared';
+import {
+  PRODUCT_PHOTO_ASPECT,
+  PRODUCT_PHOTO_FIT,
+  PRODUCT_PHOTO_SURFACE,
+} from '../photo-frame';
 import type { ProductMedia } from '../types';
 
 const SWIPE_THRESHOLD_PX = 40;
@@ -37,10 +42,13 @@ export function ProductGallery({
   media,
   productName,
   colorId = null,
+  colorNames = {},
 }: {
   media: ProductMedia[];
   productName: string;
   colorId?: string | null;
+  /** Color names by id, for photos whose own description is missing or a file name. */
+  colorNames?: Readonly<Record<string, string>>;
 }) {
   const items = selectGalleryMedia(media, colorId);
   // Remounting per color resets the active image and the thumbnail scroll.
@@ -49,6 +57,7 @@ export function ProductGallery({
       key={colorId ?? 'all'}
       items={items}
       productName={productName}
+      colorNames={colorNames}
     />
   );
 }
@@ -56,9 +65,11 @@ export function ProductGallery({
 function GalleryView({
   items,
   productName,
+  colorNames,
 }: {
   items: ProductMedia[];
   productName: string;
+  colorNames: Readonly<Record<string, string>>;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
@@ -66,6 +77,12 @@ function GalleryView({
   const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const total = items.length;
   const active = items[activeIndex];
+  const describe = (item: ProductMedia) =>
+    photoAltText(
+      item.altText,
+      productName,
+      item.colorId ? colorNames[item.colorId] : null,
+    );
 
   const go = useCallback(
     (step: number) => {
@@ -88,7 +105,11 @@ function GalleryView({
   if (total === 0) {
     return (
       <div
-        className="aspect-square w-full rounded-lg bg-neutral-100 dark:bg-neutral-800"
+        className={cn(
+          'w-full rounded-lg dark:bg-neutral-800',
+          PRODUCT_PHOTO_ASPECT,
+          PRODUCT_PHOTO_SURFACE,
+        )}
         aria-hidden="true"
       />
     );
@@ -111,7 +132,11 @@ function GalleryView({
       className="focus-visible:shadow-focus rounded-lg focus-visible:outline-none"
     >
       <div
-        className="group relative aspect-square w-full touch-pan-y overflow-hidden rounded-lg bg-neutral-100 dark:bg-neutral-800"
+        className={cn(
+          'group relative w-full touch-pan-y overflow-hidden rounded-lg dark:bg-neutral-800',
+          PRODUCT_PHOTO_ASPECT,
+          PRODUCT_PHOTO_SURFACE,
+        )}
         onTouchStart={(event) => {
           touchStartX.current = event.touches[0]?.clientX ?? null;
         }}
@@ -127,19 +152,19 @@ function GalleryView({
         {active?.type === 'VIDEO' ? (
           <video
             src={active.url}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
             controls
-            aria-label={active.altText ?? productName}
+            aria-label={describe(active)}
           />
         ) : (
           <Image
             key={active?.id}
             src={active?.url ?? ''}
-            alt={active?.altText ?? productName}
-            width={800}
-            height={800}
+            alt={active ? describe(active) : productName}
+            fill
+            sizes="(min-width: 1152px) 540px, (min-width: 1024px) 50vw, 100vw"
             priority
-            className="h-full w-full object-cover"
+            className={PRODUCT_PHOTO_FIT}
           />
         )}
 
@@ -187,7 +212,8 @@ function GalleryView({
               aria-label={`View image ${index + 1} of ${total}`}
               aria-current={index === activeIndex}
               className={cn(
-                'focus-visible:shadow-focus relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 transition focus-visible:outline-none',
+                'focus-visible:shadow-focus relative h-16 w-12 shrink-0 overflow-hidden rounded-md border-2 transition focus-visible:outline-none',
+                PRODUCT_PHOTO_SURFACE,
                 index === activeIndex
                   ? 'border-pink-500'
                   : 'border-transparent opacity-70 hover:opacity-100',
@@ -202,8 +228,8 @@ function GalleryView({
                   src={item.url}
                   alt=""
                   fill
-                  sizes="64px"
-                  className="object-cover"
+                  sizes="48px"
+                  className={PRODUCT_PHOTO_FIT}
                 />
               )}
             </button>

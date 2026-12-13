@@ -1,4 +1,6 @@
 import { EmptyState, Skeleton } from '@za/ui';
+import { cn } from '@za/shared';
+import { PRODUCT_PHOTO_ASPECT, PRODUCT_PHOTO_SURFACE } from '../photo-frame';
 import type { Product } from '../types';
 import { ProductCard } from './product-card';
 
@@ -22,7 +24,13 @@ export function ProductGrid({
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: skeletonCount }).map((_, index) => (
           <div key={index}>
-            <Skeleton className="rounded-brand-md bg-brand-blush aspect-square w-full dark:bg-neutral-800" />
+            <Skeleton
+              className={cn(
+                'rounded-brand-md w-full dark:bg-neutral-800',
+                PRODUCT_PHOTO_ASPECT,
+                PRODUCT_PHOTO_SURFACE,
+              )}
+            />
             <Skeleton className="bg-brand-blush mt-3 h-4 w-3/4 dark:bg-neutral-800" />
             <Skeleton className="bg-brand-blush mt-2 h-4 w-1/3 dark:bg-neutral-800" />
           </div>

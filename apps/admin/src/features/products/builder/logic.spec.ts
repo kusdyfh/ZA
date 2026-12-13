@@ -1,6 +1,9 @@
+import { isGeneratedName } from '@za/shared';
 import { axesOf, buildMatrix, skuPart, suggestSku } from './matrix';
 import { mediaSrc } from './media-preview';
 import {
+  isAutoPhotoAlt,
+  loadedPhotoAlt,
   parseOverride,
   parseStock,
   stockChanges,
@@ -357,5 +360,54 @@ describe('toColorNotesPayload', () => {
       { colorId: 'navy', note: 'يتأخر التوصيل' },
       { colorId: 'pink', note: 'Limited stock' },
     ]);
+  });
+});
+
+describe('photo descriptions', () => {
+  it('tells generated file names from ones a person wrote', () => {
+    for (const name of [
+      '64078d9c 9d24 4034 bf54 0e6d9de4b121',
+      '64078d9c-9d24-4034-bf54-0e6d9de4b121.png',
+      'cmxjbq7l9001h7iybk2l58n62',
+      'd41d8cd98f00b204e9800998ecf8427e',
+      'IMG_1234',
+      'DSC01234.JPG',
+      'PXL_20261211_185501234',
+      'Screenshot 2026-12-11 at 18.55.01',
+      'WhatsApp Image 2026-12-11 at 18.55.01',
+      'image (3).png',
+      '20261211_185501',
+    ]) {
+      expect([name, isGeneratedName(name)]).toEqual([name, true]);
+    }
+    for (const name of [
+      'Pink scrub, front',
+      'زايرا أسود',
+      'زايرا-Zayra – أسود',
+      'scrub-set-2024-pink',
+      'Zayra 2',
+      'beadedface',
+      '',
+    ]) {
+      expect([name, isGeneratedName(name)]).toEqual([name, false]);
+    }
+  });
+
+  it('counts blank, generated and builder-made descriptions as automatic', () => {
+    const colors = ['أسود', 'بيبي بنك'];
+    expect(isAutoPhotoAlt('', 'Zayra', colors)).toBe(true);
+    expect(isAutoPhotoAlt('IMG_1234', 'Zayra', colors)).toBe(true);
+    expect(isAutoPhotoAlt('Zayra', 'Zayra', colors)).toBe(true);
+    expect(isAutoPhotoAlt('Zayra – أسود', 'Zayra', colors)).toBe(true);
+    expect(isAutoPhotoAlt('Zayra, back view', 'Zayra', colors)).toBe(false);
+  });
+
+  it('shows a saved file-name description as the product and its color', () => {
+    expect(
+      loadedPhotoAlt('64078d9c 9d24 4034 bf54 0e6d9de4b121', 'Zayra', 'أسود'),
+    ).toBe('Zayra – أسود');
+    expect(loadedPhotoAlt('a777f8c5 01fa 455c', 'Zayra', null)).toBe('Zayra');
+    expect(loadedPhotoAlt('Front view', 'Zayra', 'أسود')).toBe('Front view');
+    expect(loadedPhotoAlt(null, 'Zayra', 'أسود')).toBe('');
   });
 });

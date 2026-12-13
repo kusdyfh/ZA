@@ -21,33 +21,41 @@ import {
   Spinner,
   useToast,
 } from '@za/ui';
-import { cn } from '@za/shared';
+import { cn, defaultPhotoAlt, isGeneratedName } from '@za/shared';
 import { useApiErrorMessage, useMessages } from '@/lib/i18n';
 import type { Color } from '@/features/colors/api';
 import { uploadProductMediaFile } from '../media-api';
 import { productMessages } from '../messages';
 import { MediaPreview } from './media-preview';
-import { newKey, type DraftMedia } from './model';
+import { isAutoPhotoAlt, newKey, type DraftMedia } from './model';
 import type { MediaField, StepCheck } from './validation';
 
-/** A bare file name, no extension — a starting alt text the admin can improve. */
+/**
+ * A bare file name, no extension — a starting alt text the admin can
+ * improve. Blank when a device or tool made the name up (a UUID,
+ * "IMG_1234"): it would describe nothing.
+ */
 function altTextFromFileName(fileName: string): string {
-  return fileName
+  const name = fileName
     .replace(/\.[^./]+$/, '')
     .replace(/[-_]+/g, ' ')
     .trim();
+  return isGeneratedName(name) ? '' : name;
 }
 
 /** Step 3: the gallery — the cover, shared photos, and photos of each color. */
 export function MediaStep({
   entries,
   onChange,
+  productName,
   productColors,
   check,
   showErrors,
 }: {
   entries: DraftMedia[];
   onChange: (entries: DraftMedia[]) => void;
+  /** Fills the description of a photo whose file name says nothing. */
+  productName: string;
   /** The colors the product's variants come in — the only colors a photo can be assigned to. */
   productColors: Color[];
   check: StepCheck<MediaField>;
@@ -103,7 +111,8 @@ export function MediaStep({
             key: newKey('media'),
             type: 'IMAGE',
             url,
-            altText: altTextFromFileName(file.name),
+            altText:
+              altTextFromFileName(file.name) || defaultPhotoAlt(productName),
             isCover: !hasCover,
             colorId: null,
           },
@@ -349,9 +358,25 @@ export function MediaStep({
                         : colorOptions
                     }
                     errorText={errors.colorId}
-                    onChange={(event) =>
-                      update(entry.key, { colorId: event.target.value || null })
-                    }
+                    onChange={(event) => {
+                      const colorId = event.target.value || null;
+                      const colorName = productColors.find(
+                        (color) => color.id === colorId,
+                      )?.name;
+                      const rewriteAlt =
+                        entry.type === 'IMAGE' &&
+                        isAutoPhotoAlt(
+                          entry.altText,
+                          productName,
+                          productColors.map((color) => color.name),
+                        );
+                      update(entry.key, {
+                        colorId,
+                        ...(rewriteAlt
+                          ? { altText: defaultPhotoAlt(productName, colorName) }
+                          : {}),
+                      });
+                    }}
                   />
                   {errors.isCover && (
                     <p className="text-danger-500 text-xs">{errors.isCover}</p>

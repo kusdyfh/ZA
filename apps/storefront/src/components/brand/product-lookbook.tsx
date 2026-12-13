@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Shirt } from 'lucide-react';
 import { Heading } from '@za/ui';
 import { cn, formatCurrency } from '@za/shared';
+import { PRODUCT_PHOTO_FIT } from '@/features/products/photo-frame';
 import { getProductPricing } from '@/features/products/pricing';
 import type { Product } from '@/features/products/types';
 import { Book } from './book';
@@ -147,7 +148,7 @@ function PhotoPage({ product, index }: { product: Product; index: number }) {
               alt={product.name}
               fill
               sizes="260px"
-              className="object-cover"
+              className={PRODUCT_PHOTO_FIT}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center">

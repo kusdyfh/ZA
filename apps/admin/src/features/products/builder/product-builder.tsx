@@ -37,6 +37,7 @@ import {
 import { MediaStep } from './media-step';
 import {
   comboKey,
+  loadedPhotoAlt,
   mediaToDraft,
   parseStock,
   stockChanges,
@@ -149,7 +150,8 @@ export function ProductBuilder({ product }: { product?: Product }) {
   const detailsDirty = form.formState.isDirty;
   const detailsValid = detailsSchema.safeParse(details).success;
 
-  const { data: colorsPage } = useColorsQuery({ limit: 100 });
+  const colorsQuery = useColorsQuery({ limit: 100 });
+  const colorsPage = colorsQuery.data;
   const { data: sizesPage } = useSizesQuery({ limit: 100 });
   const colors = useMemo(() => colorsPage?.data ?? [], [colorsPage]);
   const sizes = useMemo(() => sizesPage?.data ?? [], [sizesPage]);
@@ -208,19 +210,27 @@ export function ProductBuilder({ product }: { product?: Product }) {
   }, [variants, variantsQuery.data, stockQuery.data, stockSettled]);
 
   useEffect(() => {
-    if (media !== null || !mediaQuery.data) return;
+    // Colors name the photos whose description is only a file name.
+    if (media !== null || !mediaQuery.data || colorsQuery.isPending) return;
     const entries = mediaQuery.data.map((item) =>
       mediaToDraft({
         type: item.type,
         url: item.url,
-        altText: item.altText ?? '',
+        altText:
+          item.type === 'IMAGE'
+            ? loadedPhotoAlt(
+                item.altText,
+                product?.name ?? '',
+                colors.find((color) => color.id === item.colorId)?.name,
+              )
+            : (item.altText ?? ''),
         isCover: item.isCover,
         colorId: item.colorId,
       }),
     );
     setMedia(entries);
     setSavedMedia(mediaSignature(entries));
-  }, [media, mediaQuery.data]);
+  }, [media, mediaQuery.data, colorsQuery.isPending, colors, product?.name]);
 
   useEffect(() => {
     if (colorNotes !== null) return;
@@ -714,6 +724,7 @@ export function ProductBuilder({ product }: { product?: Product }) {
           <MediaStep
             entries={media}
             onChange={setMedia}
+            productName={details.name ?? product?.name ?? ''}
             productColors={productColors}
             check={mediaCheck}
             showErrors={shown.media}

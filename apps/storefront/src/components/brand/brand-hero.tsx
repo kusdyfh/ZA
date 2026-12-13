@@ -7,6 +7,11 @@ import { cn } from '@za/shared';
 import { SWIPE_SURFACE_CLASS, useSwipe } from './use-swipe';
 import { useAutoplay } from './use-autoplay';
 import { CreepyLink } from './creepy-link';
+import {
+  PRODUCT_PHOTO_ASPECT,
+  PRODUCT_PHOTO_FIT,
+  PRODUCT_PHOTO_SURFACE,
+} from '@/features/products/photo-frame';
 import type { Product } from '@/features/products/types';
 import { Logo } from './logo';
 import {
@@ -304,13 +309,19 @@ export function BrandHero({
                 rotate={10}
                 className="-top-2 left-1/2 -translate-x-1/2"
               />
-              <div className="rounded-brand-md relative aspect-square overflow-hidden">
+              <div
+                className={cn(
+                  'rounded-brand-md relative overflow-hidden',
+                  PRODUCT_PHOTO_ASPECT,
+                  PRODUCT_PHOTO_SURFACE,
+                )}
+              >
                 <Image
                   src={product.ogImageUrl}
                   alt={product.name}
                   fill
                   sizes="(min-width: 1024px) 112px, 80px"
-                  className="object-cover"
+                  className={PRODUCT_PHOTO_FIT}
                 />
               </div>
             </div>

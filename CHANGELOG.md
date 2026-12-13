@@ -8,6 +8,40 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.28 — Product Photos Shown Whole (2026-12-13)
+
+The store's photos are 3:4 portraits of a whole scrub set on white
+(1088×1446), but every frame on the storefront was square and filled itself
+(`object-cover`), so about 12% of each photo was cut off at the top and at
+the bottom: the neckline and the hems (client request).
+
+- **Storefront, one rule for every product photo**
+  (`features/products/photo-frame.ts`). Frames are 3:4, the photos' own
+  shape. The photo is contained, so it is never cropped, whatever shape a
+  later upload has. It is multiplied onto the frame's blush, so its white
+  background takes the frame's colour instead of showing as a white box.
+  This applies to the product card (grids, rails, the art wall, the story
+  section and the dress showcase), the product page gallery (the main photo,
+  now `fill` with `sizes`, and 48×64 thumbnails), the hero polaroid and the
+  lookbook's photo page. The loading skeletons match the new shape. A white
+  garment would take a blush tint, so the frame colour should change if
+  white pieces arrive.
+- **Photo descriptions.** The admin filled a photo's description from its
+  file name, so photos uploaded with random names were described to screen
+  readers and search engines as "64078d9c 9d24 4034 …". `@za/shared` gains
+  `isGeneratedName()` (UUIDs, hashes, database ids, digits only, `IMG_1234`,
+  `Screenshot …`), `defaultPhotoAlt()` and `photoAltText()`.
+  - **Storefront.** A blank or generated description becomes
+    "<product> – <color>" (for example "زايرا-Zayra – اسود"). This fixes the
+    photos already uploaded without uploading them again.
+  - **Admin.** An upload with a generated name gets the product's name.
+    Choosing a photo's colour turns an automatic description into
+    "<product> – <color>", and a description typed by hand is kept. A saved
+    generated description shows as "<product> – <color>" and is stored the
+    next time the photos are saved.
+- Specs: `product-gallery.spec.tsx` (two new) and the admin builder's
+  `logic.spec.ts` (three new).
+
 ### Epic 14.27 — Delivery to Every Governorate; Fix a Color or Size in Place (2026-12-13)
 
 Two client requests: shoppers were told their governorate can't be shipped

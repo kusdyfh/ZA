@@ -1,3 +1,4 @@
+import { defaultPhotoAlt, isGeneratedName } from '@za/shared';
 import type { ProductColorNote } from '../color-notes-api';
 import type { ProductMediaEntry } from '../media-api';
 import type { ProductVariant } from '../variants-api';
@@ -126,6 +127,41 @@ export function toColorNotesPayload(
     const note = notes[colorId]?.trim() ?? '';
     return note ? [{ colorId, note }] : [];
   });
+}
+
+/**
+ * Whether a photo's description was filled in by the builder rather than
+ * typed: blank, a generated file name, or "<product>" / "<product> – <color>"
+ * for one of the product's colors. Choosing the photo's color rewrites such a
+ * description; one the admin typed is kept.
+ */
+export function isAutoPhotoAlt(
+  altText: string,
+  productName: string,
+  colorNames: readonly string[],
+): boolean {
+  const alt = altText.trim();
+  if (!alt || isGeneratedName(alt)) return true;
+  return [null, ...colorNames].some(
+    (colorName) => alt === defaultPhotoAlt(productName, colorName),
+  );
+}
+
+/**
+ * A saved photo's description as the builder shows it: one that is only a
+ * generated file name ("64078d9c 9d24 …") becomes "<product> – <color>", what
+ * the storefront shows for it anyway. It is stored the next time the photos
+ * are saved.
+ */
+export function loadedPhotoAlt(
+  altText: string | null,
+  productName: string,
+  colorName?: string | null,
+): string {
+  const alt = altText?.trim() ?? '';
+  return alt && isGeneratedName(alt)
+    ? defaultPhotoAlt(productName, colorName)
+    : (altText ?? '');
 }
 
 export function mediaToDraft(entry: ProductMediaEntry): DraftMedia {

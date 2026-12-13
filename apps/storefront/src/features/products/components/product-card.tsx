@@ -11,6 +11,11 @@ import {
   useRemoveWishlistItemMutation,
   useWishlistQuery,
 } from '@/features/wishlist/api';
+import {
+  PRODUCT_PHOTO_ASPECT,
+  PRODUCT_PHOTO_FIT,
+  PRODUCT_PHOTO_SURFACE,
+} from '../photo-frame';
 import { getProductPricing } from '../pricing';
 import type { Product } from '../types';
 
@@ -55,14 +60,23 @@ export function ProductCard({ product, className }: ProductCardProps) {
       href={`/products/${product.slug}`}
       className={cn('group block', className)}
     >
-      <div className="rounded-brand-md bg-brand-blush relative aspect-square overflow-hidden dark:bg-neutral-800">
+      <div
+        className={cn(
+          'rounded-brand-md relative overflow-hidden dark:bg-neutral-800',
+          PRODUCT_PHOTO_ASPECT,
+          PRODUCT_PHOTO_SURFACE,
+        )}
+      >
         {product.ogImageUrl ? (
           <Image
             src={product.ogImageUrl}
             alt={product.name}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            className={cn(
+              PRODUCT_PHOTO_FIT,
+              'transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+            )}
           />
         ) : (
           <div className="text-brand-dusty flex h-full items-center justify-center dark:text-neutral-600">

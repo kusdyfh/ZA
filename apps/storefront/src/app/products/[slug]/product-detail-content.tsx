@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Coffee, GraduationCap, Moon } from 'lucide-react';
 import { ErrorState, Skeleton } from '@za/ui';
-import { formatCurrency } from '@za/shared';
+import { cn, formatCurrency } from '@za/shared';
+import { useColorsQuery } from '@/features/colors/api';
 import { useProductDetailQuery } from '@/features/products/api';
+import { PRODUCT_PHOTO_ASPECT } from '@/features/products/photo-frame';
 import { getProductPricing } from '@/features/products/pricing';
 import { ProductGallery } from '@/features/products/components/product-gallery';
 import { AddToCartForm } from '@/features/products/components/add-to-cart-form';
@@ -52,11 +54,20 @@ const PDP_LIFESTYLE_MOMENTS = [
 export function ProductDetailContent({ slug }: { slug: string }) {
   const { data, isLoading, isError } = useProductDetailQuery(slug);
   const [pickedColorId, setPickedColorId] = useState<string | null>(null);
+  // Same query as the variant picker's, so it is fetched once.
+  const { data: colorsPage } = useColorsQuery({ limit: 100 });
+  const colorNames = useMemo(
+    () =>
+      Object.fromEntries(
+        (colorsPage?.data ?? []).map((color) => [color.id, color.name]),
+      ),
+    [colorsPage],
+  );
 
   if (isLoading) {
     return (
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2">
-        <Skeleton className="aspect-square w-full rounded-lg" />
+        <Skeleton className={cn('w-full rounded-lg', PRODUCT_PHOTO_ASPECT)} />
         <div className="flex flex-col gap-4">
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="h-5 w-1/3" />
@@ -114,6 +125,7 @@ export function ProductDetailContent({ slug }: { slug: string }) {
             media={media}
             productName={product.name}
             colorId={selectedColorId}
+            colorNames={colorNames}
           />
 
           <div>

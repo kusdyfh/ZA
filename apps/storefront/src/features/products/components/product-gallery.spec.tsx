@@ -95,3 +95,46 @@ describe('ProductGallery', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('ProductGallery photo descriptions', () => {
+  const photo = (altText: string | null): ProductMedia => ({
+    ...item('pink-1', 0, 'pink', true),
+    altText,
+  });
+
+  it('describes a photo named by a device or tool with the product and its color', () => {
+    render(
+      <ProductGallery
+        media={[photo('64078d9c 9d24 4034 bf54 0e6d9de4b121')]}
+        productName="Zayra"
+        colorId="pink"
+        colorNames={{ pink: 'Baby pink' }}
+      />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Zayra – Baby pink' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps a description someone wrote, and names a photo without one after the product', () => {
+    const { rerender } = render(
+      <ProductGallery
+        media={[photo('Pink scrub set, front')]}
+        productName="Zayra"
+        colorId="pink"
+      />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Pink scrub set, front' }),
+    ).toBeInTheDocument();
+
+    rerender(
+      <ProductGallery
+        media={[photo(null)]}
+        productName="Zayra"
+        colorId="pink"
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Zayra' })).toBeInTheDocument();
+  });
+});
