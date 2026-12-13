@@ -80,7 +80,10 @@ function CoverFace({ texts }: { texts: Texts }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-white/25 to-transparent"
       />
-      <Sparkle className="text-brand-gold animate-brand-twinkle absolute right-8 top-8 h-5 w-5" />
+      {/* Still, not twinkling: nothing on the cover animates on its own while
+          the cover turns in 3D (on iPhones a moving part can show through
+          the back of the cover as it swings). */}
+      <Sparkle className="text-brand-gold absolute right-8 top-8 h-5 w-5" />
       <TwinkleStar className="text-brand-petal-300 absolute left-9 top-24 h-4 w-4" />
 
       <div className="relative flex h-full flex-col items-center justify-center gap-5 px-8 text-center">
@@ -88,7 +91,9 @@ function CoverFace({ texts }: { texts: Texts }) {
           className="bg-brand-paper flex h-28 w-24 items-center justify-center shadow-md"
           style={{ borderRadius: '999px 999px 16px 16px' }}
         >
-          <Logo variant="wordmark" className="h-16" />
+          {/* Vector, not the image: on phones the book shrinks as it opens,
+              and an image would blink while it is decoded at the new size. */}
+          <Logo variant="vector" className="h-16" />
         </div>
         <div dir="auto">
           <p className="font-script text-brand-petal-100 text-4xl leading-none">
@@ -107,7 +112,7 @@ function CoverFace({ texts }: { texts: Texts }) {
 function InsideCover({ texts }: { texts: Texts }) {
   return (
     <Page side="left" className="bg-brand-blush items-center justify-center">
-      <Logo variant="wordmark" loading="eager" className="h-28" />
+      <Logo variant="vector" className="h-28" />
       <DoodleUnderline className="text-brand-petal-300 mt-4" />
       <p dir="auto" className="font-script text-brand-berry mt-3 text-2xl">
         {texts['lookbook.insideCover']}

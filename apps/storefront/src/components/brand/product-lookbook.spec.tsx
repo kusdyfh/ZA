@@ -98,6 +98,21 @@ describe('ProductLookbook', () => {
     expect(screen.getByText('Lookbook')).toBeInTheDocument();
   });
 
+  it('draws the logo on the cover and inside it as shapes, not an image', async () => {
+    // On phones the book shrinks as it opens, and an image logo blinked
+    // while the browser decoded it again at the new size.
+    const user = userEvent.setup();
+    const { container } = render(<ProductLookbook products={products} />);
+
+    expect(
+      container.querySelectorAll('svg[aria-label="ZA Store"]'),
+    ).toHaveLength(2);
+    expect(container.querySelector('img[alt="ZA Store"]')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /open the book/i }));
+    expect(screen.getByRole('img', { name: 'ZA Store' }).tagName).toBe('svg');
+  });
+
   it('features only the first three products', () => {
     render(<ProductLookbook products={products} />);
 

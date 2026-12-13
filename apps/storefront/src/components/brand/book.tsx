@@ -68,6 +68,13 @@ const SHEET_DEPTH_STEP = 0.6;
 const COVER_EASE = 'cubic-bezier(0.25, 0, 0, 1)';
 const SHEET_EASE = 'cubic-bezier(0.645, 0.045, 0.355, 1)';
 const INTERACTIVE = 'a, button, input, select, textarea, [data-book-ignore]';
+/**
+ * One side of a leaf, hidden while it faces away. Also spelled with the
+ * -webkit- prefix, which iPhones before iOS 15.4 need: without it the far side
+ * shows through, mirrored, as a leaf turns.
+ */
+const FACE =
+  'absolute inset-0 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]';
 
 interface Drag {
   /** 1 turns the next leaf over (dragged left), -1 turns the last one back. */
@@ -353,10 +360,7 @@ export function Book({
                 transition: leafTransition(-1, 1.2, COVER_EASE),
               }}
             >
-              <div
-                className="absolute inset-0 [backface-visibility:hidden]"
-                {...visibility(!isOpen)}
-              >
+              <div className={FACE} {...visibility(!isOpen)}>
                 <button
                   type="button"
                   onClick={() => {
@@ -374,7 +378,7 @@ export function Book({
                 </button>
               </div>
               <div
-                className="absolute inset-0 [backface-visibility:hidden]"
+                className={FACE}
                 style={{ transform: 'rotateY(180deg)' }}
                 {...visibility(turned === -1)}
               >
@@ -405,13 +409,13 @@ export function Book({
                   }}
                 >
                   <div
-                    className="absolute inset-0 [backface-visibility:hidden]"
+                    className={FACE}
                     {...visibility(isOpen && index === turned + 1)}
                   >
                     {sheet.front}
                   </div>
                   <div
-                    className="absolute inset-0 [backface-visibility:hidden]"
+                    className={FACE}
                     style={{ transform: 'rotateY(180deg)' }}
                     {...visibility(index === turned)}
                   >
