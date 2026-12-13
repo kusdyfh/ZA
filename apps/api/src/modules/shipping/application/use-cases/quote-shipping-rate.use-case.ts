@@ -12,7 +12,10 @@ import {
   SHIPPING_METHOD_REPOSITORY,
   type ShippingMethodRepository,
 } from '../../domain/repositories/shipping-method.repository';
-import { UnsupportedDeliveryRegionError, ShippingRateNotFoundError } from '../../domain/errors/shipping.errors';
+import {
+  UnsupportedDeliveryRegionError,
+  ShippingRateNotFoundError,
+} from '../../domain/errors/shipping.errors';
 
 export interface QuoteShippingRateInput {
   governorate: string;
@@ -29,9 +32,10 @@ export interface QuoteShippingRateResult {
 
 /**
  * Replaces `OrderPolicy.STANDARD_SHIPPING_FEE` (ADR 0027) — resolves the
- * zone from the shipping governorate (a plain array-contains lookup, not
- * geocoding), then the rate for that (zone, method) pair, then applies the
- * free-shipping threshold against the *discounted* subtotal. A governorate
+ * zone from the shipping governorate (matched by name, however the zone
+ * spells it — see `isSameGovernorate` in @za/shared; not geocoding), then
+ * the rate for that (zone, method) pair, then applies the free-shipping
+ * threshold against the *discounted* subtotal. A governorate
  * can sit in more than one active zone; the first one (oldest) with an
  * active rate for the chosen method is used, so a zone without that method
  * never blocks delivery there. Called from
@@ -42,16 +46,24 @@ export interface QuoteShippingRateResult {
 @Injectable()
 export class QuoteShippingRateUseCase {
   constructor(
-    @Inject(SHIPPING_ZONE_REPOSITORY) private readonly zones: ShippingZoneRepository,
-    @Inject(SHIPPING_RATE_REPOSITORY) private readonly rates: ShippingRateRepository,
-    @Inject(SHIPPING_METHOD_REPOSITORY) private readonly methods: ShippingMethodRepository,
+    @Inject(SHIPPING_ZONE_REPOSITORY)
+    private readonly zones: ShippingZoneRepository,
+    @Inject(SHIPPING_RATE_REPOSITORY)
+    private readonly rates: ShippingRateRepository,
+    @Inject(SHIPPING_METHOD_REPOSITORY)
+    private readonly methods: ShippingMethodRepository,
     private readonly storeContext: StoreContext,
   ) {}
 
-  async execute(input: QuoteShippingRateInput): Promise<QuoteShippingRateResult> {
+  async execute(
+    input: QuoteShippingRateInput,
+  ): Promise<QuoteShippingRateResult> {
     const storeId = await this.storeContext.getCurrentStoreId();
 
-    const zones = await this.zones.listByGovernorate(storeId, input.governorate);
+    const zones = await this.zones.listByGovernorate(
+      storeId,
+      input.governorate,
+    );
     if (zones.length === 0) {
       throw new UnsupportedDeliveryRegionError(input.governorate);
     }
@@ -59,7 +71,11 @@ export class QuoteShippingRateUseCase {
     let zone = zones[0]!;
     let rate = null;
     for (const candidate of zones) {
-      const found = await this.rates.findByZoneAndMethod(storeId, candidate.id, input.methodId);
+      const found = await this.rates.findByZoneAndMethod(
+        storeId,
+        candidate.id,
+        input.methodId,
+      );
       if (found?.isActive) {
         zone = candidate;
         rate = found;
@@ -77,7 +93,9 @@ export class QuoteShippingRateUseCase {
     return {
       fee,
       zoneId: zone.id,
-      estimatedDays: method ? { min: method.minDays, max: method.maxDays } : null,
+      estimatedDays: method
+        ? { min: method.minDays, max: method.maxDays }
+        : null,
     };
   }
 }

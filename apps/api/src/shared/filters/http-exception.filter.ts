@@ -78,6 +78,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
     if (
       /AlreadyInUse|AlreadyExists|Duplicate/.test(name) ||
+      /^(Color|Size)InUseError$/.test(name) ||
       /IllegalOrderStatusTransition|ReservationNotConfirmable|ReservationNotReleasable|UnsupportedPaymentMethod|ItemUnavailableAtCheckout|UseCancelOrderUseCase/.test(
         name,
       )

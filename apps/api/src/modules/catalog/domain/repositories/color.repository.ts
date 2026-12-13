@@ -15,4 +15,6 @@ export interface ColorRepository {
   findByName(storeId: string, name: string): Promise<Color | null>;
   list(storeId: string): Promise<Color[]>;
   delete(storeId: string, id: string): Promise<void>;
+  /** How many products have at least one variant in this color. */
+  countProductsUsing(storeId: string, id: string): Promise<number>;
 }

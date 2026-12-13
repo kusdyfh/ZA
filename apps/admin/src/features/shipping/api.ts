@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/client';
-import type { Shipment, ShippingMethod, ShippingRate, ShippingZone } from './types';
+import type {
+  Shipment,
+  ShippingMethod,
+  ShippingRate,
+  ShippingZone,
+} from './types';
 
 const ZONES_KEY = 'shipping-zones';
 const METHODS_KEY = 'shipping-methods';
@@ -15,21 +20,47 @@ export function useShippingZonesQuery() {
   });
 }
 
+/** What the zone form saves. With `fee`, the API also sets the zone's rate (and makes sure a delivery method is on). */
+export interface ShippingZoneValues {
+  name?: string;
+  governorates?: string[];
+  isActive?: boolean;
+  fee?: number;
+  freeShippingThreshold?: number | null;
+}
+
+/** A zone save can create a method and set a rate, so all three lists are refreshed. */
+function refreshDeliverySetup(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: [ZONES_KEY] }),
+    queryClient.invalidateQueries({ queryKey: [METHODS_KEY] }),
+    queryClient.invalidateQueries({ queryKey: [RATES_KEY] }),
+  ]);
+}
+
 export function useCreateShippingZoneMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: { name: string; governorates: string[] }) =>
-      apiFetch<ShippingZone>('/shipping/zones', { method: 'POST', body: values }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [ZONES_KEY] }),
+    mutationFn: (
+      values: ShippingZoneValues & { name: string; governorates: string[] },
+    ) =>
+      apiFetch<ShippingZone>('/shipping/zones', {
+        method: 'POST',
+        body: values,
+      }),
+    onSuccess: () => refreshDeliverySetup(queryClient),
   });
 }
 
 export function useUpdateShippingZoneMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, values }: { id: string; values: { name?: string; governorates?: string[]; isActive?: boolean } }) =>
-      apiFetch<ShippingZone>(`/shipping/zones/${id}`, { method: 'PATCH', body: values }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [ZONES_KEY] }),
+    mutationFn: ({ id, values }: { id: string; values: ShippingZoneValues }) =>
+      apiFetch<ShippingZone>(`/shipping/zones/${id}`, {
+        method: 'PATCH',
+        body: values,
+      }),
+    onSuccess: () => refreshDeliverySetup(queryClient),
   });
 }
 
@@ -44,7 +75,10 @@ export function useCreateShippingMethodMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (values: { name: string; minDays: number; maxDays: number }) =>
-      apiFetch<ShippingMethod>('/shipping/methods', { method: 'POST', body: values }),
+      apiFetch<ShippingMethod>('/shipping/methods', {
+        method: 'POST',
+        body: values,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [METHODS_KEY] }),
   });
 }
@@ -57,8 +91,17 @@ export function useUpdateShippingMethodMutation() {
       values,
     }: {
       id: string;
-      values: { name?: string; minDays?: number; maxDays?: number; isActive?: boolean };
-    }) => apiFetch<ShippingMethod>(`/shipping/methods/${id}`, { method: 'PATCH', body: values }),
+      values: {
+        name?: string;
+        minDays?: number;
+        maxDays?: number;
+        isActive?: boolean;
+      };
+    }) =>
+      apiFetch<ShippingMethod>(`/shipping/methods/${id}`, {
+        method: 'PATCH',
+        body: values,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [METHODS_KEY] }),
   });
 }
@@ -73,8 +116,16 @@ export function useShippingRatesQuery() {
 export function useSetShippingRateMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: { zoneId: string; methodId: string; fee: number; freeShippingThreshold?: number }) =>
-      apiFetch<ShippingRate>('/shipping/rates', { method: 'POST', body: values }),
+    mutationFn: (values: {
+      zoneId: string;
+      methodId: string;
+      fee: number;
+      freeShippingThreshold?: number;
+    }) =>
+      apiFetch<ShippingRate>('/shipping/rates', {
+        method: 'POST',
+        body: values,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [RATES_KEY] }),
   });
 }
@@ -97,8 +148,19 @@ export function useShipmentQuery(id: string) {
 export function useDispatchShipmentMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, trackingNumber, carrierName }: { id: string; trackingNumber: string; carrierName?: string }) =>
-      apiFetch<Shipment>(`/shipments/${id}/dispatch`, { method: 'POST', body: { trackingNumber, carrierName } }),
+    mutationFn: ({
+      id,
+      trackingNumber,
+      carrierName,
+    }: {
+      id: string;
+      trackingNumber: string;
+      carrierName?: string;
+    }) =>
+      apiFetch<Shipment>(`/shipments/${id}/dispatch`, {
+        method: 'POST',
+        body: { trackingNumber, carrierName },
+      }),
     onSuccess: (_, { id }) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [SHIPMENTS_KEY] }),
@@ -110,7 +172,8 @@ export function useDispatchShipmentMutation() {
 export function useMarkShipmentDeliveredMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiFetch<Shipment>(`/shipments/${id}/deliver`, { method: 'POST' }),
+    mutationFn: (id: string) =>
+      apiFetch<Shipment>(`/shipments/${id}/deliver`, { method: 'POST' }),
     onSuccess: (_, id) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [SHIPMENTS_KEY] }),

@@ -80,10 +80,13 @@ describe('SetProductMediaUseCase', () => {
       findByName: jest.fn(),
       list: jest.fn(),
       delete: jest.fn(),
+      countProductsUsing: jest.fn(),
     };
     // The product is sold in color-1 only.
     variants = {
-      listByProduct: jest.fn().mockResolvedValue([{ colorId: 'color-1' } as ProductVariant]),
+      listByProduct: jest
+        .fn()
+        .mockResolvedValue([{ colorId: 'color-1' } as ProductVariant]),
     };
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
@@ -235,11 +238,19 @@ describe('SetProductMediaUseCase', () => {
   });
 
   it('does not look up variants when every image is shared by all colors', async () => {
-    products.findById.mockResolvedValue(buildProduct({ status: PRODUCT_STATUS.DRAFT }));
+    products.findById.mockResolvedValue(
+      buildProduct({ status: PRODUCT_STATUS.DRAFT }),
+    );
     await useCase.execute({
       productId: 'prod-1',
       media: [
-        { type: PRODUCT_MEDIA_TYPE.IMAGE, url: 'https://example.com/a.jpg', altText: 'A', isCover: true, colorId: null },
+        {
+          type: PRODUCT_MEDIA_TYPE.IMAGE,
+          url: 'https://example.com/a.jpg',
+          altText: 'A',
+          isCover: true,
+          colorId: null,
+        },
       ],
     });
     expect(variants.listByProduct).not.toHaveBeenCalled();

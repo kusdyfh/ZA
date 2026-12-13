@@ -14,9 +14,30 @@ export const shippingMessages = defineMessages(
     addShippingZone: 'Add shipping zone',
     editShippingZone: 'Edit shipping zone',
     governorates: 'Governorates',
-    governoratesPlaceholder: 'Baghdad, Basra, Erbil',
-    governoratesHelper:
-      'Comma-separated list of governorates this zone delivers to.',
+    governoratesHelper: 'Tick every governorate this zone delivers to.',
+    selectAll: 'Select all',
+    clearAll: 'Clear',
+    governoratesChosen: (count: number, total: number) =>
+      `${count} of ${total} chosen`,
+    allGovernorates: (count: number) => `All governorates (${count})`,
+    unknownGovernorates: (names: string) =>
+      `Not a governorate the checkout knows, so it is dropped when you save: ${names}`,
+    deliveryFee: 'Delivery fee (IQD)',
+    deliveryFeeHelper:
+      'What a shopper in these governorates pays for delivery. 0 makes it free.',
+    deliveryFeeRequired: 'Enter the delivery fee (0 for free)',
+    freeOverOptional: 'Free delivery for orders from (IQD, optional)',
+    freeOverHelper: 'Leave it empty if delivery is never free.',
+    mustBePositive: 'Must be more than 0',
+    deliveryFeeColumn: 'Delivery fee',
+    noFeeYet: 'No fee yet',
+    freeFrom: (amount: string) => `free from ${amount}`,
+    coverageAll: (count: number) =>
+      `Shoppers can order from all ${count} governorates.`,
+    coverageNone:
+      'No shopper can place an order yet: no zone has a delivery fee. Open each zone and enter its fee.',
+    coverageMissing: (names: string) =>
+      `Shoppers can't order from these governorates yet: ${names}. Add them to a zone that has a delivery fee.`,
     governoratesRequired: 'At least one governorate is required',
     noZones: 'No shipping zones yet',
     noZonesDescription: 'Create a zone to start quoting shipping rates.',
@@ -105,9 +126,30 @@ export const shippingMessages = defineMessages(
     addShippingZone: 'إضافة منطقة توصيل',
     editShippingZone: 'تعديل منطقة التوصيل',
     governorates: 'المحافظات',
-    governoratesPlaceholder: 'Baghdad, Basra, Erbil',
-    governoratesHelper:
-      'أسماء المحافظات بالإنجليزية مفصولة بفواصل، كما في المثال.',
+    governoratesHelper: 'حدّد كل المحافظات التي توصل لها هذه المنطقة.',
+    selectAll: 'تحديد الكل',
+    clearAll: 'إلغاء التحديد',
+    governoratesChosen: (count: number, total: number) =>
+      `المحدد: ${count} من ${total}`,
+    allGovernorates: (count: number) => `كل المحافظات (${count})`,
+    unknownGovernorates: (names: string) =>
+      `اسم لا تعرفه صفحة الدفع، وسيُحذف عند الحفظ: ${names}`,
+    deliveryFee: 'سعر التوصيل (د.ع)',
+    deliveryFeeHelper:
+      'ما يدفعه الزبون في هذه المحافظات مقابل التوصيل. 0 يعني توصيلًا مجانيًا.',
+    deliveryFeeRequired: 'أدخل سعر التوصيل (0 للمجاني)',
+    freeOverOptional: 'توصيل مجاني للطلبات من (د.ع، اختياري)',
+    freeOverHelper: 'اتركه فارغًا إن لم يكن التوصيل مجانيًا أبدًا.',
+    mustBePositive: 'يجب أن يكون أكبر من 0',
+    deliveryFeeColumn: 'سعر التوصيل',
+    noFeeYet: 'لم يُحدَّد السعر',
+    freeFrom: (amount: string) => `مجاني من ${amount}`,
+    coverageAll: (count: number) =>
+      `يستطيع الزبائن الطلب من كل المحافظات الـ${count}.`,
+    coverageNone:
+      'لا يستطيع أي زبون إتمام طلب الآن: لا توجد منطقة لها سعر توصيل. افتح كل منطقة وأدخل سعر التوصيل.',
+    coverageMissing: (names: string) =>
+      `لا يستطيع الزبائن الطلب من هذه المحافظات بعد: ${names}. أضفها إلى منطقة لها سعر توصيل.`,
     governoratesRequired: 'أضف محافظة واحدة على الأقل',
     noZones: 'لا توجد مناطق توصيل بعد',
     noZonesDescription: 'أنشئ منطقة لتبدأ بتحديد أسعار الشحن.',

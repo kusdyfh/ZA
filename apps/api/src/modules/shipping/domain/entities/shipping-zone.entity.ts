@@ -1,3 +1,5 @@
+import { canonicalGovernorate, isSameGovernorate } from '@za/shared';
+
 export interface ShippingZoneProps {
   id: string;
   storeId: string;
@@ -14,6 +16,20 @@ export class ShippingZone {
 
   static reconstitute(props: ShippingZoneProps): ShippingZone {
     return new ShippingZone(props);
+  }
+
+  /**
+   * A zone's governorates as saved: each of Iraq's 18 under the checkout's
+   * name ("دهوك" and "Duhok" become "Dohuk"), anything else trimmed, blanks
+   * and repeats dropped.
+   */
+  static normalizeGovernorates(names: readonly string[]): string[] {
+    const normalized: string[] = [];
+    for (const raw of names) {
+      const name = canonicalGovernorate(raw) ?? raw.trim();
+      if (name && !normalized.includes(name)) normalized.push(name);
+    }
+    return normalized;
   }
 
   get id(): string {
@@ -44,8 +60,17 @@ export class ShippingZone {
     return this.props.updatedAt;
   }
 
+  /**
+   * Whether this active zone delivers to the governorate, however either side
+   * spells it ("Duhok" in the zone still covers the checkout's "Dohuk").
+   */
   matches(governorate: string): boolean {
-    return this.props.isActive && this.props.governorates.includes(governorate);
+    return (
+      this.props.isActive &&
+      this.props.governorates.some((name) =>
+        isSameGovernorate(name, governorate),
+      )
+    );
   }
 
   toProps(): ShippingZoneProps {

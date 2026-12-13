@@ -3,7 +3,9 @@ import { DomainError } from '../../../../shared/errors/domain-error';
 export class UnsupportedDeliveryRegionError extends DomainError {
   readonly code = 'UNSUPPORTED_DELIVERY_REGION';
   constructor(governorate: string) {
-    super(`We don't currently deliver to "${governorate}". Please choose a different address.`);
+    super(
+      `We don't currently deliver to "${governorate}". Please choose a different address.`,
+    );
   }
 }
 
@@ -46,5 +48,12 @@ export class TrackingNumberRequiredError extends DomainError {
   readonly code = 'TRACKING_NUMBER_REQUIRED';
   constructor() {
     super('A tracking number is required to dispatch a shipment.');
+  }
+}
+
+export class ZoneGovernoratesRequiredError extends DomainError {
+  readonly code = 'ZONE_GOVERNORATES_REQUIRED';
+  constructor() {
+    super('A shipping zone needs at least one governorate.');
   }
 }

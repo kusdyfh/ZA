@@ -56,10 +56,14 @@ jest.mock('@/features/brands/api', () => ({
 jest.mock('@/features/colors/api', () => ({
   useColorsQuery: () => ({ data: { data: [] } }),
   useCreateColorMutation: () => idle,
+  useUpdateColorMutation: () => idle,
+  useDeleteColorMutation: () => idle,
 }));
 jest.mock('@/features/sizes/api', () => ({
   useSizesQuery: () => ({ data: { data: [] } }),
   useCreateSizeMutation: () => idle,
+  useUpdateSizeMutation: () => idle,
+  useDeleteSizeMutation: () => idle,
 }));
 
 const useCreateProductMutationMock = useCreateProductMutation as jest.Mock;

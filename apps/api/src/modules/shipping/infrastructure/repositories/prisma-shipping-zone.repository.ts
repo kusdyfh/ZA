@@ -15,13 +15,23 @@ export class PrismaShippingZoneRepository implements ShippingZoneRepository {
 
   async create(data: CreateShippingZoneData): Promise<ShippingZone> {
     const record = await this.prisma.shippingZone.create({
-      data: { storeId: data.storeId, name: data.name, governorates: data.governorates },
+      data: {
+        storeId: data.storeId,
+        name: data.name,
+        governorates: data.governorates,
+      },
     });
     return ShippingZoneMapper.toDomain(record);
   }
 
-  async update(storeId: string, id: string, data: UpdateShippingZoneData): Promise<ShippingZone> {
-    const existing = await this.prisma.shippingZone.findFirst({ where: { id, storeId } });
+  async update(
+    storeId: string,
+    id: string,
+    data: UpdateShippingZoneData,
+  ): Promise<ShippingZone> {
+    const existing = await this.prisma.shippingZone.findFirst({
+      where: { id, storeId },
+    });
     if (!existing) {
       throw new ShippingZoneNotFoundError(id);
     }
@@ -29,7 +39,9 @@ export class PrismaShippingZoneRepository implements ShippingZoneRepository {
       where: { id },
       data: {
         ...(data.name !== undefined ? { name: data.name } : {}),
-        ...(data.governorates !== undefined ? { governorates: data.governorates } : {}),
+        ...(data.governorates !== undefined
+          ? { governorates: data.governorates }
+          : {}),
         ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
       },
     });
@@ -37,27 +49,41 @@ export class PrismaShippingZoneRepository implements ShippingZoneRepository {
   }
 
   async findById(storeId: string, id: string): Promise<ShippingZone | null> {
-    const record = await this.prisma.shippingZone.findFirst({ where: { id, storeId } });
-    return record ? ShippingZoneMapper.toDomain(record) : null;
-  }
-
-  async findByGovernorate(storeId: string, governorate: string): Promise<ShippingZone | null> {
     const record = await this.prisma.shippingZone.findFirst({
-      where: { storeId, isActive: true, governorates: { has: governorate } },
+      where: { id, storeId },
     });
     return record ? ShippingZoneMapper.toDomain(record) : null;
   }
 
-  async listByGovernorate(storeId: string, governorate: string): Promise<ShippingZone[]> {
+  async findByGovernorate(
+    storeId: string,
+    governorate: string,
+  ): Promise<ShippingZone | null> {
+    const [zone] = await this.listByGovernorate(storeId, governorate);
+    return zone ?? null;
+  }
+
+  async listByGovernorate(
+    storeId: string,
+    governorate: string,
+  ): Promise<ShippingZone[]> {
+    // Matched in memory, not with `governorates: { has }`: a zone saved as
+    // "Duhok" or "دهوك" must still cover the checkout's "Dohuk"
+    // (ShippingZone.matches). A store has a few dozen zones at most.
     const records = await this.prisma.shippingZone.findMany({
-      where: { storeId, isActive: true, governorates: { has: governorate } },
+      where: { storeId, isActive: true },
       orderBy: { createdAt: 'asc' },
     });
-    return records.map(ShippingZoneMapper.toDomain);
+    return records
+      .map(ShippingZoneMapper.toDomain)
+      .filter((zone) => zone.matches(governorate));
   }
 
   async list(storeId: string): Promise<ShippingZone[]> {
-    const records = await this.prisma.shippingZone.findMany({ where: { storeId }, orderBy: { name: 'asc' } });
+    const records = await this.prisma.shippingZone.findMany({
+      where: { storeId },
+      orderBy: { name: 'asc' },
+    });
     return records.map(ShippingZoneMapper.toDomain);
   }
 }

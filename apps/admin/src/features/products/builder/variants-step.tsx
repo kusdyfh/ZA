@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type InputHTMLAttributes } from 'react';
-import { Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, Copy, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import {
   Button,
   Callout,
@@ -14,8 +14,18 @@ import {
 } from '@za/ui';
 import { cn } from '@za/shared';
 import { ApiError } from '@/lib/api/client';
-import { useCreateColorMutation, type Color } from '@/features/colors/api';
-import { useCreateSizeMutation, type Size } from '@/features/sizes/api';
+import {
+  useCreateColorMutation,
+  useDeleteColorMutation,
+  useUpdateColorMutation,
+  type Color,
+} from '@/features/colors/api';
+import {
+  useCreateSizeMutation,
+  useDeleteSizeMutation,
+  useUpdateSizeMutation,
+  type Size,
+} from '@/features/sizes/api';
 import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 import { COLOR_NOTE_MAX_LENGTH } from '../color-notes-api';
 import { productMessages } from '../messages';
@@ -97,6 +107,10 @@ export function VariantsStep({
   const axes = axesOf(draft.rows, colorOptions, sizeOptions);
   const [bulkPrice, setBulkPrice] = useState('');
   const [bulkStock, setBulkStock] = useState('');
+  const [editingColorId, setEditingColorId] = useState<string | null>(null);
+  const [editingSizeId, setEditingSizeId] = useState<string | null>(null);
+  const editingColor = editingColorId ? colorById.get(editingColorId) : null;
+  const editingSize = editingSizeId ? sizeById.get(editingSizeId) : null;
   const { showToast } = useToast();
   const t = useMessages(productMessages).variants;
 
@@ -165,6 +179,41 @@ export function VariantsStep({
     );
   }
 
+  /**
+   * A color or size was deleted for good (the API only allows that when no
+   * saved variant uses it, so any rows left for it are unsaved): lay the
+   * matrix out without it and forget its parked rows and color note.
+   */
+  function forgetOption(kind: 'color' | 'size', id: string) {
+    const isGone = (row: DraftVariant) =>
+      (kind === 'color' ? row.colorId : row.sizeId) === id;
+    if ([...draft.rows, ...draft.parked].some(isGone)) {
+      const { rows, dropped } = buildMatrix({
+        productSku,
+        colors:
+          kind === 'color'
+            ? axes.colors.filter((option) => option.id !== id)
+            : axes.colors,
+        sizes:
+          kind === 'size'
+            ? axes.sizes.filter((option) => option.id !== id)
+            : axes.sizes,
+        current: [...draft.rows, ...draft.parked],
+        excluded: draft.excluded,
+      });
+      onChange({
+        rows,
+        parked: dropped.filter((row) => !isGone(row)),
+        excluded: draft.excluded,
+      });
+    }
+    if (kind === 'color' && colorNotes && id in colorNotes) {
+      const rest = { ...colorNotes };
+      delete rest[id];
+      onColorNotesChange(rest);
+    }
+  }
+
   function applyToAll(field: 'priceOverride' | 'stock', value: string) {
     onChange({
       ...draft,
@@ -201,34 +250,53 @@ export function VariantsStep({
               {colors.map((color) => {
                 const isOn = axes.colors.some((item) => item.id === color.id);
                 return (
-                  <button
+                  <div
                     key={color.id}
-                    type="button"
-                    aria-pressed={isOn}
-                    onClick={() =>
-                      relayout(
-                        toggle(axes.colors, colorOptions, color),
-                        axes.sizes,
-                      )
-                    }
                     className={cn(
-                      'flex items-center gap-2 rounded-full border py-1 pe-3 ps-1 text-sm',
+                      'flex items-center rounded-full border text-sm',
                       isOn
                         ? 'border-pink-500 bg-pink-50 text-pink-900 dark:bg-pink-950/40 dark:text-pink-100'
                         : 'border-neutral-300 text-neutral-700 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-300',
+                      editingColorId === color.id && 'ring-2 ring-pink-500/40',
                     )}
                   >
-                    <span
-                      className="flex h-6 w-6 items-center justify-center rounded-full border border-black/10"
-                      style={{ backgroundColor: color.hexCode }}
-                      aria-hidden="true"
+                    <button
+                      type="button"
+                      aria-pressed={isOn}
+                      onClick={() =>
+                        relayout(
+                          toggle(axes.colors, colorOptions, color),
+                          axes.sizes,
+                        )
+                      }
+                      className="flex items-center gap-2 rounded-full py-1 pe-1.5 ps-1"
                     >
-                      {isOn && (
-                        <Check className="h-3.5 w-3.5 text-white mix-blend-difference" />
-                      )}
-                    </span>
-                    {color.name}
-                  </button>
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-black/10"
+                        style={{ backgroundColor: color.hexCode }}
+                        aria-hidden="true"
+                      >
+                        {isOn && (
+                          <Check className="h-3.5 w-3.5 text-white mix-blend-difference" />
+                        )}
+                      </span>
+                      {color.name}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t.editColorNamed(color.name)}
+                      title={t.editColorNamed(color.name)}
+                      aria-expanded={editingColorId === color.id}
+                      onClick={() =>
+                        setEditingColorId((current) =>
+                          current === color.id ? null : color.id,
+                        )
+                      }
+                      className="me-1 rounded-full p-1 opacity-60 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 );
               })}
               <NewColor
@@ -240,6 +308,18 @@ export function VariantsStep({
                 }
               />
             </div>
+
+            {editingColor && (
+              <EditColor
+                key={editingColor.id}
+                color={editingColor}
+                onClose={() => setEditingColorId(null)}
+                onDeleted={(color) => {
+                  setEditingColorId(null);
+                  forgetOption('color', color.id);
+                }}
+              />
+            )}
 
             {colorNotes && axes.colors.length > 0 && (
               <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
@@ -321,25 +401,44 @@ export function VariantsStep({
               {sizeOptions.map((size) => {
                 const isOn = axes.sizes.some((item) => item.id === size.id);
                 return (
-                  <button
+                  <div
                     key={size.id}
-                    type="button"
-                    aria-pressed={isOn}
-                    onClick={() =>
-                      relayout(
-                        axes.colors,
-                        toggle(axes.sizes, sizeOptions, size),
-                      )
-                    }
                     className={cn(
-                      'min-w-[2.75rem] rounded-full border px-3 py-1.5 text-sm font-medium',
+                      'flex items-center rounded-full border text-sm font-medium',
                       isOn
                         ? 'border-pink-500 bg-pink-500 text-white'
                         : 'border-neutral-300 text-neutral-700 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-300',
+                      editingSizeId === size.id && 'ring-2 ring-pink-500/40',
                     )}
                   >
-                    {size.name}
-                  </button>
+                    <button
+                      type="button"
+                      aria-pressed={isOn}
+                      onClick={() =>
+                        relayout(
+                          axes.colors,
+                          toggle(axes.sizes, sizeOptions, size),
+                        )
+                      }
+                      className="min-w-[2.25rem] rounded-full py-1.5 pe-1 ps-3"
+                    >
+                      {size.name}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t.editSizeNamed(size.name)}
+                      title={t.editSizeNamed(size.name)}
+                      aria-expanded={editingSizeId === size.id}
+                      onClick={() =>
+                        setEditingSizeId((current) =>
+                          current === size.id ? null : size.id,
+                        )
+                      }
+                      className="me-1 rounded-full p-1 opacity-60 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 );
               })}
               <NewSize
@@ -351,6 +450,18 @@ export function VariantsStep({
                 }
               />
             </div>
+
+            {editingSize && (
+              <EditSize
+                key={editingSize.id}
+                size={editingSize}
+                onClose={() => setEditingSizeId(null)}
+                onDeleted={(size) => {
+                  setEditingSizeId(null);
+                  forgetOption('size', size.id);
+                }}
+              />
+            )}
           </CardContent>
         </Card>
       </div>
@@ -796,6 +907,312 @@ function NewSize({ onCreated }: { onCreated: (size: Size) => void }) {
         {common.actions.add}
       </Button>
       {error && <p className="text-danger-500 w-full text-xs">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * Fixes a color added with the wrong name or shade, or deletes it for good.
+ * Colors are shared by every product, so the change shows wherever the color
+ * is used, and the API refuses to delete one a saved product still uses.
+ */
+function EditColor({
+  color,
+  onClose,
+  onDeleted,
+}: {
+  color: Color;
+  onClose: () => void;
+  onDeleted: (color: Color) => void;
+}) {
+  const updateMutation = useUpdateColorMutation();
+  const deleteMutation = useDeleteColorMutation();
+  const { showToast } = useToast();
+  const t = useMessages(productMessages).variants;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
+  const [name, setName] = useState(color.name);
+  const [hex, setHex] = useState(color.hexCode.toUpperCase());
+  const [error, setError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  async function save() {
+    if (!name.trim()) return setError(t.nameColor);
+    if (!HEX_PATTERN.test(hex)) return setError(t.hexInvalid);
+    try {
+      const saved = await updateMutation.mutateAsync({
+        id: color.id,
+        values: { name: name.trim(), hexCode: hex.toUpperCase() },
+      });
+      showToast({ tone: 'success', title: t.colorUpdated(saved.name) });
+      onClose();
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError
+          ? describeError(caught)
+          : t.couldNotUpdateColor,
+      );
+    }
+  }
+
+  async function remove() {
+    try {
+      await deleteMutation.mutateAsync(color.id);
+      showToast({ tone: 'success', title: t.colorDeleted(color.name) });
+      onDeleted(color);
+    } catch (caught) {
+      setConfirmingDelete(false);
+      setError(
+        caught instanceof ApiError
+          ? describeError(caught)
+          : t.couldNotDeleteColor,
+      );
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-700">
+      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+        {t.editColorTitle(color.name)}
+      </p>
+      <p className="mb-3 mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+        {t.editColorHelp}
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <input
+          type="color"
+          aria-label={t.shade}
+          value={HEX_PATTERN.test(hex) ? hex : '#000000'}
+          onChange={(event) => setHex(event.target.value.toUpperCase())}
+          className="h-10 w-12 cursor-pointer rounded-sm border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
+        />
+        <div className="w-28">
+          <Input
+            label={t.hex}
+            dir="ltr"
+            value={hex}
+            onChange={(event) => setHex(event.target.value.trim())}
+          />
+        </div>
+        <div className="min-w-[10rem] flex-1">
+          <Input
+            label={t.name}
+            value={name}
+            autoFocus
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void save();
+              }
+            }}
+          />
+        </div>
+      </div>
+      <EditorActions
+        confirmingDelete={confirmingDelete}
+        deleteLabel={t.deleteColor}
+        confirmText={t.deleteColorConfirm(color.name)}
+        isSaving={updateMutation.isPending}
+        isDeleting={deleteMutation.isPending}
+        onAskDelete={() => {
+          setError(null);
+          setConfirmingDelete(true);
+        }}
+        onKeep={() => setConfirmingDelete(false)}
+        onDelete={() => void remove()}
+        onCancel={onClose}
+        onSave={() => void save()}
+        saveLabel={common.actions.save}
+        cancelLabel={common.actions.cancel}
+        yesDeleteLabel={t.yesDelete}
+        keepLabel={t.keepIt}
+      />
+      {error && (
+        <p role="alert" className="text-danger-500 mt-2 text-xs">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The size twin of EditColor: renames a size (its order stays) or deletes it. */
+function EditSize({
+  size,
+  onClose,
+  onDeleted,
+}: {
+  size: Size;
+  onClose: () => void;
+  onDeleted: (size: Size) => void;
+}) {
+  const updateMutation = useUpdateSizeMutation();
+  const deleteMutation = useDeleteSizeMutation();
+  const { showToast } = useToast();
+  const t = useMessages(productMessages).variants;
+  const common = useMessages(commonMessages);
+  const describeError = useApiErrorMessage();
+  const [label, setLabel] = useState(size.label);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  async function save() {
+    if (!label.trim()) return setError(t.nameSize);
+    try {
+      const saved = await updateMutation.mutateAsync({
+        id: size.id,
+        values: { label: label.trim() },
+      });
+      showToast({ tone: 'success', title: t.sizeUpdated(saved.label) });
+      onClose();
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError
+          ? describeError(caught)
+          : t.couldNotUpdateSize,
+      );
+    }
+  }
+
+  async function remove() {
+    try {
+      await deleteMutation.mutateAsync(size.id);
+      showToast({ tone: 'success', title: t.sizeDeleted(size.label) });
+      onDeleted(size);
+    } catch (caught) {
+      setConfirmingDelete(false);
+      setError(
+        caught instanceof ApiError
+          ? describeError(caught)
+          : t.couldNotDeleteSize,
+      );
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-700">
+      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+        {t.editSizeTitle(size.label)}
+      </p>
+      <p className="mb-3 mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+        {t.editSizeHelp}
+      </p>
+      <Input
+        label={t.sizeLabel}
+        value={label}
+        autoFocus
+        onChange={(event) => setLabel(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            void save();
+          }
+        }}
+      />
+      <EditorActions
+        confirmingDelete={confirmingDelete}
+        deleteLabel={t.deleteSize}
+        confirmText={t.deleteSizeConfirm(size.label)}
+        isSaving={updateMutation.isPending}
+        isDeleting={deleteMutation.isPending}
+        onAskDelete={() => {
+          setError(null);
+          setConfirmingDelete(true);
+        }}
+        onKeep={() => setConfirmingDelete(false)}
+        onDelete={() => void remove()}
+        onCancel={onClose}
+        onSave={() => void save()}
+        saveLabel={common.actions.save}
+        cancelLabel={common.actions.cancel}
+        yesDeleteLabel={t.yesDelete}
+        keepLabel={t.keepIt}
+      />
+      {error && (
+        <p role="alert" className="text-danger-500 mt-2 text-xs">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Delete on one side, Cancel/Save on the other; Delete asks once before it goes. */
+function EditorActions({
+  confirmingDelete,
+  deleteLabel,
+  confirmText,
+  isSaving,
+  isDeleting,
+  onAskDelete,
+  onKeep,
+  onDelete,
+  onCancel,
+  onSave,
+  saveLabel,
+  cancelLabel,
+  yesDeleteLabel,
+  keepLabel,
+}: {
+  confirmingDelete: boolean;
+  deleteLabel: string;
+  confirmText: string;
+  isSaving: boolean;
+  isDeleting: boolean;
+  onAskDelete: () => void;
+  onKeep: () => void;
+  onDelete: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+  saveLabel: string;
+  cancelLabel: string;
+  yesDeleteLabel: string;
+  keepLabel: string;
+}) {
+  if (confirmingDelete) {
+    return (
+      <div
+        role="alertdialog"
+        aria-label={confirmText}
+        className="bg-danger-500/10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md p-2"
+      >
+        <span className="text-danger-500 text-sm">{confirmText}</span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={onKeep} autoFocus>
+            {keepLabel}
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            isLoading={isDeleting}
+            onClick={onDelete}
+          >
+            {yesDeleteLabel}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-danger-500"
+        leadingIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+        onClick={onAskDelete}
+      >
+        {deleteLabel}
+      </Button>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+        <Button size="sm" isLoading={isSaving} onClick={onSave}>
+          {saveLabel}
+        </Button>
+      </div>
     </div>
   );
 }

@@ -301,3 +301,27 @@ export class ColorNoteGivenTwiceError extends DomainError {
     );
   }
 }
+
+/**
+ * A color still on a saved product variant can't be deleted: deleting it would
+ * leave those variants with no color (the column is `SetNull`), so a product
+ * sold in, say, Plum and Navy would turn into two unlabelled duplicates.
+ */
+export class ColorInUseError extends DomainError {
+  readonly code = 'COLOR_IN_USE';
+  constructor(name: string, productCount: number) {
+    super(
+      `The color "${name}" is used by ${productCount} product(s). Untick it on those products and save them, then delete it, or rename it instead.`,
+    );
+  }
+}
+
+/** The size twin of `ColorInUseError`. */
+export class SizeInUseError extends DomainError {
+  readonly code = 'SIZE_IN_USE';
+  constructor(label: string, productCount: number) {
+    super(
+      `The size "${label}" is used by ${productCount} product(s). Untick it on those products and save them, then delete it, or rename it instead.`,
+    );
+  }
+}

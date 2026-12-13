@@ -35,7 +35,10 @@ describe('ShippingZone', () => {
 
   describe('matches', () => {
     it('matches a governorate covered by an active zone', () => {
-      const zone = buildZone({ governorates: ['Baghdad', 'Babil'], isActive: true });
+      const zone = buildZone({
+        governorates: ['Baghdad', 'Babil'],
+        isActive: true,
+      });
       expect(zone.matches('Baghdad')).toBe(true);
     });
 
@@ -47,6 +50,36 @@ describe('ShippingZone', () => {
     it('does not match any governorate when the zone is inactive', () => {
       const zone = buildZone({ governorates: ['Baghdad'], isActive: false });
       expect(zone.matches('Baghdad')).toBe(false);
+    });
+
+    it('matches however the zone spelled it: Arabic, other transliterations, extra spaces', () => {
+      const zone = buildZone({
+        governorates: ['دهوك', 'Salah al-Din', ' Al-Qadisiyyah '],
+      });
+      expect(zone.matches('Dohuk')).toBe(true);
+      expect(zone.matches('Saladin')).toBe(true);
+      expect(zone.matches('Diwaniyah')).toBe(true);
+      expect(zone.matches('Erbil')).toBe(false);
+    });
+  });
+
+  describe('normalizeGovernorates', () => {
+    it('saves each governorate under the checkout name, dropping blanks and repeats', () => {
+      expect(
+        ShippingZone.normalizeGovernorates([
+          'بغداد',
+          'Baghdad',
+          ' Duhok ',
+          '',
+          'ذي قار',
+        ]),
+      ).toEqual(['Baghdad', 'Dohuk', 'Dhi Qar']);
+    });
+
+    it('keeps a name it does not know, trimmed, instead of dropping it silently', () => {
+      expect(ShippingZone.normalizeGovernorates([' Atlantis '])).toEqual([
+        'Atlantis',
+      ]);
     });
   });
 

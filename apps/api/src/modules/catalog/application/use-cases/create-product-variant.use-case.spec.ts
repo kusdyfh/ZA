@@ -135,6 +135,7 @@ describe('CreateProductVariantUseCase', () => {
       findByName: jest.fn(),
       list: jest.fn(),
       delete: jest.fn(),
+      countProductsUsing: jest.fn(),
     };
     sizes = {
       create: jest.fn(),
@@ -143,6 +144,7 @@ describe('CreateProductVariantUseCase', () => {
       findByLabel: jest.fn(),
       list: jest.fn(),
       delete: jest.fn(),
+      countProductsUsing: jest.fn(),
     };
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),

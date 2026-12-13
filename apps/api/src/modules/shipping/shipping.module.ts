@@ -10,6 +10,7 @@ import { PrismaShipmentRepository } from './infrastructure/repositories/prisma-s
 import { SHIPPING_PROVIDER } from './domain/ports/shipping-provider.port';
 import { ManualShippingProvider } from './infrastructure/providers/manual-shipping.provider';
 import { QuoteShippingRateUseCase } from './application/use-cases/quote-shipping-rate.use-case';
+import { ZoneDeliveryFeeService } from './application/services/zone-delivery-fee.service';
 import { CreateShippingZoneUseCase } from './application/use-cases/create-shipping-zone.use-case';
 import { UpdateShippingZoneUseCase } from './application/use-cases/update-shipping-zone.use-case';
 import { ListShippingZonesUseCase } from './application/use-cases/list-shipping-zones.use-case';
@@ -48,12 +49,22 @@ import { OrdersModule } from '../orders/orders.module';
     StorefrontShippingController,
   ],
   providers: [
-    { provide: SHIPPING_ZONE_REPOSITORY, useClass: PrismaShippingZoneRepository },
-    { provide: SHIPPING_METHOD_REPOSITORY, useClass: PrismaShippingMethodRepository },
-    { provide: SHIPPING_RATE_REPOSITORY, useClass: PrismaShippingRateRepository },
+    {
+      provide: SHIPPING_ZONE_REPOSITORY,
+      useClass: PrismaShippingZoneRepository,
+    },
+    {
+      provide: SHIPPING_METHOD_REPOSITORY,
+      useClass: PrismaShippingMethodRepository,
+    },
+    {
+      provide: SHIPPING_RATE_REPOSITORY,
+      useClass: PrismaShippingRateRepository,
+    },
     { provide: SHIPMENT_REPOSITORY, useClass: PrismaShipmentRepository },
     { provide: SHIPPING_PROVIDER, useClass: ManualShippingProvider },
     QuoteShippingRateUseCase,
+    ZoneDeliveryFeeService,
     CreateShippingZoneUseCase,
     UpdateShippingZoneUseCase,
     ListShippingZonesUseCase,

@@ -15,4 +15,6 @@ export interface SizeRepository {
   findByLabel(storeId: string, label: string): Promise<Size | null>;
   list(storeId: string): Promise<Size[]>;
   delete(storeId: string, id: string): Promise<void>;
+  /** How many products have at least one variant in this size. */
+  countProductsUsing(storeId: string, id: string): Promise<number>;
 }

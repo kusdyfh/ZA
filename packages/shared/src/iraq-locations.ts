@@ -200,6 +200,115 @@ export const IRAQ_GOVERNORATE_NAMES: readonly string[] = IRAQ_GOVERNORATES.map(
   (g) => g.name,
 );
 
+/**
+ * Other ways a governorate gets written: its Arabic name, other
+ * transliterations, and the capital people often say instead (Nasiriyah for
+ * Dhi Qar, Kut for Wasit). The checkout always sends the English name in
+ * IRAQ_GOVERNORATES; this lets a delivery zone typed as "دهوك", "Duhok"
+ * or "Salah al-Din" still match it.
+ */
+const GOVERNORATE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  Baghdad: ['Bagdad', 'بغداد'],
+  Basra: ['Basrah', 'Al Basrah', 'البصرة', 'بصرة'],
+  Nineveh: ['Ninawa', 'Ninewa', 'Ninevah', 'Mosul', 'نينوى', 'الموصل'],
+  Erbil: ['Arbil', 'Irbil', 'Hawler', 'Hewler', 'أربيل', 'هولير'],
+  Sulaymaniyah: [
+    'Sulaymaniya',
+    'Sulaimaniyah',
+    'Sulaimaniya',
+    'Suleimaniyah',
+    'Sulaimani',
+    'Slemani',
+    'Halabja',
+    'السليمانية',
+    'حلبجة',
+  ],
+  Dohuk: ['Duhok', 'Dahuk', 'Duhuk', 'Dihok', 'دهوك'],
+  Kirkuk: ['Kerkuk', 'كركوك'],
+  Anbar: ['Ramadi', 'الأنبار', 'الرمادي'],
+  Najaf: ['An Najaf', 'النجف'],
+  Karbala: ['Kerbala', 'Karbalaa', 'كربلاء', 'كربلا'],
+  Babil: ['Babel', 'Babylon', 'Hillah', 'Hilla', 'بابل', 'الحلة'],
+  Wasit: ['Wassit', 'Kut', 'واسط', 'الكوت'],
+  Diyala: ['Diyalah', 'Baqubah', 'Baquba', 'ديالى', 'ديالا', 'بعقوبة'],
+  Saladin: [
+    'Salah al-Din',
+    'Salah ad-Din',
+    'Salah El Din',
+    'Salahuddin',
+    'Salahaddin',
+    'Salaheddin',
+    'Tikrit',
+    'صلاح الدين',
+    'تكريت',
+  ],
+  Diwaniyah: [
+    'Diwaniya',
+    'Qadisiyah',
+    'Qadisiyyah',
+    'Qadisiya',
+    'Al-Qadisiyyah',
+    'الديوانية',
+    'القادسية',
+  ],
+  Muthanna: ['Samawah', 'Samawa', 'المثنى', 'السماوة'],
+  'Dhi Qar': [
+    'Dhiqar',
+    'Thi Qar',
+    'Thiqar',
+    'Zi Qar',
+    'Nasiriyah',
+    'Nasiriya',
+    'ذي قار',
+    'الناصرية',
+  ],
+  Maysan: ['Missan', 'Misan', 'Amarah', 'Amara', 'ميسان', 'العمارة'],
+};
+
+/**
+ * Folds the ways one name gets typed into one key: case, Arabic letter forms
+ * (أ إ آ → ا, ة → ه, ى → ي), short vowels, a leading "Al-"/"ال", the word
+ * "governorate"/"محافظة", spaces and punctuation.
+ */
+function foldGovernorate(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/governorate|province|محافظه/g, '')
+    .trim()
+    .replace(/^(al|el)[\s-]+/, '')
+    .replace(/^ال/, '')
+    .replace(/[^a-z0-9\u0621-\u064A]/g, '');
+}
+
+const GOVERNORATE_BY_FOLDED_NAME: ReadonlyMap<string, string> = new Map(
+  IRAQ_GOVERNORATES.flatMap((g) =>
+    [g.name, ...(GOVERNORATE_ALIASES[g.name] ?? [])].map(
+      (name) => [foldGovernorate(name), g.name] as const,
+    ),
+  ),
+);
+
+/**
+ * The checkout's name for a governorate however it was written ("دهوك",
+ * "Duhok", " al-anbar "), or null when it isn't one of Iraq's 18.
+ */
+export function canonicalGovernorate(value: string): string | null {
+  return GOVERNORATE_BY_FOLDED_NAME.get(foldGovernorate(value)) ?? null;
+}
+
+/** Whether two spellings name the same governorate (unknown names compare as typed, trimmed). */
+export function isSameGovernorate(a: string, b: string): boolean {
+  return (
+    (canonicalGovernorate(a) ?? a.trim()) ===
+    (canonicalGovernorate(b) ?? b.trim())
+  );
+}
+
 export function citiesForGovernorate(governorate: string): readonly string[] {
   return IRAQ_GOVERNORATES.find((g) => g.name === governorate)?.cities ?? [];
 }

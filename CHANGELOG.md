@@ -8,6 +8,59 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.27 — Delivery to Every Governorate; Fix a Color or Size in Place (2026-12-13)
+
+Two client requests: shoppers were told their governorate can't be shipped
+to although every governorate was in a delivery zone, and a color or size
+added with a wrong name or shade could not be corrected from the product
+builder.
+
+- **Why checkout refused every governorate.** A shopper's governorate needs
+  an active zone that contains it, plus an active rate for that zone on an
+  active delivery method. The store had zones but no delivery method and no
+  rates, which were two separate admin pages, so every order was refused.
+  Three governorates were also typed with spellings the checkout doesn't use
+  ("Duhok", "Salah al-Din", "Qadisiyyah" for Dohuk, Saladin, Diwaniyah).
+- **Admin, Shipping → Delivery zones.** Governorates are now a checklist of
+  the 18 checkout governorates (Arabic names, select all / clear) instead of
+  free text. A zone saved with another spelling opens with the right boxes
+  ticked, and a name that is no governorate is flagged and dropped on save.
+  The form also takes the **delivery fee** (required, 0 = free) and an
+  optional free-delivery threshold. The table shows the fee a shopper pays
+  ("No fee yet" otherwise) and sums up a full zone as "All governorates (18)".
+  A notice above it lists the governorates shoppers can't order from yet,
+  or says that all 18 are covered.
+- **API, zone fee.** `POST`/`PATCH /v1/shipping/zones` accept optional `fee`
+  and `freeShippingThreshold`. With a fee, `ZoneDeliveryFeeService` sets and
+  switches on the zone's rate on the store's main delivery method: the first
+  active one by name; if all are off, the first one, switched back on; if
+  there is none, a new "Standard Delivery" (2–5 days). The Methods and Rates
+  pages still work for stores that want several speeds.
+- **API, governorate names.** `@za/shared` gains `canonicalGovernorate()` and
+  `isSameGovernorate()`. They ignore case, Arabic letter variants, "al-"/"ال"
+  and "governorate"/"محافظة", and know the common other spellings, the Arabic
+  names and the capitals (Halabja counts as Sulaymaniyah, which is what the
+  checkout lists). A zone matches a shopper's governorate however it was
+  typed, since zones are now matched in memory instead of by an exact array
+  lookup. Saving a zone stores the checkout's names, and a zone with no
+  governorate left is refused (`ZONE_GOVERNORATES_REQUIRED`).
+- **Admin, product builder → Variants step.** Each color and size chip has a
+  pencil button that opens an editor under the chips: rename, change the
+  shade (picker or hex) of a color, or delete it after an inline "Yes,
+  delete" confirmation. A change shows on every product with that color or
+  size. Deleting one that is ticked in the unsaved draft also takes it out
+  of the draft. The Colors and Sizes pages already had edit and delete.
+- **API, safe deletes.** `DELETE /v1/catalog/colors/:id` and `/sizes/:id`
+  now refuse (409 `COLOR_IN_USE` / `SIZE_IN_USE`, with the number of
+  products) while a product still sells that color or size. Before, the
+  database blanked the color or size of those variants and left them
+  unlabelled. The message says to untick it on those products first, or to
+  rename it instead.
+- Specs: `delete-color.use-case.spec.ts`, `delete-size.use-case.spec.ts`,
+  `update-shipping-zone.use-case.spec.ts`, `zone-delivery-fee.service.spec.ts`
+  and the admin's `features/shipping/coverage.spec.ts` (all new), plus
+  `create-shipping-zone.use-case.spec.ts` and `shipping-zone.entity.spec.ts`.
+
 ### Epic 14.26 — Products: a Note for Each Color (2026-12-11)
 
 The store can now attach a short note to any color of a product (a later
