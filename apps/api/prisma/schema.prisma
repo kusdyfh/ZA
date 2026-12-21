@@ -332,6 +332,8 @@ model Store {
   invoiceSettings InvoiceSettings?
   homepageTexts   HomepageTexts?
   storeFonts      StoreFonts?
+  brandStory      BrandStory?
+  storeContact    StoreContact?
 
   @@map("stores")
 }
@@ -1105,11 +1107,12 @@ model Customer {
   marketingOptIn Boolean @default(false)
   cartToken      String  @unique
 
-  addresses     CustomerAddress[]
-  wishlistItems WishlistItem[]
-  reviews       Review[]
-  orders        Order[]
-  refreshTokens CustomerRefreshToken[]
+  addresses           CustomerAddress[]
+  wishlistItems       WishlistItem[]
+  reviews             Review[]
+  orders              Order[]
+  refreshTokens       CustomerRefreshToken[]
+  passwordResetTokens CustomerPasswordResetToken[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1202,6 +1205,25 @@ model Review {
 /// separate table with its own JWT secrets rather than a shared,
 /// polymorphic one (ADR 0018 §2): a leaked customer-token secret must
 /// never let someone forge a staff access token, or vice versa.
+/// One-time links a staff member creates when a customer who forgot their
+/// password asks on WhatsApp. The link is sent to the account's own phone
+/// number; only the SHA-256 of its secret is stored. A new link cancels the
+/// customer's earlier unused ones.
+model CustomerPasswordResetToken {
+  id          String    @id @default(cuid())
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId  String
+  tokenHash   String    @unique
+  /// The staff member (AdminUser id) who created the link.
+  createdById String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([customerId])
+  @@map("customer_password_reset_tokens")
+}
+
 model CustomerRefreshToken {
   id            String    @id @default(cuid())
   jti           String    @unique
@@ -1373,7 +1395,7 @@ model CmsPage {
 
 /// The words on the storefront homepage (section headings, cards, buttons,
 /// captions), edited from the admin's Homepage texts page. One row per store.
-/// `texts` maps a field key ("hero.title", "lookbook.quote"…) to its text
+/// `texts` maps a field key ("hero.title", "artWall.quote"…) to its text
 /// and holds only the fields that differ from the defaults in @za/shared's
 /// homepage-texts.ts. No row, or a field missing from it, means the default.
 model HomepageTexts {
@@ -1401,6 +1423,37 @@ model StoreFonts {
   updatedAt DateTime @updatedAt
 
   @@map("store_fonts")
+}
+
+/// The brand story the homepage book tells, written on the admin's Brand
+/// story page. One row per store, holding the whole story as last saved (see
+/// @za/shared's brand-story.ts): its cover, its pages, its closing quote. No
+/// row means the default story.
+model BrandStory {
+  id        String   @id @default(cuid())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId   String   @unique
+  story     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("brand_stories")
+}
+
+/// How customers reach the store (support email, phone, WhatsApp, address,
+/// social media links), set on the admin's Contact & social page. One row
+/// per store, holding them as last saved (see @za/shared's
+/// store-contact.ts); an empty field is shown nowhere. No row means the
+/// defaults.
+model StoreContact {
+  id        String   @id @default(cuid())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId   String   @unique
+  contact   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("store_contacts")
 }
 
 // ---------------------------------------------------------------------------

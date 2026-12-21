@@ -177,13 +177,17 @@ describe('NewProductPage (product builder, new product)', () => {
 
     await fillRequired(user);
     await user.click(screen.getByLabelText('Home Hero'));
-    await user.click(screen.getByLabelText('The Book (ZA Edit)'));
+    await user.click(screen.getByLabelText('Art / Story Wall'));
     await user.click(createButton());
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
     expect(mutateAsync.mock.calls[0]![0].placements).toEqual([
       'HOME_HERO',
-      'ZA_EDIT_BOOK',
+      'ART_STORY_WALL',
     ]);
+    // The book tells the brand story now: it takes no products.
+    expect(
+      screen.queryByLabelText('The Book (ZA Edit)'),
+    ).not.toBeInTheDocument();
   });
 });

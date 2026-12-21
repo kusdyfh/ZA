@@ -16,6 +16,8 @@ export type SecurityEventName =
   | 'password.changed'
   | 'password.reset_requested'
   | 'password.reset_completed'
+  /** Staff created a customer's one-time reset link (sent on WhatsApp). */
+  | 'password.reset_link_created'
   | 'permission.denied';
 
 export interface SecurityEventDetails {

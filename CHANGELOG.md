@@ -8,6 +8,126 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.32 — Forgot Password, Phase 1: a Reset Link Sent on WhatsApp (2026-12-19)
+
+Customers had no way back into an account after forgetting its password.
+The store sends no email yet, so this first phase works through WhatsApp
+and costs nothing: the customer asks the store, and staff send a one-time
+link to the phone number on the account. Phase 2 (the link by email,
+automatically) waits for an email provider.
+
+- **API.**
+  - A new `customer_password_reset_tokens` table. Its migration
+    (`20261219150000_customer_password_reset_links`) runs by itself when the
+    API starts.
+  - `POST /v1/customers/:id/password-reset-link` (staff with
+    `customers.view`) creates a link and returns its secret, its expiry and
+    the account's phone number. The secret is 32 random bytes and only its
+    SHA-256 is stored. A link lasts 30 minutes, and a new one cancels the
+    customer's earlier unused links. An account without a phone number is
+    refused with `CUSTOMER_HAS_NO_PHONE`. Each link is logged with the
+    staff member who made it.
+  - `POST /v1/customers/auth/reset-password` (public, 10 an IP per 15
+    minutes) sets the new password. A link works once, even with two
+    requests at the same moment. A password that's too weak doesn't use the
+    link up. Afterwards every session of the account is signed out. An
+    unknown, used or expired link gets `PASSWORD_RESET_LINK_INVALID` (400).
+  - `GET /v1/customers?search=` finds accounts by email, phone number (an
+    Iraqi mobile written any common way) or id. Exact matches only.
+- **Storefront.**
+  - «Forgot your password?» on the sign-in page leads to a page that opens a
+    WhatsApp chat with the store, with the account's email in the message.
+    Without a store WhatsApp number it points to the contact page.
+  - `/reset-password` takes the link's secret from the address's
+    `#fragment`, which never reaches a server or a log, then removes it from
+    the address bar. The page sends no referrer and isn't indexed.
+- **Admin.**
+  - «العملاء» now searches by email, phone or customer id (it took an id
+    only). When several accounts share a number, staff choose one.
+  - A «نسيت كلمة المرور» card creates the link and opens WhatsApp to the
+    account's own number, with the link in the message (in the dashboard's
+    language). The link is never shown as text.
+- **Specs.**
+  - API: creating a link (3), setting the password (6), search (4) and the
+    public route through the API's own request pipeline (3).
+  - Storefront: the forgot-password page (2) and the reset form (6).
+  - Admin: the reset-link card (2).
+
+### The Company's Phone Number by Default (2026-12-21)
+
+- Until staff save other contacts, the store shows the company's number,
+  +964 776 279 0234, as its phone and its WhatsApp: in the footer, on the
+  contact page, on the WhatsApp buttons for orders and on the
+  forgot-password page. New invoice settings print it too.
+
+### Epic 14.31 — The Book Tells the Brand Story; Store Contacts; WhatsApp on Orders (2026-12-19)
+
+The homepage book no longer shows products. It tells ZA's story in words,
+written from the admin (client request: a booklet for the brand's story).
+The support email, phone numbers, address and social accounts are now set
+in the admin too, and anything left empty leaves no trace on the store.
+Customers and staff can start a WhatsApp chat about an order in one tap.
+
+- **The story** (`@za/shared` `brand-story.ts`).
+  - The book has a cover, an inside cover, 1 to 12 story pages and a
+    closing quote. Each story page has a small line, a title and a
+    passage. The last page has a shop button and «Read again».
+  - Character limits keep a full page readable on a phone, even in the
+    widest Arabic fonts. The small line allows 30, the title 40, the
+    passage 240, the quote 150 and the last page's title 40.
+  - With an odd number of pages, a decorated page is added, so the quote
+    always faces the last page.
+- **Contacts** (`@za/shared` `store-contact.ts`).
+  - Each field is optional: an email, a phone, a WhatsApp number and a
+    one-line address.
+  - Up to one account on each of eight networks, in the order staff
+    choose: Instagram, TikTok, Facebook, Snapchat, X, YouTube, Telegram
+    and Threads.
+  - Iraqi mobiles are stored as +964…. A pasted link or a bare
+    `@username` becomes the account's address, and a link must be on that
+    network's own site.
+- **API.**
+  - The new tables `brand_stories` and `store_contacts` hold one JSON
+    document per store. Their migration
+    (`20261219120000_brand_story_and_store_contact`) runs by itself when
+    the API starts. With no row, the defaults in `@za/shared` are used.
+  - `GET` and `PUT /v1/cms/brand-story` and `/v1/cms/store-contact` need
+    `content.manage`. `GET /v1/storefront/cms/brand-story` and
+    `/v1/storefront/cms/store-contact` are public.
+  - A story or contact that breaks the rules is refused with
+    `BRAND_STORY_INVALID` or `STORE_CONTACT_INVALID` (400). Each problem is
+    listed with its field.
+  - The homepage texts lose the lookbook section. The dev seed sets sample
+    contacts.
+- **Storefront.**
+  - The book shows the story only, with no products or photos. A passage
+    that doesn't fit its page steps down in size, page by page.
+  - The footer and the contact page show only what is set. The made-up
+    email and phone are gone. The contact form appears only when there is
+    an email. Without one, a WhatsApp card takes its place.
+  - When a WhatsApp number is set, a «Chat on WhatsApp» button appears on
+    order tracking, the account's order page and the order confirmation.
+    The order number is already in the message.
+- **Admin.**
+  - «قصة البراند» (`/brand-story`) and «التواصل والحسابات»
+    (`/store-contact`) are new sidebar links in the Marketing group.
+  - The story page edits every text in the book and adds, removes and
+    reorders pages. It shows which pages face each other when the book
+    opens.
+  - The contacts page adds, removes and reorders social accounts, and
+    shows where each link will open.
+  - The order page has a WhatsApp button for the customer. When the
+    delivery phone differs, there is a second one for the recipient. Each
+    opens a greeting with the order number.
+  - Products can no longer be placed in «The Book (ZA Edit)».
+- **Specs.**
+  - API: the use cases (5 for the story, 4 for the contacts), and the four
+    routes through the API's own request pipeline (4 and 3).
+  - Storefront: the book (8), the contact page (3), the footer (2) and the
+    order help (2).
+  - Admin: the story form (7), the contacts form (5) and the WhatsApp
+    button (2).
+
 ### Epic 14.30 — Arabic Store Fonts (2026-12-13)
 
 Arabic text on the storefront now has its own fonts, chosen to sit beside

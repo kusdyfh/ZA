@@ -23,6 +23,8 @@ import {
   Coins,
   Type,
   CaseSensitive,
+  BookOpen,
+  Contact,
   type LucideIcon,
 } from 'lucide-react';
 import { defineMessages } from './i18n/define-messages';
@@ -47,6 +49,8 @@ export const navMessages = defineMessages(
     cms: 'CMS',
     homepageTexts: 'Homepage texts',
     storeFonts: 'Store fonts',
+    brandStory: 'Brand story',
+    storeContact: 'Contact & social',
     shipping: 'Shipping',
     shipments: 'Shipments',
     zones: 'Zones',
@@ -78,6 +82,8 @@ export const navMessages = defineMessages(
     cms: 'صفحات المتجر',
     homepageTexts: 'نصوص الصفحة الرئيسية',
     storeFonts: 'خطوط المتجر',
+    brandStory: 'قصة البراند',
+    storeContact: 'التواصل والحسابات',
     shipping: 'الشحن',
     shipments: 'الشحنات',
     zones: 'مناطق التوصيل',
@@ -146,6 +152,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'cms', href: '/cms', icon: FileText },
       { label: 'homepageTexts', href: '/homepage-texts', icon: Type },
       { label: 'storeFonts', href: '/store-fonts', icon: CaseSensitive },
+      { label: 'brandStory', href: '/brand-story', icon: BookOpen },
+      { label: 'storeContact', href: '/store-contact', icon: Contact },
     ],
   },
   {

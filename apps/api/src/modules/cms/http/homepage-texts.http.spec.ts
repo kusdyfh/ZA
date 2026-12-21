@@ -102,7 +102,7 @@ describe('homepage texts routes', () => {
         texts: {
           'artWall.title': '  جدار   الفن \n',
           'hero.title': 'Find your fit.',
-          'lookbook.coverTitle': '',
+          'dressUp.title': '',
           'not.a.field': 'ignored',
         },
       })
@@ -116,7 +116,7 @@ describe('homepage texts routes', () => {
     };
     expect(body.data.updatedAt).toBe('2026-12-13T10:00:00.000Z');
     expect(body.data.texts['artWall.title']).toBe('جدار الفن');
-    expect(body.data.texts['lookbook.coverTitle']).toBe('The ZA Edit');
+    expect(body.data.texts['dressUp.title']).toBe('Doll Dress-Up');
 
     const storefront = await request(server)
       .get('/v1/storefront/cms/homepage-texts')

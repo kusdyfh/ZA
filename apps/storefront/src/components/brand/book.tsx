@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
-import { cn, DEFAULT_HOMEPAGE_TEXTS } from '@za/shared';
+import { cn, DEFAULT_BRAND_STORY } from '@za/shared';
 import { usePrefersReducedMotion } from './use-autoplay';
 
 /**
@@ -105,7 +105,7 @@ export function Book({
   sheets,
   endPage,
   label,
-  openHint = DEFAULT_HOMEPAGE_TEXTS['lookbook.coverHint'],
+  openHint = DEFAULT_BRAND_STORY.coverHint,
   pageWidth = 260,
   pageHeight = 380,
   className,

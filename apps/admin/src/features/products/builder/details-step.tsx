@@ -20,7 +20,11 @@ import { useMessages } from '@/lib/i18n';
 import { useAllCategoriesQuery } from '@/features/categories/api';
 import { useBrandsQuery } from '@/features/brands/api';
 import { productMessages, type ProductMessages } from '../messages';
-import { PRODUCT_PLACEMENTS, type Product } from '../types';
+import {
+  PRODUCT_PLACEMENTS,
+  SELECTABLE_PRODUCT_PLACEMENTS,
+  type Product,
+} from '../types';
 
 /** The details form's rules, with its messages in the dashboard's language. */
 export function buildDetailsSchema(
@@ -225,7 +229,7 @@ export function DetailsStep({
               {t.placementHelp}
             </p>
             <div className="flex flex-col gap-3">
-              {PRODUCT_PLACEMENTS.map((placement) => (
+              {SELECTABLE_PRODUCT_PLACEMENTS.map((placement) => (
                 <Checkbox
                   key={placement}
                   label={t.placements[placement]}

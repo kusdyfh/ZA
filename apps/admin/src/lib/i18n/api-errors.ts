@@ -104,6 +104,12 @@ const ARABIC_API_ERRORS: Record<string, string> = {
   REVIEW_ALREADY_MODERATED: 'تمت مراجعة هذا التقييم مسبقًا.',
   CMS_PAGE_NOT_FOUND: 'الصفحة غير موجودة.',
   HOMEPAGE_TEXT_TOO_LONG: 'بعض النصوص أطول من المسموح. اختصرها ثم احفظ.',
+  BRAND_STORY_INVALID:
+    'بعض صفحات القصة تحتاج تصحيحًا: كل صفحة تحتاج عنوانًا أو نصًا، والنصوص ضمن الطول المسموح.',
+  CUSTOMER_HAS_NO_PHONE:
+    'لا يوجد رقم هاتف في حساب هذا العميل، لذلك لا يمكن إرسال رابط الاستعادة إليه.',
+  STORE_CONTACT_INVALID:
+    'بعض بيانات التواصل غير صحيحة. راجع البريد والأرقام وروابط الحسابات ثم احفظ.',
 
   // Staff and roles
   INVALID_ADMIN_USER_NAME: 'اسم الموظف غير صالح.',

@@ -20,8 +20,20 @@ import { GetStoreFontsUseCase } from './application/use-cases/get-store-fonts.us
 import { UpdateStoreFontsUseCase } from './application/use-cases/update-store-fonts.use-case';
 import { StoreFontsController } from './http/store-fonts.controller';
 import { StorefrontStoreFontsController } from './http/storefront-store-fonts.controller';
+import { BRAND_STORY_REPOSITORY } from './domain/repositories/brand-story.repository';
+import { PrismaBrandStoryRepository } from './infrastructure/repositories/prisma-brand-story.repository';
+import { GetBrandStoryUseCase } from './application/use-cases/get-brand-story.use-case';
+import { UpdateBrandStoryUseCase } from './application/use-cases/update-brand-story.use-case';
+import { BrandStoryController } from './http/brand-story.controller';
+import { StorefrontBrandStoryController } from './http/storefront-brand-story.controller';
+import { STORE_CONTACT_REPOSITORY } from './domain/repositories/store-contact.repository';
+import { PrismaStoreContactRepository } from './infrastructure/repositories/prisma-store-contact.repository';
+import { GetStoreContactUseCase } from './application/use-cases/get-store-contact.use-case';
+import { UpdateStoreContactUseCase } from './application/use-cases/update-store-contact.use-case';
+import { StoreContactController } from './http/store-contact.controller';
+import { StorefrontStoreContactController } from './http/storefront-store-contact.controller';
 
-/** CMS (ADR 0025) — About/Contact/FAQ/Privacy Policy/Terms of Service, the homepage's section texts and the store's Arabic fonts, managed from the admin dashboard, read publicly by the storefront. */
+/** CMS (ADR 0025) — About/Contact/FAQ/Privacy Policy/Terms of Service, the homepage's section texts, the brand story its book tells, the store's Arabic fonts and its contact details and social links, managed from the admin dashboard, read publicly by the storefront. */
 @Module({
   controllers: [
     CmsController,
@@ -30,6 +42,10 @@ import { StorefrontStoreFontsController } from './http/storefront-store-fonts.co
     StorefrontHomepageTextsController,
     StoreFontsController,
     StorefrontStoreFontsController,
+    BrandStoryController,
+    StorefrontBrandStoryController,
+    StoreContactController,
+    StorefrontStoreContactController,
   ],
   providers: [
     { provide: CMS_PAGE_REPOSITORY, useClass: PrismaCmsPageRepository },
@@ -47,6 +63,15 @@ import { StorefrontStoreFontsController } from './http/storefront-store-fonts.co
     { provide: STORE_FONTS_REPOSITORY, useClass: PrismaStoreFontsRepository },
     GetStoreFontsUseCase,
     UpdateStoreFontsUseCase,
+    { provide: BRAND_STORY_REPOSITORY, useClass: PrismaBrandStoryRepository },
+    GetBrandStoryUseCase,
+    UpdateBrandStoryUseCase,
+    {
+      provide: STORE_CONTACT_REPOSITORY,
+      useClass: PrismaStoreContactRepository,
+    },
+    GetStoreContactUseCase,
+    UpdateStoreContactUseCase,
   ],
 })
 export class CmsModule {}

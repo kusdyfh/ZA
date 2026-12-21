@@ -53,9 +53,13 @@ describe('HomepageTextsForm', () => {
     expect(within(wall).getByLabelText('Quote panel: quote').tagName).toBe(
       'TEXTAREA',
     );
+    // The book's words are the brand story now, written on their own page.
     expect(
-      within(section('The book (The ZA Edit)')).getByLabelText('Cover: title'),
-    ).toHaveValue('The ZA Edit');
+      screen.queryByRole('heading', { name: 'The book (The ZA Edit)' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Write the brand story' }),
+    ).toHaveAttribute('href', '/brand-story');
     expect(
       screen.queryByText('You have unsaved changes.'),
     ).not.toBeInTheDocument();
@@ -103,11 +107,9 @@ describe('HomepageTextsForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    const coverTitle = within(section('The book (The ZA Edit)')).getByLabelText(
-      'Cover: title',
-    );
-    await user.clear(coverTitle);
-    await user.type(coverTitle, 'كتاب ZA');
+    const title = within(section('Newsletter')).getByLabelText('Title');
+    await user.clear(title);
+    await user.type(title, 'جديدنا أولًا بأول');
     await user.click(screen.getAllByRole('button', { name: 'Save texts' })[0]!);
 
     expect(mutateAsync).toHaveBeenCalledTimes(1);
@@ -115,7 +117,7 @@ describe('HomepageTextsForm', () => {
     expect(Object.keys(sent)).toHaveLength(
       Object.keys(DEFAULT_HOMEPAGE_TEXTS).length,
     );
-    expect(sent['lookbook.coverTitle']).toBe('كتاب ZA');
+    expect(sent['newsletter.title']).toBe('جديدنا أولًا بأول');
     expect(sent['hero.title']).toBe('Find your fit.');
     expect(showToastMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -156,26 +158,30 @@ describe('HomepageTextsForm', () => {
     const user = userEvent.setup();
     const saved = {
       ...originals(),
-      'lookbook.title': 'مختارات ZA',
-      'lookbook.shopAll': 'تسوّقي الكل',
+      'newsletter.title': 'جديدنا أولًا بأول',
+      'newsletter.button': 'اشتركي',
     };
     renderForm(saved, '2026-12-12T09:00:00.000Z');
 
-    const book = section('The book (The ZA Edit)');
-    expect(within(book).getByText('2 edited')).toBeInTheDocument();
+    const newsletter = section('Newsletter');
+    expect(within(newsletter).getByText('2 edited')).toBeInTheDocument();
     await user.click(
-      within(book).getByRole('button', { name: 'Restore this section' }),
+      within(newsletter).getByRole('button', { name: 'Restore this section' }),
     );
 
-    expect(within(book).getByLabelText('Heading')).toHaveValue('The ZA Edit');
-    expect(within(book).getByLabelText('Last page: shop button')).toHaveValue(
-      'Shop all',
+    expect(within(newsletter).getByLabelText('Title')).toHaveValue(
+      'Sweet updates, straight to your inbox',
+    );
+    expect(within(newsletter).getByLabelText('Button')).toHaveValue(
+      'Subscribe',
     );
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Discard changes' }));
 
-    expect(within(book).getByLabelText('Heading')).toHaveValue('مختارات ZA');
+    expect(within(newsletter).getByLabelText('Title')).toHaveValue(
+      'جديدنا أولًا بأول',
+    );
     expect(
       screen.queryByText('You have unsaved changes.'),
     ).not.toBeInTheDocument();

@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { normalizeContactPhone } from '@za/shared';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
@@ -25,6 +26,7 @@ import {
 import { PageHeader } from '@/components/page-header';
 import { invoiceMessages } from '@/features/invoices/messages';
 import { orderMessages } from '@/features/orders/messages';
+import { WhatsAppCustomerLink } from '@/features/orders/whatsapp-customer-link';
 import {
   commonMessages,
   labelFor,
@@ -97,6 +99,14 @@ const advanceSchema = z.object({
   status: z.enum(ORDER_STATUSES),
   note: z.string().optional(),
 });
+
+/** Whether two phone numbers, written any usual way, are the same number. */
+function samePhone(a: string, b: string): boolean {
+  const first = normalizeContactPhone(a);
+  return first === null
+    ? a.trim() === b.trim()
+    : first === normalizeContactPhone(b);
+}
 
 function buildSchemas(m: (typeof orderMessages)['en']) {
   return {
@@ -344,6 +354,14 @@ export default function OrderDetailPage() {
               {order.customerPhoneSnapshot}
             </span>
           </Text>
+          <div className="mt-3">
+            <WhatsAppCustomerLink
+              phone={order.customerPhoneSnapshot}
+              name={order.customerNameSnapshot}
+              orderNumber={order.orderNumber}
+              label={m.whatsappCustomer}
+            />
+          </div>
         </Card>
         <Card>
           <Text size="sm" muted>
@@ -385,6 +403,23 @@ export default function OrderDetailPage() {
               .filter(Boolean)
               .join(common.listSeparator)}
           </p>
+          {/* Someone else receiving the order gets their own chat. */}
+          {order.shippingPhone.trim() !== '' &&
+            !samePhone(order.shippingPhone, order.customerPhoneSnapshot) && (
+              <div className="mt-2 flex flex-col items-start gap-2">
+                <Text size="sm" muted>
+                  <span dir="ltr" className="inline-block">
+                    {order.shippingPhone}
+                  </span>
+                </Text>
+                <WhatsAppCustomerLink
+                  phone={order.shippingPhone}
+                  name={order.shippingFullName}
+                  orderNumber={order.orderNumber}
+                  label={m.whatsappRecipient}
+                />
+              </div>
+            )}
         </Card>
       </div>
 

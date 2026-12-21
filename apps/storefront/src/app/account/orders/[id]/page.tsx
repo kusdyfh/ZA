@@ -8,6 +8,7 @@ import { Button, ErrorState, Heading, Spinner } from '@za/ui';
 import { formatCurrency } from '@za/shared';
 import { RequireCustomerAuth } from '@/components/require-customer-auth';
 import { useCustomerOrderQuery } from '@/features/orders/api';
+import { OrderHelp } from '@/features/orders/components/order-help';
 import { OrderTimeline } from '@/features/orders/components/order-progress';
 import {
   ORDER_STATUS_COPY,
@@ -363,16 +364,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
         </section>
       </div>
 
-      <p className="text-brand-mauve text-sm dark:text-neutral-400">
-        Questions about this order?{' '}
-        <Link
-          href="/contact"
-          className="text-brand-plum font-medium hover:underline dark:text-pink-300"
-        >
-          Contact us
-        </Link>{' '}
-        and mention order #{order.orderNumber}.
-      </p>
+      <OrderHelp orderNumber={order.orderNumber} />
     </div>
   );
 }

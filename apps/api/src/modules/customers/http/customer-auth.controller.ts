@@ -21,6 +21,9 @@ import { CustomerLoginDto } from '../application/dto/customer-login.dto';
 import { CustomerRefreshTokenDto } from '../application/dto/customer-refresh-token.dto';
 import { CustomerAuthTokensResponseDto } from '../application/dto/customer-auth-tokens-response.dto';
 import { CustomerPolicy } from '../domain/policies/customer-policy';
+import { ResetCustomerPasswordUseCase } from '../application/use-cases/reset-customer-password.use-case';
+import { ResetCustomerPasswordDto } from '../application/dto/reset-customer-password.dto';
+import { SecurityEventLogger } from '../../../infrastructure/security/security-event-logger';
 
 /**
  * Customer registration/login — ADR 0018 §2. Fully `@Public()`; `logout`
@@ -37,6 +40,8 @@ export class CustomerAuthController {
     private readonly customerLogin: CustomerLoginUseCase,
     private readonly refreshCustomerToken: RefreshCustomerTokenUseCase,
     private readonly logoutCustomer: LogoutCustomerUseCase,
+    private readonly resetCustomerPassword: ResetCustomerPasswordUseCase,
+    private readonly securityEvents: SecurityEventLogger,
   ) {}
 
   @Throttle({ default: CustomerPolicy.REGISTER_RATE_LIMIT })
@@ -84,6 +89,22 @@ export class CustomerAuthController {
       result.accessToken,
       result.refreshToken,
     );
+  }
+
+  /** Sets a new password from a staff-created reset link (sent on WhatsApp). */
+  @Throttle({ default: CustomerPolicy.PASSWORD_RESET_RATE_LIMIT })
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resetPassword(
+    @Body() dto: ResetCustomerPasswordDto,
+    @Req() request: Request,
+  ): Promise<void> {
+    const result = await this.resetCustomerPassword.execute(dto);
+    this.securityEvents.record('password.reset_completed', {
+      actorType: 'CUSTOMER',
+      userId: result.customerId,
+      ipAddress: request.ip ?? null,
+    });
   }
 
   @ApiBearerAuth('customer-access-token')

@@ -7,7 +7,7 @@ export interface LogoProps {
    * the "ZA STORE" wording), for the header and footer. Size it by height
    * (`h-12`, etc.); the width follows.
    * `vector` — the same logo drawn as vector shapes rather than an image,
-   * for a logo that moves or resizes (the lookbook's book): it is drawn with
+   * for a logo that moves or resizes (the brand story's book): it is drawn with
    * the page, so it never vanishes for a moment while the browser decodes
    * the image again at a new size. Sized the same way as `wordmark`.
    * `compact` — the same logo inside a small petal-pink circle, for the

@@ -13,12 +13,15 @@ describe('ContactForm', () => {
   });
 
   afterEach(() => {
-    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: originalLocation,
+    });
   });
 
   it('shows validation errors when required fields are missing', async () => {
     const user = userEvent.setup();
-    render(<ContactForm />);
+    render(<ContactForm email="help@za-store.com" />);
 
     await user.click(screen.getByRole('button', { name: 'Send message' }));
 
@@ -30,15 +33,19 @@ describe('ContactForm', () => {
 
   it('opens a pre-filled mailto link with the visitor mail client on submit', async () => {
     const user = userEvent.setup();
-    render(<ContactForm />);
+    render(<ContactForm email="help@za-store.com" />);
 
     await user.type(screen.getByLabelText('Name'), 'Jane Doe');
     await user.type(screen.getByLabelText('Email'), 'jane@example.com');
     await user.type(screen.getByLabelText('Message'), 'Do you ship to Erbil?');
     await user.click(screen.getByRole('button', { name: 'Send message' }));
 
-    await waitFor(() => expect(window.location.href).toContain('mailto:support@za-store.example'));
-    expect(window.location.href).toContain('subject=Message%20from%20Jane%20Doe');
+    await waitFor(() =>
+      expect(window.location.href).toContain('mailto:help@za-store.com'),
+    );
+    expect(window.location.href).toContain(
+      'subject=Message%20from%20Jane%20Doe',
+    );
     expect(window.location.href).toContain('Do%20you%20ship%20to%20Erbil');
   });
 });

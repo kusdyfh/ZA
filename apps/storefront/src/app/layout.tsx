@@ -3,6 +3,8 @@ import './globals.css';
 import { Providers } from '@/lib/providers';
 import { fontStackVariables } from '@/lib/fonts/font-stacks';
 import { getStoreFonts } from '@/features/cms/store-fonts';
+import { getStoreContact } from '@/features/cms/store-contact';
+import { StoreContactProvider } from '@/features/cms/store-contact-context';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { CartDrawer } from '@/features/cart/components/cart-drawer';
@@ -22,8 +24,12 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // ZA's fonts for Latin letters, the store's chosen Arabic fonts beside them.
-  const fonts = await getStoreFonts();
+  // ZA's fonts for Latin letters, the store's chosen Arabic fonts beside them,
+  // and how customers reach the store (footer, contact page, order pages).
+  const [fonts, contact] = await Promise.all([
+    getStoreFonts(),
+    getStoreContact(),
+  ]);
 
   return (
     <html
@@ -35,10 +41,12 @@ export default async function RootLayout({
     >
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <Providers>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
-          <CartDrawer />
+          <StoreContactProvider contact={contact}>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter contact={contact} />
+            <CartDrawer />
+          </StoreContactProvider>
         </Providers>
       </body>
     </html>

@@ -12,12 +12,15 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { Heading, Skeleton } from '@za/ui';
-import { cn } from '@za/shared';
+import { cn, socialUsernameOf } from '@za/shared';
+import { useBrandStory } from '@/features/cms/brand-story';
 import { useHomepageTexts } from '@/features/cms/homepage-texts';
+import { useStoreContact } from '@/features/cms/store-contact-context';
 import { useProductsByPlacementQuery } from '@/features/products/api';
 import { ProductGrid } from '@/features/products/components/product-grid';
 import {
   ArtStoryWall,
+  BrandStoryBook,
   BrandHero,
   CalligraphyCard,
   CharacterCarousel,
@@ -25,13 +28,11 @@ import {
   FluidMorphBg,
   LifestyleSection,
   NewsletterSection,
-  ProductLookbook,
   RotatingArtwork,
   Sparkle,
   Sticker,
 } from '@/components/brand';
 import type { WallFrame } from '@/components/brand';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/social';
 
 // Deliberately lazy — a below-the-fold, non-critical trust section
 // (per this epic's "lazy-load non-critical sections" requirement). No
@@ -85,6 +86,15 @@ export function HomeContent() {
   // Every word below comes from the homepage texts (admin → Homepage
   // texts), server-rendered with the page; the defaults fill any gap.
   const texts = useHomepageTexts();
+  const story = useBrandStory();
+  // The Instagram section follows the store's Instagram account, and goes
+  // when the store has none (admin → Contact & social).
+  const instagram = useStoreContact().socials.find(
+    (link) => link.platform === 'instagram',
+  );
+  const instagramHandle = instagram
+    ? (socialUsernameOf(instagram) ?? 'Instagram')
+    : null;
   const characters = CHARACTERS.map(({ n, ...character }) => ({
     ...character,
     name: texts[`characters.${n}.name`],
@@ -106,7 +116,6 @@ export function HomeContent() {
     'TEN_PRODUCTS_SHOWCASE',
     10,
   );
-  const zaEditBook = useProductsByPlacementQuery('ZA_EDIT_BOOK', 3);
   const dollDressUp = useProductsByPlacementQuery('DOLL_DRESS_UP', 8);
 
   const dressShowcaseSlides = [
@@ -250,10 +259,10 @@ export function HomeContent() {
         />
       </section>
 
-      {/* The ZA Edit — its own "The Book (ZA Edit)" placement, as a
-          page-turning lookbook (blush, between the cream product grid and
-          the lavender Dress-Up). */}
-      <ProductLookbook products={zaEditBook.data ?? []} texts={texts} />
+      {/* The brand story — words only, as a page-turning book (blush,
+          between the cream product grid and the lavender Dress-Up), written
+          on the admin's Brand story page. */}
+      {story && <BrandStoryBook story={story} />}
 
       {/* Doll Dress-Up — a pale lavender wash, the sequence's one rare
           accent tint (ADR 0029 §4: gold/lavender, used sparingly), now with
@@ -315,60 +324,64 @@ export function HomeContent() {
         <RotatingArtwork texts={texts} />
       </section>
 
-      {/* Instagram — the handle and button link to the store's real account; the tile grid is still decorative (no live feed integration). */}
-      <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-8 text-center">
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-script text-brand-berry hover:text-brand-plum text-2xl underline-offset-4 hover:underline"
-          >
-            {INSTAGRAM_HANDLE}
-          </a>
-          <Heading
-            level={2}
-            as="h2"
-            dir="auto"
-            className="text-brand-ink dark:text-brand-ink"
-          >
-            {texts['instagram.title']}
-          </Heading>
-        </div>
-        <div
-          className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-          aria-hidden="true"
-        >
-          {INSTAGRAM_TILE_TONES.map((tone, index) => (
-            <div
-              key={`${tone}-${index}`}
-              className={cn(
-                'rounded-brand-md flex aspect-square items-center justify-center',
-                INSTAGRAM_TILE_CLASSES[tone].bg,
-              )}
+      {/* Instagram — the handle and button link to the store's account (admin →
+          Contact & social); the tile grid is still decorative (no live feed
+          integration). No account, no section. */}
+      {instagram && (
+        <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mb-8 text-center">
+            <a
+              href={instagram.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-script text-brand-berry hover:text-brand-plum text-2xl underline-offset-4 hover:underline"
             >
-              <Sparkle
-                className={cn('h-8 w-8', INSTAGRAM_TILE_CLASSES[tone].icon)}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 flex justify-center">
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight hover:bg-brand-berry inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+              {instagramHandle}
+            </a>
+            <Heading
+              level={2}
+              as="h2"
+              dir="auto"
+              className="text-brand-ink dark:text-brand-ink"
+            >
+              {texts['instagram.title']}
+            </Heading>
+          </div>
+          <div
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+            aria-hidden="true"
           >
-            <Instagram className="h-4 w-4" aria-hidden="true" />
-            <span dir="auto">{texts['instagram.button']}</span>
-            <span className="sr-only">
-              {' '}
-              ({INSTAGRAM_HANDLE}, opens in a new tab)
-            </span>
-          </a>
-        </div>
-      </section>
+            {INSTAGRAM_TILE_TONES.map((tone, index) => (
+              <div
+                key={`${tone}-${index}`}
+                className={cn(
+                  'rounded-brand-md flex aspect-square items-center justify-center',
+                  INSTAGRAM_TILE_CLASSES[tone].bg,
+                )}
+              >
+                <Sparkle
+                  className={cn('h-8 w-8', INSTAGRAM_TILE_CLASSES[tone].icon)}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <a
+              href={instagram.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight hover:bg-brand-berry inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+            >
+              <Instagram className="h-4 w-4" aria-hidden="true" />
+              <span dir="auto">{texts['instagram.button']}</span>
+              <span className="sr-only">
+                {' '}
+                ({instagramHandle}, opens in a new tab)
+              </span>
+            </a>
+          </div>
+        </section>
+      )}
 
       <div className="pb-section-y px-4 sm:px-6">
         <NewsletterSection texts={texts} />

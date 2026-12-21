@@ -47,6 +47,19 @@ export class CustomerPolicy {
     ttl: 60_000,
   } as const;
 
+  /**
+   * A reset link staff send on WhatsApp: long enough to open it from the
+   * chat, short enough that an old message is no use to anyone else.
+   */
+  static readonly PASSWORD_RESET_LINK_TTL_MINUTES = 30;
+  /** Per IP, on the public route that sets a new password from a link. */
+  static readonly PASSWORD_RESET_RATE_LIMIT = {
+    limit: 10,
+    ttl: 15 * 60_000,
+  } as const;
+  /** Staff search results shown at most. */
+  static readonly STAFF_SEARCH_LIMIT = 10;
+
   static validateName(name: string): string {
     const trimmed = name.trim();
     if (!trimmed) {

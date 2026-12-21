@@ -4,7 +4,6 @@ import { useState } from 'react';
 import {
   Badge,
   Button,
-  Callout,
   Card,
   DataTable,
   ForbiddenState,
@@ -15,8 +14,9 @@ import { PageHeader } from '@/components/page-header';
 import { ApiError } from '@/lib/api/client';
 import {
   useCustomerOrdersQuery,
-  useCustomerQuery,
+  useCustomerSearchQuery,
 } from '@/features/customers/api';
+import { PasswordResetCard } from '@/features/customers/password-reset-card';
 import type { Order, OrderStatus } from '@/features/orders/types';
 import { orderMessages } from '@/features/orders/messages';
 import {
@@ -31,23 +31,24 @@ const messages = defineMessages(
   {
     title: 'Customers',
     description:
-      'Look up a customer by ID to see their profile and order history.',
-    callout:
-      'There\'s no "list all customers" endpoint yet — look one up by ID (found on an order\'s detail page, or share the id a customer gives support).',
-    customerId: 'Customer ID',
-    lookUp: 'Look up',
-    notFound: 'Customer not found.',
+      'Find a customer by their email, phone number or customer ID to see their profile and order history.',
+    search: 'Email, phone or customer ID',
+    searchHint: 'Exact matches only, e.g. sara@example.com or 0770 123 4567.',
+    lookUp: 'Search',
+    notFound: 'No customer matches that.',
+    chooseOne: 'Several accounts use this number. Choose one:',
     marketingOptIn: 'Marketing opt-in',
     orderHistory: 'Order history',
   },
   {
     title: 'العملاء',
-    description: 'ابحث عن عميل بمعرّفه لعرض بياناته وسجل طلباته.',
-    callout:
-      'لا تتوفر قائمة بكل العملاء بعد — ابحث عن العميل بمعرّفه (تجده في صفحة تفاصيل الطلب، أو اطلبه من العميل).',
-    customerId: 'معرّف العميل',
+    description:
+      'ابحث عن عميل ببريده أو رقم هاتفه أو معرّفه لعرض بياناته وسجل طلباته.',
+    search: 'البريد أو الهاتف أو معرّف العميل',
+    searchHint: 'مطابقة تامة فقط، مثل sara@example.com أو 0770 123 4567.',
     lookUp: 'بحث',
-    notFound: 'لم يُعثر على العميل.',
+    notFound: 'لا يوجد عميل مطابق.',
+    chooseOne: 'أكثر من حساب يستخدم هذا الرقم. اختر واحدًا:',
     marketingOptIn: 'يقبل الرسائل التسويقية',
     orderHistory: 'سجل الطلبات',
   },
@@ -68,47 +69,91 @@ const STATUS_TONE: Record<
 };
 
 export default function CustomersPage() {
-  const [customerId, setCustomerId] = useState('');
-  const [lookedUpId, setLookedUpId] = useState('');
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [chosenId, setChosenId] = useState('');
   const m = useMessages(messages);
   const orders = useMessages(orderMessages);
   const common = useMessages(commonMessages);
   const format = useFormat();
 
-  const customerQuery = useCustomerQuery(lookedUpId, Boolean(lookedUpId));
-  const ordersQuery = useCustomerOrdersQuery(lookedUpId, Boolean(lookedUpId));
+  const searchQuery = useCustomerSearchQuery(search);
+  const results = searchQuery.data ?? [];
+  const customer =
+    results.find((match) => match.id === chosenId) ??
+    (results.length === 1 ? results[0] : undefined);
+  const ordersQuery = useCustomerOrdersQuery(
+    customer?.id ?? '',
+    Boolean(customer),
+  );
 
   const isForbidden =
-    customerQuery.error instanceof ApiError &&
-    customerQuery.error.status === 403;
+    searchQuery.error instanceof ApiError && searchQuery.error.status === 403;
+  const runSearch = () => {
+    setChosenId('');
+    setSearch(query.trim());
+  };
 
   return (
     <div>
       <PageHeader title={m.title} description={m.description} />
-      <Callout className="mb-4">{m.callout}</Callout>
-      <div className="mb-6 flex flex-wrap items-end gap-3">
+      <form
+        className="mb-6 flex flex-wrap items-start gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          runSearch();
+        }}
+      >
         <Input
-          label={m.customerId}
+          label={m.search}
+          helperText={m.searchHint}
           dir="ltr"
-          value={customerId}
-          onChange={(event) => setCustomerId(event.target.value)}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
           className="max-w-md"
         />
         <Button
-          onClick={() => setLookedUpId(customerId.trim())}
-          disabled={!customerId.trim()}
+          type="submit"
+          className="mt-6"
+          isLoading={searchQuery.isFetching}
+          disabled={query.trim().length < 3}
         >
           {m.lookUp}
         </Button>
-      </div>
+      </form>
 
-      {lookedUpId && isForbidden && <ForbiddenState />}
+      {search && isForbidden && <ForbiddenState />}
 
-      {lookedUpId && !isForbidden && customerQuery.isError && (
-        <Text className="text-danger-500">{m.notFound}</Text>
+      {search &&
+        !isForbidden &&
+        (searchQuery.isError ||
+          (searchQuery.isSuccess && results.length === 0)) && (
+          <Text className="text-danger-500">{m.notFound}</Text>
+        )}
+
+      {results.length > 1 && (
+        <div className="mb-6">
+          <Text size="sm" className="mb-2 font-medium">
+            {m.chooseOne}
+          </Text>
+          <ul className="flex flex-wrap gap-2">
+            {results.map((match) => (
+              <li key={match.id}>
+                <Button
+                  size="sm"
+                  variant={match.id === customer?.id ? 'primary' : 'outline'}
+                  aria-pressed={match.id === customer?.id}
+                  onClick={() => setChosenId(match.id)}
+                >
+                  {match.firstName} {match.lastName} · {match.email}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
-      {lookedUpId && customerQuery.data && (
+      {customer && (
         <>
           <Card className="mb-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -117,7 +162,7 @@ export default function CustomersPage() {
                   {common.fields.name}
                 </Text>
                 <p className="font-medium text-neutral-900 dark:text-neutral-50">
-                  {customerQuery.data.firstName} {customerQuery.data.lastName}
+                  {customer.firstName} {customer.lastName}
                 </p>
               </div>
               <div>
@@ -125,7 +170,7 @@ export default function CustomersPage() {
                   {common.fields.email}
                 </Text>
                 <p className="text-neutral-900 dark:text-neutral-50">
-                  {customerQuery.data.email}
+                  {customer.email}
                 </p>
               </div>
               <div>
@@ -133,23 +178,21 @@ export default function CustomersPage() {
                   {common.fields.phone}
                 </Text>
                 <p className="text-neutral-900 dark:text-neutral-50" dir="ltr">
-                  {customerQuery.data.phone ?? '—'}
+                  {customer.phone ?? '—'}
                 </p>
               </div>
               <div>
                 <Text size="sm" muted>
                   {m.marketingOptIn}
                 </Text>
-                <Badge
-                  tone={
-                    customerQuery.data.marketingOptIn ? 'success' : 'neutral'
-                  }
-                >
-                  {customerQuery.data.marketingOptIn ? common.yes : common.no}
+                <Badge tone={customer.marketingOptIn ? 'success' : 'neutral'}>
+                  {customer.marketingOptIn ? common.yes : common.no}
                 </Badge>
               </div>
             </div>
           </Card>
+
+          <PasswordResetCard key={customer.id} customer={customer} />
 
           <Text size="sm" className="mb-2 font-medium">
             {m.orderHistory}

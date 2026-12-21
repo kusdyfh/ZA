@@ -8,3 +8,5 @@ export * from './photo-alt-text';
 export * from './homepage-texts';
 export * from './store-fonts';
 export * from './photo-framing';
+export * from './brand-story';
+export * from './store-contact';

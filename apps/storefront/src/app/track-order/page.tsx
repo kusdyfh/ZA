@@ -17,6 +17,7 @@ import {
   Text,
 } from '@za/ui';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { OrderHelp } from '@/features/orders/components/order-help';
 import { useTrackShipmentQuery } from '@/features/shipping/api';
 import type { ShipmentStatus } from '@/features/shipping/types';
 
@@ -185,6 +186,13 @@ export default function TrackOrderPage() {
               </ol>
             </CardContent>
           </Card>
+        )}
+
+        {submitted && !isFetching && (shipment || isError) && (
+          <OrderHelp
+            orderNumber={submitted.orderNumber.trim()}
+            className="mt-8"
+          />
         )}
       </div>
     </div>

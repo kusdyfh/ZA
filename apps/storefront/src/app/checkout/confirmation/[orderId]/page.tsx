@@ -5,6 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Button, Card, CardContent, ErrorState, Heading, Text } from '@za/ui';
 import { formatCurrency } from '@za/shared';
 import { useOrderConfirmationQuery } from '@/features/orders/api';
+import { OrderHelp } from '@/features/orders/components/order-help';
 
 export default function OrderConfirmationPage() {
   // Read from the router: since Next 15 the `params` prop is a promise.
@@ -96,6 +97,8 @@ export default function OrderConfirmationPage() {
             Track your order
           </Button>
         </div>
+
+        <OrderHelp orderNumber={order.orderNumber} className="mt-10" />
       </div>
     </div>
   );

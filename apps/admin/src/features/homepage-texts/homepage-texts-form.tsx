@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { ExternalLink, RotateCcw } from 'lucide-react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { BookOpen, ExternalLink, RotateCcw } from 'lucide-react';
 import {
   cleanHomepageText,
   cn,
@@ -44,10 +45,7 @@ const STOREFRONT_URL = (
 ).replace(/\/$/, '');
 
 /** The storefront wraps these in quotation marks itself. */
-const QUOTE_FIELDS: ReadonlySet<HomepageTextKey> = new Set([
-  'artWall.quote',
-  'lookbook.quote',
-]);
+const QUOTE_FIELDS: ReadonlySet<HomepageTextKey> = new Set(['artWall.quote']);
 
 const sectionAnchor = (section: HomepageTextSection) =>
   `homepage-section-${section}`;
@@ -231,48 +229,67 @@ export function HomepageTextsForm({
             (key) => values[key] !== DEFAULT_HOMEPAGE_TEXTS[key],
           );
           return (
-            <Card
-              key={section}
-              id={sectionAnchor(section)}
-              className="scroll-mt-4"
-            >
-              <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <CardTitle>{m.sections[section].title}</CardTitle>
-                    <CardDescription>
-                      {m.sections[section].hint}
-                    </CardDescription>
+            <Fragment key={section}>
+              <Card id={sectionAnchor(section)} className="scroll-mt-4">
+                <CardHeader>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <CardTitle>{m.sections[section].title}</CardTitle>
+                      <CardDescription>
+                        {m.sections[section].hint}
+                      </CardDescription>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {edited > 0 && (
+                        <Badge tone="info">{m.editedCount(edited)}</Badge>
+                      )}
+                      {canRestore && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => restoreSection(section)}
+                        >
+                          {m.restoreSection}
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {edited > 0 && (
-                      <Badge tone="info">{m.editedCount(edited)}</Badge>
-                    )}
-                    {canRestore && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => restoreSection(section)}
-                      >
-                        {m.restoreSection}
-                      </Button>
-                    )}
-                  </div>
+                </CardHeader>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {keys.map((key) => (
+                    <TextField
+                      key={key}
+                      fieldKey={key}
+                      value={values[key]}
+                      onChange={(text) => setText(key, text)}
+                      m={m}
+                    />
+                  ))}
                 </div>
-              </CardHeader>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {keys.map((key) => (
-                  <TextField
-                    key={key}
-                    fieldKey={key}
-                    value={values[key]}
-                    onChange={(text) => setText(key, text)}
-                    m={m}
-                  />
-                ))}
-              </div>
-            </Card>
+              </Card>
+              {/* The book sits after the products on the homepage; its words
+                are the brand story, written on their own page. */}
+              {section === 'showcase' && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <CardTitle>{m.bookTitle}</CardTitle>
+                        <CardDescription>{m.bookMoved}</CardDescription>
+                      </div>
+                      <Link
+                        href="/brand-story"
+                        className="focus-visible:shadow-focus inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-neutral-300 px-3 text-sm font-medium text-neutral-900 hover:bg-neutral-50 focus-visible:outline-none dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800"
+                      >
+                        <BookOpen className="h-4 w-4" aria-hidden="true" />
+                        {m.writeBrandStory}
+                      </Link>
+                    </div>
+                  </CardHeader>
+                </Card>
+              )}
+            </Fragment>
           );
         })}
       </div>

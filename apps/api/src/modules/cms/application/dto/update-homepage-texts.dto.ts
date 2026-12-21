@@ -8,7 +8,7 @@ export class UpdateHomepageTextsDto {
     additionalProperties: { type: 'string' },
     example: {
       'hero.title': 'Find your fit.',
-      'lookbook.title': 'The ZA Edit',
+      'showcase.title': 'Our Picks',
     },
     description:
       'Field key → text. Unknown keys are ignored; an empty text restores the default.',

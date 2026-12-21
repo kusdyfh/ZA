@@ -48,24 +48,6 @@ const FIELDS_EN: Record<HomepageTextKey, string> = {
   'showcase.title': 'Heading',
   'showcase.viewAll': '"View all" link',
 
-  'lookbook.eyebrow': 'Small line above the heading',
-  'lookbook.title': 'Heading',
-  'lookbook.coverTitle': 'Cover: title',
-  'lookbook.coverSubtitle': 'Cover: small word under the title',
-  'lookbook.coverHint': 'Hint under the closed book',
-  'lookbook.insideCover': 'Inside the cover',
-  'lookbook.introEyebrow': 'First page: small line',
-  'lookbook.introTitle': 'First page: title',
-  'lookbook.introText': 'First page: text',
-  'lookbook.introNext': 'First page: "turn the page" line',
-  'lookbook.look': 'Word before each look number',
-  'lookbook.shopPiece': 'Product pages: button',
-  'lookbook.quote': 'Closing page: quote',
-  'lookbook.quoteBy': 'Closing page: signed by',
-  'lookbook.endTitle': 'Last page: title',
-  'lookbook.shopAll': 'Last page: shop button',
-  'lookbook.readAgain': 'Last page: read-again button',
-
   'dressUp.eyebrow': 'Small line above the heading',
   'dressUp.title': 'Heading',
   'dressUp.label': 'Name of the look',
@@ -145,24 +127,6 @@ const FIELDS_AR: Record<HomepageTextKey, string> = {
   'showcase.title': 'العنوان',
   'showcase.viewAll': 'رابط «عرض الكل»',
 
-  'lookbook.eyebrow': 'السطر الصغير فوق العنوان',
-  'lookbook.title': 'العنوان',
-  'lookbook.coverTitle': 'الغلاف: العنوان',
-  'lookbook.coverSubtitle': 'الغلاف: الكلمة الصغيرة تحت العنوان',
-  'lookbook.coverHint': 'التلميح تحت الكتاب المغلق',
-  'lookbook.insideCover': 'داخل الغلاف',
-  'lookbook.introEyebrow': 'الصفحة الأولى: السطر الصغير',
-  'lookbook.introTitle': 'الصفحة الأولى: العنوان',
-  'lookbook.introText': 'الصفحة الأولى: النص',
-  'lookbook.introNext': 'الصفحة الأولى: سطر «قلّب الصفحة»',
-  'lookbook.look': 'الكلمة قبل رقم كل إطلالة',
-  'lookbook.shopPiece': 'صفحات المنتجات: الزر',
-  'lookbook.quote': 'الصفحة الختامية: الاقتباس',
-  'lookbook.quoteBy': 'الصفحة الختامية: التوقيع',
-  'lookbook.endTitle': 'الصفحة الأخيرة: العنوان',
-  'lookbook.shopAll': 'الصفحة الأخيرة: زر التسوق',
-  'lookbook.readAgain': 'الصفحة الأخيرة: زر القراءة من جديد',
-
   'dressUp.eyebrow': 'السطر الصغير فوق العنوان',
   'dressUp.title': 'العنوان',
   'dressUp.label': 'اسم الإطلالة',
@@ -226,10 +190,6 @@ const SECTIONS_EN: Record<HomepageTextSection, SectionCopy> = {
     title: '10 Products Showcase',
     hint: 'The grid of chosen products.',
   },
-  lookbook: {
-    title: 'The book (The ZA Edit)',
-    hint: 'The book visitors open and page through: its cover, first page, product pages and last page.',
-  },
   dressUp: {
     title: 'Doll Dress-Up',
     hint: 'The section where visitors try pieces on the doll.',
@@ -276,10 +236,6 @@ const SECTIONS_AR: Record<HomepageTextSection, SectionCopy> = {
   showcase: {
     title: 'عرض المنتجات',
     hint: 'شبكة المنتجات المختارة.',
-  },
-  lookbook: {
-    title: 'الكتاب (The ZA Edit)',
-    hint: 'الكتاب الذي يفتحه الزائر ويقلّب صفحاته: الغلاف، والصفحة الأولى، وصفحات المنتجات، والصفحة الأخيرة.',
   },
   dressUp: {
     title: 'تلبيس الدمية',
@@ -335,6 +291,10 @@ export const homepageTextsMessages = defineMessages(
     emptyShowsOriginal: (text: string) =>
       `Empty — the store will show the original: ${text}`,
     quoteMarksAdded: 'Quotation marks are added for you.',
+    bookTitle: 'The book',
+    bookMoved:
+      'The book in the middle of the homepage tells your brand story now, in words only. Its cover and pages are written on a page of their own.',
+    writeBrandStory: 'Write the brand story',
     sections: SECTIONS_EN,
     fields: FIELDS_EN,
   },
@@ -363,6 +323,10 @@ export const homepageTextsMessages = defineMessages(
     emptyShowsOriginal: (text: string) =>
       `فارغ — سيظهر في المتجر النص الأصلي: ${text}`,
     quoteMarksAdded: 'علامات الاقتباس تُضاف تلقائيًا.',
+    bookTitle: 'الكتاب',
+    bookMoved:
+      'الكتاب في منتصف الصفحة الرئيسية صار يروي قصة البراند بالكلمات فقط. غلافه وصفحاته تُكتب في صفحة خاصة بها.',
+    writeBrandStory: 'كتابة قصة البراند',
     sections: SECTIONS_AR,
     fields: FIELDS_AR,
   },

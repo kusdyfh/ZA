@@ -11,6 +11,13 @@ export const PRODUCT_PLACEMENTS = [
 ] as const;
 export type ProductPlacement = (typeof PRODUCT_PLACEMENTS)[number];
 
+/**
+ * The placements staff can pick. The book tells the brand story now, in
+ * words only, so it no longer takes products.
+ */
+export const SELECTABLE_PRODUCT_PLACEMENTS: readonly ProductPlacement[] =
+  PRODUCT_PLACEMENTS.filter((placement) => placement !== 'ZA_EDIT_BOOK');
+
 export const PRODUCT_PLACEMENT_LABELS: Record<ProductPlacement, string> = {
   HOME_HERO: 'Home Hero',
   ART_STORY_WALL: 'Art / Story Wall',

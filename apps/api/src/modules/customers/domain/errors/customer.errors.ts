@@ -54,7 +54,9 @@ export class InvalidRefreshTokenError extends DomainError {
 export class RefreshTokenReusedError extends DomainError {
   readonly code = 'REFRESH_TOKEN_REUSED';
   constructor() {
-    super('This session was revoked for security reasons. Please log in again.');
+    super(
+      'This session was revoked for security reasons. Please log in again.',
+    );
   }
 }
 
@@ -112,5 +114,28 @@ export class CustomerPhoneRequiredError extends DomainError {
   readonly code = 'CUSTOMER_PHONE_REQUIRED';
   constructor() {
     super('A mobile number is required to create an account.');
+  }
+}
+
+/**
+ * A reset link is sent only to the phone number on the account, so an
+ * account without one can't get a link.
+ */
+export class CustomerHasNoPhoneError extends DomainError {
+  readonly code = 'CUSTOMER_HAS_NO_PHONE';
+  constructor() {
+    super(
+      'This account has no phone number, so a reset link cannot be sent to it.',
+    );
+  }
+}
+
+/** One message for an unknown, used or expired link: nothing to learn from it. */
+export class PasswordResetLinkInvalidError extends DomainError {
+  readonly code = 'PASSWORD_RESET_LINK_INVALID';
+  constructor() {
+    super(
+      'This password reset link has expired or was already used. Ask us for a new one.',
+    );
   }
 }

@@ -2,7 +2,8 @@
  * The words on the storefront's homepage. Staff can change them from the
  * admin's "Homepage texts" page. Each heading, card, button and caption is
  * one field. The code still owns the layout, the pictures, the icons and the
- * links.
+ * links. The book in the middle of the page tells the brand story; its
+ * texts have their own page and live in brand-story.ts.
  *
  * The API stores, per store, only the fields that differ from the defaults
  * below. Everything reads them through `normalizeHomepageTexts`, so a field
@@ -22,7 +23,6 @@ export const HOMEPAGE_TEXT_SECTIONS = [
   'characters',
   'artWall',
   'showcase',
-  'lookbook',
   'dressUp',
   'lifestyle',
   'artwork',
@@ -125,36 +125,6 @@ export const HOMEPAGE_TEXT_FIELDS = {
   'showcase.eyebrow': field('showcase', 'line', 'Handpicked, just for you'),
   'showcase.title': field('showcase', 'line', '10 Products Showcase'),
   'showcase.viewAll': field('showcase', 'label', 'View all'),
-
-  'lookbook.eyebrow': field('lookbook', 'line', 'Turn the page'),
-  'lookbook.title': field('lookbook', 'line', 'The ZA Edit'),
-  'lookbook.coverTitle': field('lookbook', 'line', 'The ZA Edit'),
-  'lookbook.coverSubtitle': field('lookbook', 'label', 'Lookbook'),
-  'lookbook.coverHint': field(
-    'lookbook',
-    'line',
-    'Tap or swipe the cover to open',
-  ),
-  'lookbook.insideCover': field('lookbook', 'line', 'for long shifts'),
-  'lookbook.introEyebrow': field('lookbook', 'line', 'Meet the edit'),
-  'lookbook.introTitle': field(
-    'lookbook',
-    'line',
-    'Soft pieces, one calm shift',
-  ),
-  'lookbook.introText': field(
-    'lookbook',
-    'paragraph',
-    'Chosen for the way real days go: soft fabric, thoughtful pockets, room to move.',
-  ),
-  'lookbook.introNext': field('lookbook', 'label', 'Turn the page →'),
-  'lookbook.look': field('lookbook', 'label', 'Look'),
-  'lookbook.shopPiece': field('lookbook', 'label', 'Shop this piece'),
-  'lookbook.quote': field('lookbook', 'paragraph', PHILOSOPHY),
-  'lookbook.quoteBy': field('lookbook', 'line', 'The ZA Store Philosophy'),
-  'lookbook.endTitle': field('lookbook', 'line', 'That’s the edit'),
-  'lookbook.shopAll': field('lookbook', 'label', 'Shop all'),
-  'lookbook.readAgain': field('lookbook', 'label', 'Read again'),
 
   'dressUp.eyebrow': field('dressUp', 'line', 'Try it on'),
   'dressUp.title': field('dressUp', 'line', 'Doll Dress-Up'),

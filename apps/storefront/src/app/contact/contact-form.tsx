@@ -13,16 +13,16 @@ const contactSchema = z.object({
 
 type ContactFormValues = z.infer<typeof contactSchema>;
 
-const SUPPORT_EMAIL = 'support@za-store.example';
-
 /**
  * No backend endpoint exists for contact-form submissions (out of this
  * epic's scope — Notifications/support-ticketing isn't built). Rather
  * than fabricating a submission handler, this opens the visitor's own
  * mail client with the message pre-filled — a real send, just not one
- * this app's API is involved in.
+ * this app's API is involved in. Addressed to the store's support email
+ * (admin → Contact & social); the contact page leaves the form out when
+ * there is none.
  */
-export function ContactForm() {
+export function ContactForm({ email }: { email: string }) {
   const {
     register,
     handleSubmit,
@@ -34,7 +34,7 @@ export function ContactForm() {
     const body = encodeURIComponent(
       `${values.message}\n\n— ${values.name} (${values.email})`,
     );
-    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
   });
 
   return (

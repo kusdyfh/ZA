@@ -29,26 +29,28 @@ describe('homepage texts form logic', () => {
   it('counts the edited fields of one section', () => {
     const texts = {
       ...originals(),
-      'lookbook.title': 'مختارات ZA',
-      'lookbook.shopAll': 'تسوّقي الكل',
+      'newsletter.title': 'جديدنا أولًا بأول',
+      'newsletter.button': 'اشتركي',
       'hero.title': 'أهلًا',
     };
 
-    expect(editedCountOf(texts, 'lookbook')).toBe(2);
+    expect(editedCountOf(texts, 'newsletter')).toBe(2);
     expect(editedCountOf(texts, 'artWall')).toBe(0);
   });
 
   it('puts back the originals of one section and leaves the others alone', () => {
     const texts = {
       ...originals(),
-      'lookbook.title': 'مختارات ZA',
+      'newsletter.title': 'جديدنا أولًا بأول',
       'hero.title': 'أهلًا',
     };
 
-    const restored = withSectionOriginals(texts, 'lookbook');
+    const restored = withSectionOriginals(texts, 'newsletter');
 
-    expect(restored['lookbook.title']).toBe('The ZA Edit');
+    expect(restored['newsletter.title']).toBe(
+      'Sweet updates, straight to your inbox',
+    );
     expect(restored['hero.title']).toBe('أهلًا');
-    expect(texts['lookbook.title']).toBe('مختارات ZA');
+    expect(texts['newsletter.title']).toBe('جديدنا أولًا بأول');
   });
 });

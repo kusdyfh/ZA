@@ -51,7 +51,9 @@ async function seedRoles(): Promise<void> {
       select: { id: true },
     });
 
-    const roleRecord = await prisma.role.findUniqueOrThrow({ where: { key: role.key } });
+    const roleRecord = await prisma.role.findUniqueOrThrow({
+      where: { key: role.key },
+    });
 
     await prisma.rolePermission.deleteMany({
       where: {
@@ -63,7 +65,10 @@ async function seedRoles(): Promise<void> {
     for (const permission of permissions) {
       await prisma.rolePermission.upsert({
         where: {
-          roleId_permissionId: { roleId: roleRecord.id, permissionId: permission.id },
+          roleId_permissionId: {
+            roleId: roleRecord.id,
+            permissionId: permission.id,
+          },
         },
         update: {},
         create: { roleId: roleRecord.id, permissionId: permission.id },
@@ -137,17 +142,35 @@ async function seedCatalog(storeId: string): Promise<void> {
   const tops = await prisma.category.upsert({
     where: { storeId_slug: { storeId, slug: 'tops' } },
     update: {},
-    create: { storeId, name: 'Tops', slug: 'tops', parentId: scrubs.id, sortOrder: 0 },
+    create: {
+      storeId,
+      name: 'Tops',
+      slug: 'tops',
+      parentId: scrubs.id,
+      sortOrder: 0,
+    },
   });
   const bottoms = await prisma.category.upsert({
     where: { storeId_slug: { storeId, slug: 'bottoms' } },
     update: {},
-    create: { storeId, name: 'Bottoms', slug: 'bottoms', parentId: scrubs.id, sortOrder: 1 },
+    create: {
+      storeId,
+      name: 'Bottoms',
+      slug: 'bottoms',
+      parentId: scrubs.id,
+      sortOrder: 1,
+    },
   });
   const shortSleeve = await prisma.category.upsert({
     where: { storeId_slug: { storeId, slug: 'short-sleeve' } },
     update: {},
-    create: { storeId, name: 'Short Sleeve', slug: 'short-sleeve', parentId: tops.id, sortOrder: 0 },
+    create: {
+      storeId,
+      name: 'Short Sleeve',
+      slug: 'short-sleeve',
+      parentId: tops.id,
+      sortOrder: 0,
+    },
   });
 
   const zaOriginals = await prisma.brand.upsert({
@@ -240,7 +263,9 @@ async function seedCatalog(storeId: string): Promise<void> {
     create: { productId: vNeckTop.id, tagId: newTag.id },
   });
   await prisma.productTag.upsert({
-    where: { productId_tagId: { productId: scrubPants.id, tagId: bestsellerTag.id } },
+    where: {
+      productId_tagId: { productId: scrubPants.id, tagId: bestsellerTag.id },
+    },
     update: {},
     create: { productId: scrubPants.id, tagId: bestsellerTag.id },
   });
@@ -338,7 +363,9 @@ async function seedProductExperience(storeId: string): Promise<void> {
     create: { storeId, productId: labCoat.id, sku: 'ZA-COAT-PREM-001-STD' },
   });
 
-  await prisma.productMedia.deleteMany({ where: { productId: { in: [vNeckTop.id, scrubPants.id] } } });
+  await prisma.productMedia.deleteMany({
+    where: { productId: { in: [vNeckTop.id, scrubPants.id] } },
+  });
   await prisma.productMedia.createMany({
     data: [
       {
@@ -368,19 +395,36 @@ async function seedProductExperience(storeId: string): Promise<void> {
     ],
   });
 
-  await prisma.productSpecification.deleteMany({ where: { productId: vNeckTop.id } });
+  await prisma.productSpecification.deleteMany({
+    where: { productId: vNeckTop.id },
+  });
   await prisma.productSpecification.createMany({
     data: [
-      { productId: vNeckTop.id, label: 'Material', value: '65% Polyester, 35% Cotton', sortOrder: 0 },
-      { productId: vNeckTop.id, label: 'Care', value: 'Machine wash cold, tumble dry low.', sortOrder: 1 },
+      {
+        productId: vNeckTop.id,
+        label: 'Material',
+        value: '65% Polyester, 35% Cotton',
+        sortOrder: 0,
+      },
+      {
+        productId: vNeckTop.id,
+        label: 'Care',
+        value: 'Machine wash cold, tumble dry low.',
+        sortOrder: 1,
+      },
     ],
   });
 
   await prisma.product.update({
     where: { id: vNeckTop.id },
     data: {
-      highlights: ['Moisture-wicking fabric', '4-way stretch', 'Reinforced seams'],
-      richContent: '<p>Designed for long shifts — breathable, tailored, and built to move with you.</p>',
+      highlights: [
+        'Moisture-wicking fabric',
+        '4-way stretch',
+        'Reinforced seams',
+      ],
+      richContent:
+        '<p>Designed for long shifts — breathable, tailored, and built to move with you.</p>',
     },
   });
 
@@ -394,8 +438,18 @@ async function seedProductExperience(storeId: string): Promise<void> {
   });
   await prisma.productRelation.createMany({
     data: [
-      { productId: vNeckTop.id, relatedProductId: scrubPants.id, type: 'CROSS_SELL', sortOrder: 0 },
-      { productId: scrubPants.id, relatedProductId: vNeckTop.id, type: 'CROSS_SELL', sortOrder: 0 },
+      {
+        productId: vNeckTop.id,
+        relatedProductId: scrubPants.id,
+        type: 'CROSS_SELL',
+        sortOrder: 0,
+      },
+      {
+        productId: scrubPants.id,
+        relatedProductId: vNeckTop.id,
+        type: 'CROSS_SELL',
+        sortOrder: 0,
+      },
     ],
   });
 }
@@ -429,7 +483,12 @@ async function seedInventory(storeId: string): Promise<void> {
     });
 
     const existing = await prisma.variantStock.findUnique({
-      where: { variantId_warehouseId: { variantId: variant.id, warehouseId: warehouse.id } },
+      where: {
+        variantId_warehouseId: {
+          variantId: variant.id,
+          warehouseId: warehouse.id,
+        },
+      },
     });
     if (existing) {
       continue;
@@ -500,7 +559,12 @@ async function seedShipping(storeId: string): Promise<string> {
   await prisma.shippingRate.upsert({
     where: { zoneId_methodId: { zoneId: restOfIraq.id, methodId: method.id } },
     update: {},
-    create: { storeId, zoneId: restOfIraq.id, methodId: method.id, fee: '5000' },
+    create: {
+      storeId,
+      zoneId: restOfIraq.id,
+      methodId: method.id,
+      fee: '5000',
+    },
   });
 
   return method.id;
@@ -519,7 +583,10 @@ async function seedShipping(storeId: string): Promise<string> {
  * `seedInventory`). Idempotent: skipped entirely if the demo order
  * already exists.
  */
-async function seedCheckoutAndOrders(storeId: string, shippingMethodId: string): Promise<void> {
+async function seedCheckoutAndOrders(
+  storeId: string,
+  shippingMethodId: string,
+): Promise<void> {
   const demoCustomerEmail = 'demo.customer@za-store.local';
 
   const existingOrder = await prisma.order.findFirst({
@@ -537,7 +604,9 @@ async function seedCheckoutAndOrders(storeId: string, shippingMethodId: string):
   });
   await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
 
-  const warehouse = await prisma.warehouse.findFirstOrThrow({ where: { storeId, isDefault: true } });
+  const warehouse = await prisma.warehouse.findFirstOrThrow({
+    where: { storeId, isDefault: true },
+  });
   const variant = await prisma.productVariant.findUniqueOrThrow({
     where: { storeId_sku: { storeId, sku: 'ZA-TOP-VNECK-001-NVY-M' } },
     include: { product: true },
@@ -545,11 +614,18 @@ async function seedCheckoutAndOrders(storeId: string, shippingMethodId: string):
 
   const quantity = 2;
   const stock = await prisma.variantStock.findUniqueOrThrow({
-    where: { variantId_warehouseId: { variantId: variant.id, warehouseId: warehouse.id } },
+    where: {
+      variantId_warehouseId: {
+        variantId: variant.id,
+        warehouseId: warehouse.id,
+      },
+    },
   });
   const resultingStock = stock.quantity - quantity;
   if (resultingStock < 0) {
-    throw new Error('Seed data inconsistency: not enough demo stock to place the seeded order.');
+    throw new Error(
+      'Seed data inconsistency: not enough demo stock to place the seeded order.',
+    );
   }
 
   const reservation = await prisma.stockReservation.create({
@@ -564,7 +640,10 @@ async function seedCheckoutAndOrders(storeId: string, shippingMethodId: string):
     },
   });
 
-  await prisma.variantStock.update({ where: { id: stock.id }, data: { quantity: resultingStock } });
+  await prisma.variantStock.update({
+    where: { id: stock.id },
+    data: { quantity: resultingStock },
+  });
   await prisma.stockMovement.create({
     data: {
       variantId: variant.id,
@@ -577,7 +656,10 @@ async function seedCheckoutAndOrders(storeId: string, shippingMethodId: string):
     },
   });
 
-  const rawUnitPrice = variant.priceOverride ?? variant.product.discountPrice ?? variant.product.price;
+  const rawUnitPrice =
+    variant.priceOverride ??
+    variant.product.discountPrice ??
+    variant.product.price;
   const unitPrice = rawUnitPrice.toNumber();
   const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
   const shippingFee = 5000;
@@ -624,7 +706,11 @@ async function seedCheckoutAndOrders(storeId: string, shippingMethodId: string):
       statusHistory: {
         create: [
           { status: 'PENDING', note: 'Order placed.', actorType: 'SYSTEM' },
-          { status: 'CONFIRMED', note: 'Payment confirmed (Cash on Delivery).', actorType: 'SYSTEM' },
+          {
+            status: 'CONFIRMED',
+            note: 'Payment confirmed (Cash on Delivery).',
+            actorType: 'SYSTEM',
+          },
         ],
       },
     },
@@ -652,7 +738,8 @@ async function seedCms(storeId: string): Promise<void> {
     {
       slug: 'contact',
       title: 'Contact us',
-      content: 'Have a question about an order, sizing, or anything else? Send us a message and we’ll get back to you.',
+      content:
+        'Have a question about an order, sizing, or anything else? Send us a message and we’ll get back to you.',
     },
     {
       slug: 'faq',
@@ -661,15 +748,18 @@ async function seedCms(storeId: string): Promise<void> {
       faqItems: [
         {
           question: 'How long does shipping take?',
-          answer: 'Orders are dispatched within 1 business day and typically arrive within 2–5 business days depending on your location.',
+          answer:
+            'Orders are dispatched within 1 business day and typically arrive within 2–5 business days depending on your location.',
         },
         {
           question: 'What is your return policy?',
-          answer: 'You can return unworn items within 14 days of delivery for a refund or exchange.',
+          answer:
+            'You can return unworn items within 14 days of delivery for a refund or exchange.',
         },
         {
           question: 'What payment methods do you accept?',
-          answer: 'Cash on Delivery is available today. Card payment support is coming soon.',
+          answer:
+            'Cash on Delivery is available today. Card payment support is coming soon.',
         },
       ],
     },
@@ -705,6 +795,29 @@ async function seedCms(storeId: string): Promise<void> {
   }
 }
 
+/**
+ * Local-dev contacts (not real), so the footer, the contact page's form and
+ * the WhatsApp buttons show on a fresh seed. Production starts with none.
+ */
+async function seedStoreContact(storeId: string): Promise<void> {
+  await prisma.storeContact.upsert({
+    where: { storeId },
+    update: {},
+    create: {
+      storeId,
+      contact: {
+        email: 'support@za-store.example',
+        phone: '+9647762790234',
+        whatsapp: '+9647762790234',
+        address: 'Baghdad, Iraq',
+        socials: [
+          { platform: 'instagram', url: 'https://www.instagram.com/za_store0' },
+        ],
+      },
+    },
+  });
+}
+
 async function main(): Promise<void> {
   await seedPermissions();
   await seedRoles();
@@ -717,6 +830,7 @@ async function main(): Promise<void> {
   const shippingMethodId = await seedShipping(storeId);
   await seedCheckoutAndOrders(storeId, shippingMethodId);
   await seedCms(storeId);
+  await seedStoreContact(storeId);
 }
 
 main()

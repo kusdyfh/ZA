@@ -76,7 +76,7 @@ export const DEFAULT_INVOICE_SETTINGS: Readonly<InvoiceSettings> =
   Object.freeze({
     storeName: 'ZA Store',
     logoUrl: '',
-    phone: '',
+    phone: '+964 776 279 0234',
     address: '',
     email: '',
     website: '',

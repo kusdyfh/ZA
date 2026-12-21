@@ -76,7 +76,8 @@ export function LoginForm() {
             >
               {isForCheckout && (
                 <p className="bg-brand-blush text-brand-ink rounded-sm px-3 py-2 text-sm dark:bg-neutral-800 dark:text-neutral-200">
-                  Sign in to place your order — your cart is saved and waiting. New to ZA Store? Create an account below.
+                  Sign in to place your order — your cart is saved and waiting.
+                  New to ZA Store? Create an account below.
                 </p>
               )}
               {formError && (
@@ -101,6 +102,12 @@ export function LoginForm() {
                 errorText={errors.password?.message}
                 {...register('password')}
               />
+              <Link
+                href="/forgot-password"
+                className="text-brand-plum -mt-2 self-end text-sm font-medium hover:underline dark:text-pink-300"
+              >
+                Forgot your password?
+              </Link>
               <Button
                 type="submit"
                 isLoading={isSubmitting}

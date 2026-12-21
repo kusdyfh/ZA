@@ -38,10 +38,12 @@ describe('homepage texts use cases', () => {
   it("shows the store's saved texts over the defaults, and ignores anything it can't use", async () => {
     repository.find.mockResolvedValue({
       texts: {
-        'lookbook.title': 'كتاب ZA',
+        'showcase.title': 'مختاراتنا',
         'artWall.quote': '   ',
         'hero.button': 42,
         'retired.field': 'old',
+        // The book's texts moved to the brand story.
+        'lookbook.title': 'The ZA Edit',
       },
       updatedAt: savedAt,
     });
@@ -51,12 +53,13 @@ describe('homepage texts use cases', () => {
       storeContext,
     ).execute();
 
-    expect(result.texts['lookbook.title']).toBe('كتاب ZA');
+    expect(result.texts['showcase.title']).toBe('مختاراتنا');
     expect(result.texts['artWall.quote']).toBe(
       DEFAULT_HOMEPAGE_TEXTS['artWall.quote'],
     );
     expect(result.texts['hero.button']).toBe('Shop now');
     expect(result.texts).not.toHaveProperty('retired.field');
+    expect(result.texts).not.toHaveProperty('lookbook.title');
     expect(result.updatedAt).toBe(savedAt);
   });
 
@@ -77,7 +80,7 @@ describe('homepage texts use cases', () => {
 
   it('puts back the default for a cleared text and drops unknown fields', async () => {
     await update({
-      'lookbook.quote': '',
+      'artWall.quote': '',
       'trust.1.title': 'توصيل سريع',
       'not.a.field': 'ignored',
     });
