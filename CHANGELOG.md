@@ -8,6 +8,38 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.33 — Every Customer Account on the Customers Page (2026-12-22)
+
+People who signed up on the store didn't appear anywhere in the admin:
+«العملاء» only looked up one account at a time, by its exact email, phone
+number or id. It now lists every account.
+
+- **API.** `GET /v1/customers` (staff with `customers.view`) lists the
+  store's accounts a page at a time, newest first, as
+  `{ data, meta: { page, limit, total, totalPages } }`.
+  - The database does the paging, sorting and counting, so the list stays
+    quick as accounts grow.
+  - `?search=` finds accounts by any part of the name or email (every
+    word must match: "sara ali"), by any part of the phone number written
+    any usual way (0770 123…, +964 770…, 00964…), or by exact id.
+  - `?sort=` takes `createdAt` (the default), `name`, `email` or
+    `orderCount`, each `:asc` or `:desc`. Anything else sorts newest
+    first.
+  - Each row has the account's order count. It never carries the password
+    hash or the cart token.
+  - It replaces the exact-match lookup from Epic 14.32.
+- **Admin.**
+  - «العملاء» is a table of every account: name, email, phone, orders and
+    sign-up date. It shows the total, has a search box that asks once
+    typing pauses, sortable columns and pages.
+  - Each account opens on its own page (`/customers/:id`) with its
+    details, the password reset link card and its order history. Its
+    orders link to their pages.
+- **Specs.**
+  - API: reading the search and sort (12), the database query (7), the
+    use case (3) and the route through the request pipeline (4).
+  - Admin: the list page (7) and the customer page (3).
+
 ### Epic 14.32 — Forgot Password, Phase 1: a Reset Link Sent on WhatsApp (2026-12-19)
 
 Customers had no way back into an account after forgetting its password.

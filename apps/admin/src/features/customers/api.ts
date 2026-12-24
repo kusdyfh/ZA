@@ -1,13 +1,31 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { apiFetch, buildQueryString } from '@/lib/api/client';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  apiFetch,
+  apiFetchPaginated,
+  buildQueryString,
+} from '@/lib/api/client';
+import type { ListParams } from '@/lib/api/list-params';
 import type { Order } from '@/features/orders/types';
-import type { Customer } from './types';
+import type { Customer, CustomerListItem } from './types';
 
-export function useCustomerQuery(id: string, enabled: boolean) {
+/** Everyone who signed up, newest first; `search` matches a name, an email or a phone number. */
+export function useCustomersQuery(params: ListParams = {}) {
+  return useQuery({
+    queryKey: ['customers', 'list', params],
+    queryFn: () =>
+      apiFetchPaginated<CustomerListItem>(
+        `/customers${buildQueryString(params)}`,
+      ),
+    // Typing in the search box keeps the last rows on screen until the new ones arrive.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCustomerQuery(id: string) {
   return useQuery({
     queryKey: ['customers', id],
     queryFn: () => apiFetch<Customer>(`/customers/${id}`),
-    enabled,
+    enabled: Boolean(id),
   });
 }
 
@@ -16,16 +34,6 @@ export function useCustomerOrdersQuery(id: string, enabled: boolean) {
     queryKey: ['customers', id, 'orders'],
     queryFn: () => apiFetch<Order[]>(`/customers/${id}/orders`),
     enabled,
-  });
-}
-
-/** Exact matches by email, phone number or customer id. */
-export function useCustomerSearchQuery(search: string) {
-  return useQuery({
-    queryKey: ['customers', 'search', search],
-    queryFn: () =>
-      apiFetch<Customer[]>(`/customers${buildQueryString({ search })}`),
-    enabled: search.length >= 3,
   });
 }
 

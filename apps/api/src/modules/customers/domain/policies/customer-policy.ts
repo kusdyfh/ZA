@@ -57,8 +57,6 @@ export class CustomerPolicy {
     limit: 10,
     ttl: 15 * 60_000,
   } as const;
-  /** Staff search results shown at most. */
-  static readonly STAFF_SEARCH_LIMIT = 10;
 
   static validateName(name: string): string {
     const trimmed = name.trim();

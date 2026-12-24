@@ -11,8 +11,10 @@ import type { ActorRef } from '@za/types';
 import { CurrentActor } from '../../../shared/decorators/current-actor.decorator';
 import { SecurityEventLogger } from '../../../infrastructure/security/security-event-logger';
 import { CreatePasswordResetLinkUseCase } from '../application/use-cases/create-password-reset-link.use-case';
-import { SearchCustomersUseCase } from '../application/use-cases/search-customers.use-case';
-import { SearchCustomersQueryDto } from '../application/dto/search-customers-query.dto';
+import { ListCustomersUseCase } from '../application/use-cases/list-customers.use-case';
+import { CustomerListItemResponseDto } from '../application/dto/customer-list-item-response.dto';
+import { ListQueryDto } from '../../../shared/pagination/list-query.dto';
+import type { PaginatedResult } from '../../../shared/pagination/paginate';
 import { PasswordResetLinkResponseDto } from '../application/dto/password-reset-link-response.dto';
 import { RequirePermission } from '../../../shared/decorators/require-permission.decorator';
 import { PERMISSION_KEYS } from '../../identity/domain/constants/permissions.constants';
@@ -22,15 +24,14 @@ import { CustomerResponseDto } from '../application/dto/customer-response.dto';
 import { OrderResponseDto } from '../../orders/application/dto/order-response.dto';
 
 /**
- * Staff support lookup — docs/product/02-CUSTOMERS.md: Manager/Sales/
- * Customer Support may view a customer's profile and order history to
- * help with a phone inquiry. Guarded, reusing `CUSTOMERS_VIEW` (seeded
- * Epic 2, first used here).
+ * Staff support — docs/product/02-CUSTOMERS.md: Manager/Sales/Customer
+ * Support see every account that signed up on the store (newest first,
+ * searchable by name, email or phone), and each one's profile and order
+ * history. Guarded, reusing `CUSTOMERS_VIEW` (seeded Epic 2).
  *
- * The same staff (who answer customers on WhatsApp) can find an account by
- * email or phone and create a one-time password reset link for it, which
- * the admin sends to the account's own number. Each link is logged with
- * who created it.
+ * The same staff (who answer customers on WhatsApp) can create a one-time
+ * password reset link for an account, which the admin sends to the
+ * account's own number. Each link is logged with who created it.
  */
 @ApiTags('Customers — Staff Lookup')
 @ApiBearerAuth('access-token')
@@ -40,22 +41,33 @@ export class StaffCustomerController {
   constructor(
     private readonly getCustomer: GetCustomerUseCase,
     private readonly listCustomerOrders: ListCustomerOrdersUseCase,
-    private readonly searchCustomers: SearchCustomersUseCase,
+    private readonly listCustomers: ListCustomersUseCase,
     private readonly createPasswordResetLink: CreatePasswordResetLinkUseCase,
     private readonly securityEvents: SecurityEventLogger,
   ) {}
 
   @Get()
-  @ApiOkResponse({ type: CustomerResponseDto, isArray: true })
-  async search(
-    @Query() query: SearchCustomersQueryDto,
-  ): Promise<CustomerResponseDto[]> {
-    const customers = await this.searchCustomers.execute({
-      query: query.search,
+  @ApiOkResponse({ type: CustomerListItemResponseDto, isArray: true })
+  async list(
+    @Query() query: ListQueryDto,
+  ): Promise<PaginatedResult<CustomerListItemResponseDto>> {
+    const result = await this.listCustomers.execute({
+      search: query.search,
+      sort: query.sort,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
     });
-    return customers.map((customer) =>
-      CustomerResponseDto.fromDomain(customer),
-    );
+    return {
+      data: result.entries.map((entry) =>
+        CustomerListItemResponseDto.fromEntry(entry),
+      ),
+      meta: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: Math.max(1, Math.ceil(result.total / result.limit)),
+      },
+    };
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

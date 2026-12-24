@@ -11,7 +11,7 @@ import { WISHLIST_ITEM_REPOSITORY } from './domain/repositories/wishlist-item.re
 import { REVIEW_REPOSITORY } from './domain/repositories/review.repository';
 import { CUSTOMER_REFRESH_TOKEN_REPOSITORY } from './domain/repositories/customer-refresh-token.repository';
 import { CUSTOMER_PASSWORD_RESET_TOKEN_REPOSITORY } from './domain/repositories/customer-password-reset-token.repository';
-import { CUSTOMER_SEARCH_REPOSITORY } from './domain/repositories/customer-search.repository';
+import { CUSTOMER_DIRECTORY_REPOSITORY } from './domain/repositories/customer-directory.repository';
 import { CUSTOMER_PASSWORD_HASHER } from './domain/services/password-hasher';
 import { CUSTOMER_TOKEN_SERVICE } from './domain/services/customer-token.service';
 
@@ -21,10 +21,10 @@ import { PrismaWishlistItemRepository } from './infrastructure/repositories/pris
 import { PrismaReviewRepository } from './infrastructure/repositories/prisma-review.repository';
 import { PrismaCustomerRefreshTokenRepository } from './infrastructure/repositories/prisma-customer-refresh-token.repository';
 import { PrismaCustomerPasswordResetTokenRepository } from './infrastructure/repositories/prisma-customer-password-reset-token.repository';
-import { PrismaCustomerSearchRepository } from './infrastructure/repositories/prisma-customer-search.repository';
+import { PrismaCustomerDirectoryRepository } from './infrastructure/repositories/prisma-customer-directory.repository';
 import { CreatePasswordResetLinkUseCase } from './application/use-cases/create-password-reset-link.use-case';
 import { ResetCustomerPasswordUseCase } from './application/use-cases/reset-customer-password.use-case';
-import { SearchCustomersUseCase } from './application/use-cases/search-customers.use-case';
+import { ListCustomersUseCase } from './application/use-cases/list-customers.use-case';
 import { CustomerJwtTokenService } from './infrastructure/tokens/customer-jwt-token.service';
 
 import { RegisterCustomerUseCase } from './application/use-cases/register-customer.use-case';
@@ -109,12 +109,12 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
       useClass: PrismaCustomerPasswordResetTokenRepository,
     },
     {
-      provide: CUSTOMER_SEARCH_REPOSITORY,
-      useClass: PrismaCustomerSearchRepository,
+      provide: CUSTOMER_DIRECTORY_REPOSITORY,
+      useClass: PrismaCustomerDirectoryRepository,
     },
     CreatePasswordResetLinkUseCase,
     ResetCustomerPasswordUseCase,
-    SearchCustomersUseCase,
+    ListCustomersUseCase,
     { provide: CUSTOMER_PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: CUSTOMER_TOKEN_SERVICE, useClass: CustomerJwtTokenService },
     RegisterCustomerUseCase,
