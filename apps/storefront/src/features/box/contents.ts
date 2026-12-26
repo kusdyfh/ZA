@@ -6,8 +6,6 @@ export interface Piece {
   outfitId: string;
   /** Null until its size is chosen; from then on it belongs in the cart. */
   variantId: string | null;
-  /** Put there by the page, to show how it works; the first outfit picked takes its place. */
-  isSuggestion: boolean;
   /** What the cart holds for it, and since when (ms); null while it is only in the box. */
   inCart: { variantId: string; since: number } | null;
 }
@@ -17,6 +15,8 @@ export interface Contents {
   /** Variants the cart still holds for pieces that have left the box, or changed. */
   leaving: readonly string[];
 }
+
+export const EMPTY_BOX: Contents = { pieces: [], leaving: [] };
 
 /** A piece with everything the section shows about it. */
 export interface PackedPiece extends RailOutfit {
@@ -39,19 +39,7 @@ export function pieceOf(outfit: Outfit, sizeLabel: string | null): Piece {
     id: newId(),
     outfitId: outfit.id,
     variantId: variantFor(outfit, sizeLabel),
-    isSuggestion: false,
     inCart: null,
-  };
-}
-
-/** The newest product, in the color of its first photo, waiting for a size. */
-export function suggestionFrom(products: readonly BoxProduct[]): Contents {
-  const outfit = products[0]?.outfits[0];
-  return {
-    pieces: outfit
-      ? [{ ...pieceOf(outfit, null), id: 'suggestion', isSuggestion: true }]
-      : [],
-    leaving: [],
   };
 }
 
@@ -112,7 +100,7 @@ export function recolor(
   };
 }
 
-/** The contents with one piece changed. Touching a suggestion makes it hers. */
+/** The contents with one piece changed. */
 export function withPiece(
   { pieces, leaving }: Contents,
   id: string,
@@ -120,7 +108,7 @@ export function withPiece(
 ): Contents {
   const piece = pieces.find((other) => other.id === id);
   if (!piece) return { pieces, leaving };
-  const next = { ...change(piece), isSuggestion: false };
+  const next = change(piece);
   const put = (changed: Piece) =>
     pieces.map((other) => (other === piece ? changed : other));
   // Back to no size: what the cart holds for it is no longer what is in the box.
@@ -154,8 +142,8 @@ export function nextCartChange({
   pieces,
   leaving,
 }: Contents): CartChange | null {
-  for (const { id, variantId, inCart, isSuggestion } of pieces) {
-    if (variantId && !isSuggestion && inCart?.variantId !== variantId) {
+  for (const { id, variantId, inCart } of pieces) {
+    if (variantId && inCart?.variantId !== variantId) {
       return { kind: 'add', variantId, pieceId: id };
     }
   }
@@ -236,7 +224,6 @@ export function readSavedBox(): SavedBox | null {
                 id,
                 outfitId,
                 variantId: variantId ?? null,
-                isSuggestion: false,
                 inCart: variantId ? { variantId, since: 0 } : null,
               },
             ]
@@ -252,13 +239,11 @@ export function readSavedBox(): SavedBox | null {
 
 export function saveBox({ pieces, isClosed }: SavedBox): void {
   try {
-    // A suggestion isn't hers yet.
-    const hers = pieces.filter((piece) => !piece.isSuggestion);
-    if (hers.length === 0) window.sessionStorage.removeItem(STORAGE_KEY);
+    if (pieces.length === 0) window.sessionStorage.removeItem(STORAGE_KEY);
     else {
       window.sessionStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ pieces: hers, isClosed }),
+        JSON.stringify({ pieces, isClosed }),
       );
     }
   } catch {

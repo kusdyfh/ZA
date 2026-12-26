@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useState, type PointerEvent } from 'react';
 import Image from 'next/image';
 import { cn } from '@za/shared';
 import { useDragScroll } from '@/components/brand/use-drag-scroll';
@@ -9,49 +9,42 @@ import { OutfitShape } from './outfit-shape';
 import { nameIn, type Outfit, type RailOutfit } from './outfits';
 import type { BoxWords } from './words';
 
-/** How long the message about a full box stays. */
-const NOTICE_MS = 4500;
-
 /**
  * The clothes rail above the box: a hanger for each outfit, empty while its
- * outfit is in the box. It scrolls sideways where the hangers don't all fit,
- * by swiping or by dragging with the mouse.
+ * outfit is in the box or on its way. It scrolls sideways where the hangers
+ * don't all fit, by swiping or by dragging with the mouse.
  */
 export function Rail({
   items,
   packedIds,
-  limit,
+  awayIds,
+  wantedId,
+  notice,
   isArabic,
   words,
-  onPick,
+  onTap,
+  onDown,
 }: {
   items: readonly RailOutfit[];
   packedIds: ReadonlySet<string>;
-  /** How many pieces the box holds. */
-  limit: number;
+  /** Outfits between the rail and the box (use-moves.ts). */
+  awayIds: ReadonlySet<string>;
+  /** The outfit whose hanger is about to get it back. */
+  wantedId: string | null;
+  notice: string | null;
   isArabic: boolean;
   words: BoxWords;
-  /** False when the box has no room. */
-  onPick: (outfit: Outfit) => boolean;
+  onTap: (outfit: Outfit) => void;
+  /** Pressed on an outfit that hangs here: it may be about to be carried off. */
+  onDown: (event: PointerEvent<HTMLElement>, outfit: Outfit) => void;
 }) {
   const { ref, isDragging, handlers } = useDragScroll<HTMLDivElement>();
-  const [isFull, setFull] = useState(false);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  function onTap(outfit: Outfit, event: MouseEvent<HTMLButtonElement>) {
-    window.clearTimeout(timer.current);
-    const hasRoom = onPick(outfit);
-    setFull(!hasRoom);
-    if (hasRoom) return;
-    timer.current = window.setTimeout(() => setFull(false), NOTICE_MS);
-    shake(event.currentTarget);
-  }
 
   return (
     <div className="relative z-10">
       <div
         ref={ref}
+        data-rail
         {...handlers}
         className={cn(
           'overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
@@ -68,6 +61,8 @@ export function Rail({
           >
             {items.map(({ product, outfit }) => {
               const isPacked = packedIds.has(outfit.id);
+              const isAway = awayIds.has(outfit.id);
+              const isHanging = !isPacked && !isAway;
               const name = nameIn(product.name, isArabic);
               const color = outfit.color && nameIn(outfit.color.name, isArabic);
               const prices = outfit.sizes.map((size) => size.price);
@@ -88,17 +83,32 @@ export function Rail({
                     aria-label={[name, color, price]
                       .filter(Boolean)
                       .join(isArabic ? '، ' : ', ')}
-                    onClick={(event) => onTap(outfit, event)}
+                    onClick={() => onTap(outfit)}
                     onPointerEnter={preload}
-                    onPointerDown={preload}
+                    onPointerDown={(event) => {
+                      preload();
+                      if (isHanging) onDown(event, outfit);
+                    }}
                     onFocus={preload}
-                    className="focus-visible:outline-brand-plum rounded-brand-sm ease-brand group pointer-events-auto relative block h-full w-full origin-[50%_0.6rem] transition-transform duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 active:scale-[.98] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:rotate-[1.8deg]"
+                    className={cn(
+                      'focus-visible:outline-brand-plum rounded-brand-sm ease-brand group pointer-events-auto relative block h-full w-full origin-[50%_0.6rem] select-none transition-transform duration-300 [-webkit-touch-callout:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 motion-reduce:transition-none',
+                      isHanging &&
+                        'cursor-grab active:scale-[.98] [@media(hover:hover)_and_(pointer:fine)]:hover:rotate-[1.8deg]',
+                      isAway && 'cursor-grabbing',
+                    )}
                   >
-                    <Hanger />
-                    <RailPicture outfit={outfit} isPacked={isPacked} />
+                    <Hanger isWanted={wantedId === outfit.id} />
+                    <RailPicture
+                      outfit={outfit}
+                      isPacked={isPacked}
+                      isAway={isAway}
+                    />
                     <span
                       aria-hidden="true"
-                      className="rounded-brand-sm bg-brand-paper text-brand-ink shadow-brand-tight ease-brand pointer-events-none absolute left-1/2 top-[12.25rem] hidden -translate-x-1/2 translate-y-1 whitespace-nowrap px-3 py-1.5 text-center text-xs opacity-0 transition-[transform,opacity] duration-200 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-opacity lg:block [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
+                      className={cn(
+                        'rounded-brand-sm bg-brand-paper text-brand-ink shadow-brand-tight ease-brand pointer-events-none absolute left-1/2 top-[12.25rem] hidden -translate-x-1/2 translate-y-1 whitespace-nowrap px-3 py-1.5 text-center text-xs opacity-0 transition-[transform,opacity] duration-200 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100',
+                        !isAway && 'lg:block',
+                      )}
                     >
                       <span className="block font-semibold">
                         {[name, color].filter(Boolean).join(' ')}
@@ -116,12 +126,12 @@ export function Rail({
         role="status"
         className={cn(
           'pointer-events-none absolute inset-x-4 top-[11.5rem] flex justify-center transition-opacity duration-200',
-          isFull ? 'opacity-100' : 'opacity-0',
+          notice ? 'opacity-100' : 'opacity-0',
         )}
       >
-        {isFull && (
+        {notice && (
           <span className="rounded-brand-md bg-brand-ink text-brand-paper shadow-brand-soft px-4 py-2.5 text-center text-sm font-medium">
-            {words.full(limit)}
+            {notice}
           </span>
         )}
       </p>
@@ -130,25 +140,34 @@ export function Rail({
 }
 
 function RailPicture({
-  outfit: { photos, color },
+  outfit: { id, photos, color },
   isPacked,
+  isAway,
 }: {
   outfit: Outfit;
   isPacked: boolean;
+  isAway: boolean;
 }) {
   const [isMissing, setMissing] = useState(false);
   const className = cn(
-    'absolute left-1/2 top-8 h-[10.4rem] w-auto max-w-none -translate-x-1/2 motion-reduce:transition-opacity',
-    // Down towards the box when it goes in; back up on its hanger faster.
-    isPacked
-      ? 'translate-y-28 scale-[.82] opacity-0 transition-[transform,opacity] duration-500 ease-[cubic-bezier(.77,0,.175,1)]'
-      : 'ease-brand transition-[transform,opacity] duration-300',
+    'absolute left-1/2 top-8 h-[10.4rem] w-auto max-w-none -translate-x-1/2 transition-opacity duration-300',
+    isPacked && 'opacity-0',
+    // At once: the one she sees on its way has just left from here, or arrived.
+    isAway && 'invisible',
   );
   if (isMissing) {
-    return <OutfitShape size="rail" hex={color?.hex} className={className} />;
+    return (
+      <OutfitShape
+        data-hanger={id}
+        size="rail"
+        hex={color?.hex}
+        className={className}
+      />
+    );
   }
   return (
     <Image
+      data-hanger={id}
       src={outfitPictureUrl('rail', photos)}
       {...OUTFIT_PICTURE_PIXELS.rail}
       alt=""
@@ -161,13 +180,16 @@ function RailPicture({
 }
 
 /** The hook over the rail and, once the outfit is gone, the hanger's shoulders. */
-function Hanger() {
+function Hanger({ isWanted }: { isWanted: boolean }) {
   return (
     <svg
       viewBox="0 0 52 54"
       fill="none"
       aria-hidden="true"
-      className="absolute left-1/2 top-0.5 h-[54px] w-[52px] -translate-x-1/2"
+      className={cn(
+        'ease-brand absolute left-1/2 top-0.5 h-[54px] w-[52px] origin-[50%_15%] -translate-x-1/2 transition-transform duration-200 motion-reduce:transition-none',
+        isWanted && 'scale-[1.22]',
+      )}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -196,18 +218,4 @@ function preloadPicture(photos: string) {
   if (asked.has(photos)) return;
   asked.add(photos);
   new window.Image().src = outfitPictureUrl('box', photos);
-}
-
-/** No room: the hanger shakes its head. */
-function shake(hanger: HTMLElement) {
-  if (
-    typeof hanger.animate !== 'function' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    return;
-  }
-  hanger.animate(
-    [0, -5, 4, -3, 2, 0].map((turn) => ({ transform: `rotate(${turn}deg)` })),
-    { duration: 420, easing: 'ease-out' },
-  );
 }

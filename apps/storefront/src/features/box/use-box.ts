@@ -7,6 +7,7 @@ import {
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import {
   afterCartChange,
+  EMPTY_BOX,
   lastSizeLabel,
   MAX_PIECES,
   nextCartChange,
@@ -14,7 +15,6 @@ import {
   readSavedBox,
   recolor,
   saveBox,
-  suggestionFrom,
   unfold,
   withoutGone,
   withoutPiece,
@@ -32,10 +32,12 @@ export type BoxProblem = 'chooseSize' | 'notAdded' | 'notRemoved';
  * does, and leaves it with the box. It works the other way too: a piece taken
  * out of the cart, or ordered, leaves the box. The cart can hold more, from
  * the product pages or from a box packed before.
+ *
+ * It is closed until something is put in it, and again once it is empty.
  */
 export function useBox(products: readonly BoxProduct[]) {
-  const [contents, setContents] = useState(() => suggestionFrom(products));
-  const [isClosed, setClosed] = useState(false);
+  const [contents, setContents] = useState(EMPTY_BOX);
+  const [isClosed, setClosed] = useState(true);
   const [openPieceId, setOpenPieceId] = useState<string | null>(null);
   const [problem, setProblem] = useState<BoxProblem | null>(null);
 
@@ -110,21 +112,9 @@ export function useBox(products: readonly BoxProduct[]) {
       new Map(cart.data.items.map((item) => [item.variantId, item.quantity])),
     );
     if (left.length === pieces.length) return;
-    update(() =>
-      left.length > 0
-        ? { pieces: left, leaving: [] }
-        : suggestionFrom(products),
-    );
-    if (left.length === 0) setClosed(false);
-  }, [
-    cart.data,
-    cart.dataUpdatedAt,
-    isInStep,
-    lastAddedAt,
-    pieces,
-    products,
-    update,
-  ]);
+    update(() => ({ pieces: left, leaving: [] }));
+    if (left.length === 0) setClosed(true);
+  }, [cart.data, cart.dataUpdatedAt, isInStep, lastAddedAt, pieces, update]);
 
   /** Every change of hers clears what was wrong, and the cart follows. */
   function pack(change: (now: Contents) => Contents) {
@@ -132,28 +122,22 @@ export function useBox(products: readonly BoxProduct[]) {
     update(change);
   }
 
-  /**
-   * A hanger was tapped: its outfit goes into the box, or back on the hanger.
-   * False when the box has no room for it.
-   */
-  function pick(outfit: Outfit): boolean {
-    const already = packed.find((item) => item.outfit.id === outfit.id);
+  const sold = (now: Contents) =>
+    unfold(now.pieces, products).map((item) => item.piece);
+
+  /** Puts an outfit in, and gives the id of its piece, or null when the box has no room for it. */
+  function put(outfit: Outfit): string | null {
     setClosed(false);
-    if (already) {
-      // Nobody can see into a closed box; first it opens on that piece.
-      if (isClosed) setOpenPieceId(already.piece.id);
-      else pack((now) => withoutPiece(now, already.piece.id));
-      return true;
-    }
-    const hers = (now: Contents) =>
-      unfold(now.pieces, products)
-        .map((item) => item.piece)
-        .filter((piece) => !piece.isSuggestion);
-    if (hers(latest.current).length >= MAX_PIECES) return false;
+    if (sold(latest.current).length >= MAX_PIECES) return null;
     const added = pieceOf(outfit, lastSizeLabel(packed));
     setOpenPieceId(added.id);
-    pack((now) => ({ ...now, pieces: [...hers(now), added] }));
-    return true;
+    pack((now) => ({ ...now, pieces: [...sold(now), added] }));
+    return added.id;
+  }
+
+  function takeOut({ piece }: PackedPiece) {
+    pack((now) => withoutPiece(now, piece.id));
+    if (sold(latest.current).length === 0) setClosed(true);
   }
 
   function chooseColor({ piece, size }: PackedPiece, outfit: Outfit) {
@@ -173,19 +157,20 @@ export function useBox(products: readonly BoxProduct[]) {
 
   /** A box is closed on pieces whose size is known; until then it asks for it. */
   function close() {
-    if (packed.length === 0) return;
     const unsized = packed.find((item) => item.size === null);
     if (unsized) {
       setOpenPieceId(unsized.piece.id);
       setProblem('chooseSize');
       return;
     }
+    setProblem(null);
     setClosed(true);
-    // Closed on a suggestion that needed no choosing, it is hers.
-    pack((now) => ({
-      ...now,
-      pieces: now.pieces.map((piece) => ({ ...piece, isSuggestion: false })),
-    }));
+  }
+
+  /** On the piece given, or on the one that was open last. */
+  function open(pieceId?: string) {
+    if (pieceId) setOpenPieceId(pieceId);
+    setClosed(false);
   }
 
   return {
@@ -202,18 +187,21 @@ export function useBox(products: readonly BoxProduct[]) {
       packed[packed.length - 1]?.piece.id ??
       null,
     showPiece: setOpenPieceId,
-    pick,
+    put,
+    takeOut,
     chooseColor,
     chooseSize,
-    takeOut: ({ piece }: PackedPiece) =>
-      pack((now) => withoutPiece(now, piece.id)),
-    retry: () => setProblem(null),
+    retry: () => {
+      setProblem(null);
+      // It was only open to say what went wrong.
+      if (packed.length === 0) setClosed(true);
+    },
     close,
-    reopen: () => setClosed(false),
+    open,
     /** An empty box. The cart keeps what is in it. */
     startOver: () => {
-      pack(() => ({ pieces: [], leaving: [] }));
-      setClosed(false);
+      pack(() => EMPTY_BOX);
+      setClosed(true);
     },
   };
 }

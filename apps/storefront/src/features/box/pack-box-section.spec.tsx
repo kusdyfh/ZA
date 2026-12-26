@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_HOMEPAGE_TEXTS, type HomepageTexts } from '@za/shared';
 import type * as ApiClient from '@/lib/api/client';
@@ -125,9 +125,49 @@ const isInCart = () => screen.findByText('في السلة');
 /** The outfits lying in the box, by picture. */
 const inBox = (container: HTMLElement) =>
   container.querySelectorAll('img[src*="/cutouts/v1/box/"]').length;
+/** The note can only be used while the box is open. */
+const isOpen = () =>
+  screen.getByRole('heading', { name: 'صندوقك' }).closest('[inert]') === null;
+
+/** jsdom lays nothing out: here the rail is above y = 200 and the box below it, its front paper from 500 on. */
+function layOut() {
+  jest
+    .spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: Element) {
+      const isOnRail =
+        this.closest('[data-rail]') ?? this.querySelector('[data-rail]');
+      const top = this.matches('[data-paper]') ? 500 : isOnRail ? 0 : 200;
+      const bottom = isOnRail ? 200 : 600;
+      const size = { width: 400, height: bottom - top };
+      const edges = { left: 0, right: 400, top, bottom };
+      return { x: 0, y: top, ...size, ...edges } as DOMRect;
+    });
+}
+
+/** Presses on an outfit at one height, and lets go at another. */
+const carry = (
+  user: ReturnType<typeof userEvent.setup>,
+  target: Element,
+  from: number,
+  to: number,
+) =>
+  user.pointer([
+    { keys: '[MouseLeft>]', target, coords: { clientX: 200, clientY: from } },
+    { coords: { clientX: 200, clientY: (from + to) / 2 } },
+    { coords: { clientX: 200, clientY: to } },
+    { keys: '[/MouseLeft]' },
+  ]);
 
 describe('PackBoxSection', () => {
+  afterEach(() => jest.restoreAllMocks());
   beforeEach(() => {
+    // A phone that asks for less movement: outfits are where they go at once.
+    window.matchMedia = (query) =>
+      ({
+        matches: query.includes('reduced-motion'),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList;
     window.sessionStorage.clear();
     // A guest who has been here before (jsdom can't make up a token).
     window.localStorage.setItem('za-guest-token', 'guest');
@@ -143,31 +183,60 @@ describe('PackBoxSection', () => {
       );
   });
 
-  it('starts with the newest outfit in the box, as a suggestion that isn’t in the cart', async () => {
-    const { container } = show();
-    expect(await hanger('سباركل، وردي')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(await hanger('زايرا، نيلي')).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+  it('is closed until an outfit is tapped, and again once it is empty', async () => {
+    const { user, container } = show();
+    const outfit = await hanger('سباركل، وردي');
+    expect(isOpen()).toBe(false);
+    expect(inBox(container)).toBe(0);
+    expect(
+      screen.getByText('اضغطي على قطعة أو اسحبيها إلى الصندوق.'),
+    ).toBeInTheDocument();
+
+    await user.click(outfit);
+    expect(isOpen()).toBe(true);
+    expect(outfit).toHaveAttribute('aria-pressed', 'true');
     expect(inBox(container)).toBe(1);
     expect(
       screen.getByText('اختاري المقاس حتى تنضاف إلى السلة.'),
     ).toBeInTheDocument();
+
+    await user.click(button('أخرجيها'));
+    expect(isOpen()).toBe(false);
+    expect(outfit).toHaveAttribute('aria-pressed', 'false');
+    // Its button is gone, so the keyboard goes on from its hanger.
+    expect(outfit).toHaveFocus();
     expect(asked).toEqual([]);
+  });
+
+  it('takes outfits in and out by hand, too', async () => {
+    layOut();
+    const { user, container } = show();
+    const navy = await hanger('زايرا، نيلي');
+    // Let go where it came from, it stays there; that wasn't a tap on it.
+    await carry(user, navy, 100, 160);
+    expect(navy).toHaveAttribute('aria-pressed', 'false');
+    expect(isOpen()).toBe(false);
+
+    await carry(user, navy, 100, 400);
+    expect(navy).toHaveAttribute('aria-pressed', 'true');
+    expect(isOpen()).toBe(true);
+    await user.click(size('M'));
+    await isInCart();
+
+    const pieces = container.querySelectorAll('[data-place-of]');
+    expect(pieces).toHaveLength(1);
+    // By the paper that is folded over it, it can't be taken.
+    await carry(user, pieces[0]!, 550, 100);
+    expect(navy).toHaveAttribute('aria-pressed', 'true');
+    await carry(user, pieces[0]!, 400, 100);
+    expect(navy).toHaveAttribute('aria-pressed', 'false');
+    expect(isOpen()).toBe(false);
+    await waitFor(() => expect(cart.size).toBe(0));
   });
 
   it('puts a piece in the cart once its size is known, and the next ones in the same size at once', async () => {
     const { user, container } = show();
     await user.click(await hanger('زايرا، نيلي'));
-    // The suggestion has made room for what she picked herself.
-    expect(await hanger('سباركل، وردي')).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
     expect(asked).toEqual([]);
 
     await user.click(size('L'));
@@ -187,7 +256,7 @@ describe('PackBoxSection', () => {
 
   it('changes it in the cart with its size and color, and shows the color’s note', async () => {
     const { user } = show();
-    await hanger('سباركل، وردي');
+    await user.click(await hanger('سباركل، وردي'));
     await user.click(size('M'));
     await isInCart();
     await user.click(size('L'));
@@ -216,9 +285,6 @@ describe('PackBoxSection', () => {
 
     await user.click(await hanger('زايرا، نيلي'));
     await waitFor(() => expect(cart.get('zayra-navy-M')).toBe(1));
-    expect(
-      screen.getByText('الصندوق فارغ. اختاري قطعة من العلّاقة.'),
-    ).toBeInTheDocument();
 
     await user.click(await hanger('سباركل، وردي'));
     await user.click(size('M'));
@@ -246,14 +312,13 @@ describe('PackBoxSection', () => {
     );
     expect(await hanger('زايرا، وردي')).toHaveAttribute('aria-pressed', 'true');
 
-    // Ordered: the box starts over.
+    // Ordered: the box is empty, and shuts.
     cart.clear();
     await act(() => client.invalidateQueries({ queryKey: ['cart'] }));
-    await waitFor(async () =>
-      expect(await hanger('سباركل، وردي')).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      ),
+    await waitFor(() => expect(isOpen()).toBe(false));
+    expect(await hanger('زايرا، وردي')).toHaveAttribute(
+      'aria-pressed',
+      'false',
     );
     expect(asked).toHaveLength(2);
   });
@@ -266,21 +331,17 @@ describe('PackBoxSection', () => {
     );
     const { user, container } = show();
     await hanger('لونا، وردي');
-    // All but the suggestion, whose hanger is empty.
-    const others = screen.getAllByRole('button', {
-      name: /د\.ع$/,
-      pressed: false,
-    });
-    expect(others).toHaveLength(11);
-    await user.click(others[0]!);
+    const hangers = screen.getAllByRole('button', { name: /د\.ع$/ });
+    expect(hangers).toHaveLength(12);
+    await user.click(hangers[0]!);
     await user.click(size('M'));
-    for (const other of others.slice(1, 10)) await user.click(other);
+    for (const other of hangers.slice(1, 10)) await user.click(other);
     await waitFor(() => expect(cart.size).toBe(10));
     await waitFor(() => expect(inBox(container)).toBe(10));
     expect(screen.queryByText(/الصندوق يتسع/)).not.toBeInTheDocument();
 
-    await user.click(others[10]!);
-    expect(others[10]).toHaveAttribute('aria-pressed', 'false');
+    await user.click(hangers[10]!);
+    expect(hangers[10]).toHaveAttribute('aria-pressed', 'false');
     expect(
       screen.getByText('الصندوق يتسع لـ 10 قطع. أخرجي واحدة حتى تضيفي غيرها.'),
     ).toBeInTheDocument();
@@ -289,7 +350,7 @@ describe('PackBoxSection', () => {
 
   it('asks for the size before it closes', async () => {
     const { user } = show();
-    await hanger('سباركل، وردي');
+    await user.click(await hanger('سباركل، وردي'));
     await user.click(button('أقفلي الصندوق'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('اختاري المقاس أولًا');
@@ -300,16 +361,15 @@ describe('PackBoxSection', () => {
 
   it('closes on the way to checkout, and starts another box without touching the cart', async () => {
     const { user, container } = show();
-    await hanger('سباركل، وردي');
+    await user.click(await hanger('سباركل، وردي'));
     await user.click(size('M'));
     await isInCart();
     await user.click(button('أقفلي الصندوق'));
 
+    expect(isOpen()).toBe(false);
     const ready = await screen.findByRole('heading', { name: 'صندوقك جاهز' });
     expect(ready.parentElement).toHaveFocus();
-    expect(
-      within(ready.parentElement!).getByText('قطعة واحدة · 60,000 د.ع'),
-    ).toBeInTheDocument();
+    expect(ready.parentElement).toHaveTextContent('قطعة واحدة · 60,000 د.ع');
     // Ordering needs an account.
     expect(screen.getByRole('link', { name: 'أكملي الطلب' })).toHaveAttribute(
       'href',
@@ -317,13 +377,26 @@ describe('PackBoxSection', () => {
     );
 
     await user.click(button('افتحيه من جديد'));
-    expect(button('أقفلي الصندوق')).toBeInTheDocument();
+    expect(isOpen()).toBe(true);
     await user.click(button('أقفلي الصندوق'));
     await user.click(await screen.findByRole('button', { name: 'صندوق آخر' }));
     // The outfit is lifted out before it is gone.
     await waitFor(() => expect(inBox(container)).toBe(0));
     expect([...cart]).toEqual([['sparkle-pink-M', 1]]);
     expect(asked).toHaveLength(1);
+  });
+
+  it('leaves the keyboard at the top of a page that loads with the box shut', async () => {
+    const first = show();
+    await first.user.click(await hanger('سباركل، وردي'));
+    await first.user.click(size('M'));
+    await first.user.click(button('أقفلي الصندوق'));
+    await screen.findByRole('heading', { name: 'صندوقك جاهز' });
+    first.unmount();
+
+    show();
+    await screen.findByRole('heading', { name: 'صندوقك جاهز' });
+    expect(document.body).toHaveFocus();
   });
 
   it('leads a signed-in customer straight to checkout', async () => {
@@ -333,7 +406,7 @@ describe('PackBoxSection', () => {
       isInitializing: false,
     });
     const { user } = show();
-    await hanger('سباركل، وردي');
+    await user.click(await hanger('سباركل، وردي'));
     await user.click(size('M'));
     await user.click(button('أقفلي الصندوق'));
     expect(
@@ -350,7 +423,7 @@ describe('PackBoxSection', () => {
   it('says when the cart can’t be reached, and tries again', async () => {
     isAway = true;
     const { user } = show();
-    await hanger('سباركل، وردي');
+    await user.click(await hanger('سباركل، وردي'));
     await user.click(size('M'));
     await user.click(button('أقفلي الصندوق'));
 
@@ -373,9 +446,12 @@ describe('PackBoxSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'ما زالت في السلة. تأكدي من الاتصال.',
     );
+    // Empty, it is only open to say so.
+    expect(isOpen()).toBe(true);
     isAway = false;
     await user.click(button('أعيدي المحاولة'));
     await waitFor(() => expect(cart.size).toBe(0));
+    expect(isOpen()).toBe(false);
   });
 
   it('comes back as she left it, and puts nothing in the cart twice', async () => {
@@ -398,10 +474,13 @@ describe('PackBoxSection', () => {
   });
 
   it('speaks the language of its title', async () => {
-    show({ 'showcase.title': 'Pack your box', 'showcase.close': 'Close it' });
-    expect(
+    const { user } = show({
+      'showcase.title': 'Pack your box',
+      'showcase.close': 'Close it',
+    });
+    await user.click(
       await screen.findByRole('button', { name: /^Zayra, Navy, IQD\s60,000$/ }),
-    ).toBeInTheDocument();
+    );
     expect(
       screen.getByText('Choose a size and it goes in your cart.'),
     ).toBeInTheDocument();

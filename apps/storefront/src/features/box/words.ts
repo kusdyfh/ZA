@@ -16,7 +16,8 @@ export interface BoxWords {
   oneSize: string;
   /** Under a piece whose size isn't chosen yet. */
   sizeForCart: string;
-  orPickAnother: string;
+  /** Over the closed box, while it is empty. */
+  start: string;
   empty: string;
   chooseSize: string;
   details: string;
@@ -42,7 +43,7 @@ const ENGLISH: BoxWords = {
   size: 'Size',
   oneSize: 'One size',
   sizeForCart: 'Choose a size and it goes in your cart.',
-  orPickAnother: 'Or pick another one from the rail.',
+  start: 'Tap an outfit, or drag it into the box.',
   empty: 'The box is empty. Pick an outfit from the rail.',
   chooseSize: 'Choose a size first',
   details: 'Details',
@@ -73,7 +74,7 @@ const ARABIC: BoxWords = {
   size: 'المقاس',
   oneSize: 'مقاس واحد',
   sizeForCart: 'اختاري المقاس حتى تنضاف إلى السلة.',
-  orPickAnother: 'أو اختاري غيرها من العلّاقة.',
+  start: 'اضغطي على قطعة أو اسحبيها إلى الصندوق.',
   empty: 'الصندوق فارغ. اختاري قطعة من العلّاقة.',
   chooseSize: 'اختاري المقاس أولًا',
   details: 'التفاصيل',

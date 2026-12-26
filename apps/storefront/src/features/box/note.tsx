@@ -31,24 +31,25 @@ const MORE_THIS_WAY: CSSProperties = {
 
 /**
  * The note that comes with the box: what is in it, and the colors and sizes
- * of the piece that is open on it. Taped inside the door on a wide screen,
- * lying under the box on a small one.
+ * of the piece that is open on it. It is beside the box, taped inside its
+ * door, or over the door on a phone. There is only so much room there: a
+ * long list scrolls.
  */
 export function Note({
   box,
   texts,
   words,
   isArabic,
-  isOnDoor = false,
-  className,
+  onTakeOut,
+  isOnDoor,
 }: {
   box: Box;
   texts: Readonly<HomepageTexts>;
   words: BoxWords;
   isArabic: boolean;
-  /** On the door there is only so much room: a long list scrolls there. */
-  isOnDoor?: boolean;
-  className?: string;
+  onTakeOut: (item: PackedPiece) => void;
+  /** In the door, which is measured in units of the box (za-box.js). */
+  isOnDoor: boolean;
 }) {
   const { packed, problem } = box;
   const list = useRef<HTMLUListElement>(null);
@@ -60,7 +61,7 @@ export function Note({
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className={cn('text-brand-ink relative isolate', className)}
+      className="text-brand-ink relative isolate"
     >
       {/* A shadow of its own: on a turned note, a filter makes Chrome drop the larger letters. */}
       <span
@@ -75,7 +76,7 @@ export function Note({
         unoptimized
         className="block h-auto w-full"
       />
-      <div className="-mt-px bg-[linear-gradient(90deg,#fbf4e4,#f8f2e2_55%,#f6f0de)] px-[1.3em] pb-[1.1em]">
+      <div className="-mt-px bg-[linear-gradient(90deg,#fbf4e4,#f8f2e2_55%,#f6f0de)] px-[.9em] pb-[1.1em] lg:px-[1.3em]">
         <h3
           dir="auto"
           className={cn(
@@ -93,11 +94,10 @@ export function Note({
               ref={list}
               // A little wider than the text, so an outline on it isn't cut off.
               className={cn(
-                'relative -mx-[.4em] px-[.4em]',
-                isOnDoor &&
-                  'max-h-[calc(var(--u)*600)] overflow-y-auto overflow-x-hidden [scrollbar-color:theme(colors.brand-mauve)_transparent] [scrollbar-width:thin]',
+                'relative -mx-[.4em] overflow-y-auto overflow-x-hidden px-[.4em] [scrollbar-color:theme(colors.brand-mauve)_transparent] [scrollbar-width:thin]',
+                isOnDoor ? 'max-h-[calc(var(--u)*600)]' : 'max-h-[13.5rem]',
               )}
-              style={isOnDoor ? MORE_THIS_WAY : undefined}
+              style={MORE_THIS_WAY}
             >
               {packed.map((item) => (
                 <Line
@@ -106,14 +106,15 @@ export function Note({
                   box={box}
                   words={words}
                   isArabic={isArabic}
-                  isTight={isOnDoor && packed.length > 3}
+                  isTight={packed.length > 3}
+                  onTakeOut={onTakeOut}
                 />
               ))}
             </ul>
             <p className="text-brand-plum mt-[.35em] flex items-baseline justify-between gap-[1em] pt-[.45em] font-bold">
               <span>
                 {words.total}{' '}
-                <span className="text-[.86em] font-medium">
+                <span className="block text-[.86em] font-medium md:inline">
                   ({words.count(packed.length)})
                 </span>
               </span>
@@ -123,11 +124,6 @@ export function Note({
                   : amount}
               </span>
             </p>
-            {packed.every((item) => item.piece.isSuggestion) && (
-              <p className="text-brand-ink/75 mt-[.5em] text-[.9em]">
-                {words.orPickAnother}
-              </p>
-            )}
           </>
         )}
         <div role="alert">
@@ -190,12 +186,14 @@ function Line({
   words,
   isArabic,
   isTight,
+  onTakeOut,
 }: {
   item: PackedPiece;
   box: Box;
   words: BoxWords;
   isArabic: boolean;
   isTight: boolean;
+  onTakeOut: (item: PackedPiece) => void;
 }) {
   const id = useId();
   const { piece, product, outfit, size } = item;
@@ -247,10 +245,10 @@ function Line({
               {outfit.color.note}
             </p>
           )}
-          <p className="flex flex-wrap items-center gap-x-[1.3em] text-[.9em] font-semibold">
+          <p className="flex flex-wrap items-center gap-x-[.65em] text-[.9em] font-semibold md:gap-x-[1.3em]">
             {/* Said once it is there, and again when a new size has taken the old one's place. */}
             <span role="status" className="contents">
-              {size && !box.hasFailed && !piece.isSuggestion && (
+              {size && !box.hasFailed && (
                 <CartState
                   isIn={piece.inCart?.variantId === size.variantId}
                   words={words}
@@ -262,7 +260,7 @@ function Line({
             </Link>
             <button
               type="button"
-              onClick={() => box.takeOut(item)}
+              onClick={() => onTakeOut(item)}
               className={SMALL_LINK}
             >
               {words.remove}
@@ -378,7 +376,8 @@ function Row({
   return (
     <div className="flex items-center gap-[.7em]">
       <span
-        className="text-brand-ink/75 min-w-[3em] text-[.88em]"
+        // Phones and tablets have no room for it, and colors and sizes speak for themselves.
+        className="text-brand-ink/75 hidden min-w-[3em] text-[.88em] lg:inline"
         aria-hidden="true"
       >
         {label}

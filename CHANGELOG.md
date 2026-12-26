@@ -8,6 +8,24 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.38 — «Pack Your Box» by Hand (2026-12-26)
+
+- **The box is closed until an outfit is picked.** It then opens, moves aside
+  and the outfit flies in from its hanger. Taking the last one out shuts it
+  again. It no longer starts with an outfit of its own choosing.
+- **Outfits can be dragged** from the rail into the box and back, with a
+  mouse, a finger or a pen; tapping them works as before.
+  - A finger lifts an outfit by pulling it towards the box, or up out of it,
+    or by resting on it for a moment. Swiping the rail and scrolling the page
+    still work over the outfits (`features/box/carry.ts`).
+  - Let go anywhere else, or with the Escape key, it goes back where it was.
+  - For visitors who ask for less movement, outfits are where they go at once.
+- **The note is beside the box on every screen.** On tablets it is taped
+  inside the door, as on computers; on phones it lies over the door. On low
+  screens, the page moves until the box and the note are in view.
+- **Fixed:** a page that loaded with the box shut moved the keyboard focus down
+  to it. It now stays at the top until the visitor shuts the box herself.
+
 ### Epic 14.37 — «Pack Your Box» Replaces the Homepage Product Grid (2026-12-26)
 
 The homepage's ten-product grid is now the box the orders really ship in. The

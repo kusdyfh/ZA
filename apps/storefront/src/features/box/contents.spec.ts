@@ -7,7 +7,6 @@ import {
   readSavedBox,
   recolor,
   saveBox,
-  suggestionFrom,
   unfold,
   withoutGone,
   withoutPiece,
@@ -38,8 +37,6 @@ const PRODUCTS: BoxProduct[] = [
   { name: 'Cap', slug: 'cap', currency: 'IQD', outfits: [onlyOne] },
 ];
 
-const EMPTY: Contents = { pieces: [], leaving: [] };
-
 /** Follows the cart until it holds what the box holds; says what it was asked. */
 function settle(start: Contents): { asked: string[]; contents: Contents } {
   let contents = start;
@@ -65,27 +62,14 @@ function packed(...pieces: ReturnType<typeof pieceOf>[]): Contents {
 }
 
 describe('what is in the box goes into the cart', () => {
-  it('asks for nothing while the outfit is only a suggestion', () => {
-    const contents = suggestionFrom([PRODUCTS[1]!]);
-    // It comes in one size, so nothing is left to choose; it still isn't hers.
-    expect(contents.pieces[0]?.variantId).toBe('one');
-    expect(nextCartChange(contents)).toBeNull();
-    expect(suggestionFrom([])).toEqual(EMPTY);
-  });
-
-  it('puts a suggestion in once she touches it', () => {
-    const contents = withPiece(
-      suggestionFrom(PRODUCTS),
-      'suggestion',
-      (piece) => ({ ...piece, variantId: 'pink-M' }),
-    );
-    expect(contents.pieces[0]?.isSuggestion).toBe(false);
-    expect(settle(contents).asked).toEqual(['+pink-M']);
-  });
-
   it('waits for a size', () => {
-    const piece = pieceOf(pink, null);
-    expect(nextCartChange({ pieces: [piece], leaving: [] })).toBeNull();
+    const box: Contents = { pieces: [pieceOf(pink, null)], leaving: [] };
+    expect(nextCartChange(box)).toBeNull();
+    const sized = withPiece(box, box.pieces[0]!.id, (piece) => ({
+      ...piece,
+      variantId: 'pink-M',
+    }));
+    expect(settle(sized).asked).toEqual(['+pink-M']);
   });
 
   it('puts the new size in before the old one goes', () => {
@@ -212,9 +196,9 @@ describe('the box as she left it', () => {
     expect(withoutGone(saved!.pieces, new Map())).toHaveLength(1);
   });
 
-  it('forgets a suggestion, and an empty box', () => {
+  it('forgets an empty box', () => {
     saveBox({ pieces: [pieceOf(pink, 'M')], isClosed: false });
-    saveBox({ pieces: suggestionFrom(PRODUCTS).pieces, isClosed: false });
+    saveBox({ pieces: [], isClosed: true });
     expect(readSavedBox()).toBeNull();
     expect(window.sessionStorage).toHaveLength(0);
   });
