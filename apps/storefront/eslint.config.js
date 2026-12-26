@@ -10,6 +10,8 @@ module.exports = [
       '**/next-env.d.ts',
       'jest.setup.js',
       'scripts/**',
+      // Ready-made browser files, served as they are.
+      '**/public/**',
       'playwright-report/**',
       'test-results/**',
     ],
