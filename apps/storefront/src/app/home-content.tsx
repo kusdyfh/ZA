@@ -17,6 +17,7 @@ import { useInstagramPosts } from '@/features/cms/instagram-posts';
 import { InstagramSection } from '@/features/cms/instagram-section';
 import { useHomepageTexts } from '@/features/cms/homepage-texts';
 import { useStoreContact } from '@/features/cms/store-contact-context';
+import { CollaborateSection } from '@/features/collaborations/collaborate-section';
 import { useProductsByPlacementQuery } from '@/features/products/api';
 import { ProductGrid } from '@/features/products/components/product-grid';
 import {
@@ -28,7 +29,6 @@ import {
   DressShowcase,
   FluidMorphBg,
   LifestyleSection,
-  NewsletterSection,
   RotatingArtwork,
   Sparkle,
   Sticker,
@@ -292,7 +292,7 @@ export function HomeContent() {
 
       {/* Rotating Artwork — a purely decorative, auto-advancing carousel.
           Pink bookend, echoing the hero, before the page settles back to
-          cream for Instagram/Newsletter. */}
+          cream for Instagram and the invitation to collaborate. */}
       <section className="bg-brand-blush py-section-y">
         <div className="mb-8 text-center">
           <p dir="auto" className="font-script text-brand-berry text-2xl">
@@ -325,7 +325,7 @@ export function HomeContent() {
       )}
 
       <div className="pb-section-y px-4 sm:px-6">
-        <NewsletterSection texts={texts} />
+        <CollaborateSection texts={texts} />
       </div>
 
       <TrustBadges texts={texts} />

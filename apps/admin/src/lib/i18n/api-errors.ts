@@ -114,6 +114,7 @@ const ARABIC_API_ERRORS: Record<string, string> = {
     'هذا ليس رابط منشور على إنستغرام. افتح المنشور واختر «نسخ الرابط» ثم الصقه هنا.',
   INSTAGRAM_PICTURE_INVALID: 'اختر صورة بصيغة JPEG أو PNG أو WEBP أو GIF.',
   INSTAGRAM_POST_NOT_FOUND: 'المنشور غير موجود.',
+  COLLABORATION_NOT_FOUND: 'هذا الطلب لم يعد موجودًا، ربما حُذف.',
 
   // Staff and roles
   INVALID_ADMIN_USER_NAME: 'اسم الموظف غير صالح.',

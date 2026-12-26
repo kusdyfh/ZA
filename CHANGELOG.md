@@ -8,6 +8,39 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.36 — «Join the Club» Invites Creators to Advertise with the Store (2026-12-26)
+
+The homepage's «Join the club» box asked for an email and said thank you, but
+nothing was ever sent or kept. It now invites people with an audience: they
+leave their email, their account and how many follow it, and staff contact
+them about advertising.
+
+- **Storefront.**
+  - One short form near the end of the homepage, and the same one alone on
+    `/collaborate`, a link to send to someone the store wants to invite. It
+    is also in the footer and the sitemap.
+  - The account is a username or a pasted link, which picks its own network.
+  - Once the form's labels are written in Arabic, the rest of it is in Arabic
+    too and reads from right to left.
+- **Admin.** A new page, Collaborations («طلبات التعاون»): each request with a
+  link to the account, a ready-written email, a status (new, contacted,
+  agreed, not a fit) and a note. It can be searched, and sorted by newest or
+  most followers. New requests are counted in the menu and announced on the
+  dashboard's first page; no email is sent about them.
+- **Homepage texts.** The section's fields are `collaborate.*` instead of
+  `newsletter.*`, with the form's labels added.
+- **API.**
+  - `POST /v1/storefront/collaborations`, five every ten minutes for each
+    visitor. The same email and account again renews the first request instead
+    of adding another.
+  - `GET /v1/cms/collaborations`, `GET /v1/cms/collaborations/counts`,
+    `PATCH` and `DELETE /v1/cms/collaborations/:id`, for staff with
+    `content.manage`.
+  - Only the network and the username are kept, never a link someone typed:
+    the admin builds the link to the account itself.
+  - One new table, `collaboration_requests` (migration
+    `20261226200000_collaboration_requests`).
+
 ### Epic 14.35 — Zoom and Move the Instagram Pictures (2026-12-26)
 
 An Instagram post's picture always filled its square from the middle. Tall

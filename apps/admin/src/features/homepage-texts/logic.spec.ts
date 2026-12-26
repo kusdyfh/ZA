@@ -29,28 +29,28 @@ describe('homepage texts form logic', () => {
   it('counts the edited fields of one section', () => {
     const texts = {
       ...originals(),
-      'newsletter.title': 'جديدنا أولًا بأول',
-      'newsletter.button': 'اشتركي',
+      'collaborate.title': 'جديدنا أولًا بأول',
+      'collaborate.button': 'اشتركي',
       'hero.title': 'أهلًا',
     };
 
-    expect(editedCountOf(texts, 'newsletter')).toBe(2);
+    expect(editedCountOf(texts, 'collaborate')).toBe(2);
     expect(editedCountOf(texts, 'artWall')).toBe(0);
   });
 
   it('puts back the originals of one section and leaves the others alone', () => {
     const texts = {
       ...originals(),
-      'newsletter.title': 'جديدنا أولًا بأول',
+      'collaborate.title': 'جديدنا أولًا بأول',
       'hero.title': 'أهلًا',
     };
 
-    const restored = withSectionOriginals(texts, 'newsletter');
+    const restored = withSectionOriginals(texts, 'collaborate');
 
-    expect(restored['newsletter.title']).toBe(
-      'Sweet updates, straight to your inbox',
+    expect(restored['collaborate.title']).toBe(
+      "Have an audience? Let's work together.",
     );
     expect(restored['hero.title']).toBe('أهلًا');
-    expect(texts['newsletter.title']).toBe('جديدنا أولًا بأول');
+    expect(texts['collaborate.title']).toBe('جديدنا أولًا بأول');
   });
 });

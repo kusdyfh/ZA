@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import { X, type LucideIcon } from 'lucide-react';
 import { cn } from '@za/shared';
 import { DASHBOARD_ITEM, NAV_GROUPS, navMessages } from '@/lib/nav-items';
-import { commonMessages, useMessages } from '@/lib/i18n';
+import { commonMessages, useFormat, useMessages } from '@/lib/i18n';
+import { useCollaborationCountsQuery } from '@/features/collaborations/api';
 import { shellMessages } from './shell-messages';
 
 interface SidebarProps {
@@ -18,14 +19,19 @@ function NavLink({
   label,
   Icon,
   isActive,
+  newItems = 0,
   onClick,
 }: {
   href: string;
   label: string;
   Icon: LucideIcon;
   isActive: boolean;
+  /** How many things there are waiting for staff. */
+  newItems?: number;
   onClick?: () => void;
 }) {
+  const shell = useMessages(shellMessages);
+  const format = useFormat();
   return (
     <Link
       href={href}
@@ -38,6 +44,12 @@ function NavLink({
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {label}
+      {newItems > 0 && (
+        <span className="ms-auto min-w-5 rounded-full bg-pink-700 px-1.5 text-center text-xs font-semibold leading-5 text-white dark:bg-pink-300 dark:text-pink-900">
+          {format.number(newItems)}
+          <span className="sr-only"> {shell.newItems}</span>
+        </span>
+      )}
     </Link>
   );
 }
@@ -51,6 +63,8 @@ function SidebarContent({
 }) {
   const nav = useMessages(navMessages);
   const common = useMessages(commonMessages);
+  // Nothing shows for staff who may not read them.
+  const { data: collaborations } = useCollaborationCountsQuery();
   return (
     <>
       <div className="font-display flex h-16 items-center px-6 text-lg font-semibold text-pink-700 dark:text-pink-300">
@@ -77,6 +91,9 @@ function SidebarContent({
                 Icon={item.icon}
                 isActive={
                   pathname === item.href || pathname.startsWith(`${item.href}/`)
+                }
+                newItems={
+                  item.label === 'collaborations' ? collaborations?.NEW : 0
                 }
                 onClick={onNavigate}
               />

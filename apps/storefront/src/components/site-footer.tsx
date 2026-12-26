@@ -19,6 +19,7 @@ const SUPPORT_LINKS = [
   { label: 'FAQ', href: '/faq' },
   { label: 'Contact', href: '/contact' },
   { label: 'Track your order', href: '/track-order' },
+  { label: 'Collaborate', href: '/collaborate' },
 ];
 
 const ACCOUNT_LINKS = [

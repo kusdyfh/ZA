@@ -11,3 +11,4 @@ export * from './photo-framing';
 export * from './instagram-framing';
 export * from './brand-story';
 export * from './store-contact';
+export * from './collaboration';

@@ -336,6 +336,8 @@ model Store {
   storeContact    StoreContact?
   instagramPosts  InstagramPost[]
 
+  collaborationRequests CollaborationRequest[]
+
   @@map("stores")
 }
 
@@ -1476,6 +1478,39 @@ model InstagramPost {
 
   @@index([storeId, createdAt])
   @@map("instagram_posts")
+}
+
+/// How far staff got with a collaboration request.
+enum CollaborationStatus {
+  NEW
+  CONTACTED
+  AGREED
+  DECLINED
+}
+
+/// Someone with an audience who left their email and account on the store to
+/// be contacted about advertising. Staff follow them up on the admin's
+/// Collaborations page.
+model CollaborationRequest {
+  id          String              @id @default(cuid())
+  store       Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId     String
+  /// Lowercase, like the username.
+  email       String
+  /// One of `SOCIAL_PLATFORMS` in @za/shared.
+  platform    String
+  username    String
+  /// The smallest number of the range they chose (`FOLLOWER_RANGES` in @za/shared).
+  followers   Int
+  status      CollaborationStatus @default(NEW)
+  /// Staff's own note, never shown on the store.
+  note        String              @default("")
+  /// When it was last sent: the same email and account again renews it.
+  requestedAt DateTime            @default(now())
+
+  @@unique([storeId, email, platform, username])
+  @@index([storeId, status, requestedAt])
+  @@map("collaboration_requests")
 }
 
 // ---------------------------------------------------------------------------

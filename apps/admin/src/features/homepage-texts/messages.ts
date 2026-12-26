@@ -73,11 +73,14 @@ const FIELDS_EN: Record<HomepageTextKey, string> = {
   'instagram.title': 'Heading',
   'instagram.button': 'Button',
 
-  'newsletter.eyebrow': 'Small line above the title',
-  'newsletter.title': 'Title',
-  'newsletter.text': 'Text',
-  'newsletter.button': 'Button',
-  'newsletter.thanks': 'Thank-you line after subscribing',
+  'collaborate.eyebrow': 'Small line above the title',
+  'collaborate.title': 'Title',
+  'collaborate.text': 'Text',
+  'collaborate.email': 'Name of the email field',
+  'collaborate.account': 'Name of the account field',
+  'collaborate.followers': 'Name of the followers field',
+  'collaborate.button': 'Button',
+  'collaborate.thanks': 'Thank-you line after sending',
 
   'trust.1.title': 'Badge 1: title',
   'trust.1.text': 'Badge 1: line',
@@ -152,11 +155,14 @@ const FIELDS_AR: Record<HomepageTextKey, string> = {
   'instagram.title': 'العنوان',
   'instagram.button': 'الزر',
 
-  'newsletter.eyebrow': 'السطر الصغير فوق العنوان',
-  'newsletter.title': 'العنوان',
-  'newsletter.text': 'النص',
-  'newsletter.button': 'الزر',
-  'newsletter.thanks': 'رسالة الشكر بعد الاشتراك',
+  'collaborate.eyebrow': 'السطر الصغير فوق العنوان',
+  'collaborate.title': 'العنوان',
+  'collaborate.text': 'النص',
+  'collaborate.email': 'اسم خانة البريد',
+  'collaborate.account': 'اسم خانة الحساب',
+  'collaborate.followers': 'اسم خانة المتابعين',
+  'collaborate.button': 'الزر',
+  'collaborate.thanks': 'رسالة الشكر بعد الإرسال',
 
   'trust.1.title': 'الشارة 1: العنوان',
   'trust.1.text': 'الشارة 1: السطر',
@@ -206,9 +212,9 @@ const SECTIONS_EN: Record<HomepageTextSection, SectionCopy> = {
     title: 'Instagram',
     hint: 'The heading under your Instagram name, and the button.',
   },
-  newsletter: {
-    title: 'Newsletter',
-    hint: 'The pink sign-up box near the end of the page.',
+  collaborate: {
+    title: 'Join the club',
+    hint: 'Invites public figures and creators to leave their email; what they send arrives in “Collaborations”. Write the field names in Arabic and the whole form turns to Arabic.',
   },
   trust: {
     title: 'Trust badges',
@@ -253,9 +259,9 @@ const SECTIONS_AR: Record<HomepageTextSection, SectionCopy> = {
     title: 'إنستغرام',
     hint: 'العنوان تحت اسم حسابكم في إنستغرام، والزر.',
   },
-  newsletter: {
-    title: 'النشرة البريدية',
-    hint: 'مربع الاشتراك الوردي قرب نهاية الصفحة.',
+  collaborate: {
+    title: 'دعوة المشاهير (Join the club)',
+    hint: 'تدعو المشاهير وصنّاع المحتوى إلى ترك بريدهم وحسابهم، وتصل طلباتهم إلى «طلبات التعاون». عند كتابة أسماء الخانات بالعربية تتحول الاستمارة كلها إلى العربية.',
   },
   trust: {
     title: 'شارات الثقة',

@@ -7,7 +7,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
  * illustrated presentation layer without duplicating the functional
  * coverage already in browsing.spec.ts/cart-and-checkout.spec.ts. Every
  * assertion here targets brand-new UI (BrandHero, Character Showcase,
- * Dress Showcase, Newsletter, EditorialHeader); it never re-asserts cart,
+ * Dress Showcase, invitation to collaborate, EditorialHeader); it never re-asserts cart,
  * checkout, or account behavior those specs already own.
  */
 test.describe('Brand Experience homepage', () => {
@@ -50,17 +50,21 @@ test.describe('Brand Experience homepage', () => {
     await expect(page.getByText('Fan Favorites')).toBeVisible();
   });
 
-  test('subscribes to the newsletter and shows a confirmation', async ({
+  test('sends a request to collaborate and shows a confirmation', async ({
     page,
   }) => {
     await page.goto('/');
-    await page.getByLabel('Email address').scrollIntoViewIfNeeded();
+    await page.getByLabel('Your email').scrollIntoViewIfNeeded();
 
-    await page.getByLabel('Email address').fill('shopper@example.com');
-    await page.getByRole('button', { name: 'Subscribe' }).click();
+    await page.getByLabel('Your email').fill('creator@example.com');
+    await page.getByLabel('Your account').fill('@creator');
+    await page.getByLabel('Your followers').selectOption('100K – 500K');
+    await page.getByRole('button', { name: 'Count me in' }).click();
 
-    await expect(page.getByText('Thank you! See you soon.')).toBeVisible();
-    // A real subscribe, not a native form submission that would reload the page.
+    await expect(
+      page.getByText("Thank you! We'll be in touch soon."),
+    ).toBeVisible();
+    // Sent by the page itself, not a native form submission that would reload it.
     await expect(
       page.getByRole('heading', {
         name: 'Find your fit.',

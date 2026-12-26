@@ -27,7 +27,7 @@ export const HOMEPAGE_TEXT_SECTIONS = [
   'lifestyle',
   'artwork',
   'instagram',
-  'newsletter',
+  'collaborate',
   'trust',
 ] as const;
 export type HomepageTextSection = (typeof HOMEPAGE_TEXT_SECTIONS)[number];
@@ -163,19 +163,26 @@ export const HOMEPAGE_TEXT_FIELDS = {
   'instagram.title': field('instagram', 'line', 'Follow along'),
   'instagram.button': field('instagram', 'label', 'Follow us on Instagram'),
 
-  'newsletter.eyebrow': field('newsletter', 'line', 'Join the club'),
-  'newsletter.title': field(
-    'newsletter',
+  'collaborate.eyebrow': field('collaborate', 'line', 'Join the club'),
+  'collaborate.title': field(
+    'collaborate',
     'line',
-    'Sweet updates, straight to your inbox',
+    "Have an audience? Let's work together.",
   ),
-  'newsletter.text': field(
-    'newsletter',
+  'collaborate.text': field(
+    'collaborate',
     'paragraph',
-    'New arrivals, lifestyle stories, and the occasional sparkle-covered discount.',
+    "Public figures, influencers and creators: leave your email and your account, and we'll contact you about advertising with ZA.",
   ),
-  'newsletter.button': field('newsletter', 'label', 'Subscribe'),
-  'newsletter.thanks': field('newsletter', 'line', 'Thank you! See you soon.'),
+  'collaborate.email': field('collaborate', 'label', 'Your email'),
+  'collaborate.account': field('collaborate', 'label', 'Your account'),
+  'collaborate.followers': field('collaborate', 'label', 'Your followers'),
+  'collaborate.button': field('collaborate', 'label', 'Count me in'),
+  'collaborate.thanks': field(
+    'collaborate',
+    'line',
+    "Thank you! We'll be in touch soon.",
+  ),
 
   'trust.1.title': field('trust', 'line', 'Fast dispatch'),
   'trust.1.text': field(

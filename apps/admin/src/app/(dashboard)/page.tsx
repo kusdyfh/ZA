@@ -14,6 +14,7 @@ import {
   usePendingOrderTotalQuery,
   useRecentOrdersQuery,
 } from '@/features/dashboard/api';
+import { NewCollaborationsNotice } from '@/features/collaborations/new-collaborations-notice';
 import { useLowStockQuery } from '@/features/inventory/api';
 import { usePendingReviewsQuery } from '@/features/reviews/api';
 import type { Order, OrderStatus } from '@/features/orders/types';
@@ -123,6 +124,7 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader title={m.title} description={m.description} />
+      <NewCollaborationsNotice />
       <Callout className="mb-6">{m.callout}</Callout>
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

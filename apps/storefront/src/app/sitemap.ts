@@ -50,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/shop`, priority: 0.9 },
     { url: `${SITE_URL}/categories`, priority: 0.7 },
     { url: `${SITE_URL}/collections`, priority: 0.7 },
+    { url: `${SITE_URL}/collaborate`, priority: 0.5 },
   ];
 
   const cmsEntries = await Promise.all(

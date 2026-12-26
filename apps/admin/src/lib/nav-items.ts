@@ -26,6 +26,7 @@ import {
   BookOpen,
   Contact,
   Instagram,
+  Handshake,
   type LucideIcon,
 } from 'lucide-react';
 import { defineMessages } from './i18n/define-messages';
@@ -53,6 +54,7 @@ export const navMessages = defineMessages(
     brandStory: 'Brand story',
     storeContact: 'Contact & social',
     instagram: 'Instagram',
+    collaborations: 'Collaborations',
     shipping: 'Shipping',
     shipments: 'Shipments',
     zones: 'Zones',
@@ -87,6 +89,7 @@ export const navMessages = defineMessages(
     brandStory: 'قصة البراند',
     storeContact: 'التواصل والحسابات',
     instagram: 'إنستغرام',
+    collaborations: 'طلبات التعاون',
     shipping: 'الشحن',
     shipments: 'الشحنات',
     zones: 'مناطق التوصيل',
@@ -158,6 +161,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'brandStory', href: '/brand-story', icon: BookOpen },
       { label: 'storeContact', href: '/store-contact', icon: Contact },
       { label: 'instagram', href: '/instagram', icon: Instagram },
+      { label: 'collaborations', href: '/collaborations', icon: Handshake },
     ],
   },
   {

@@ -67,7 +67,7 @@ const config: Config = {
           'radial-gradient(circle at 14% 20%, rgba(229,143,167,.30), transparent 40%), radial-gradient(circle at 88% 8%, rgba(205,184,240,.28), transparent 38%), linear-gradient(160deg, #FFF8FA 0%, #F9D6E1 46%, #FFF4E6 100%)',
         'brand-gradient-section':
           'linear-gradient(180deg, #FFFCFD 0%, #FBEAF0 100%)',
-        'brand-gradient-newsletter':
+        'brand-gradient-plum':
           'linear-gradient(120deg, #7B4D6D 0%, #704060 100%)',
         'brand-gradient-spotlight':
           'radial-gradient(circle, rgba(248,217,138,0.9) 0%, rgba(248,217,138,0) 70%)',

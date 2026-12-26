@@ -107,7 +107,7 @@ describe('HomepageTextsForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    const title = within(section('Newsletter')).getByLabelText('Title');
+    const title = within(section('Join the club')).getByLabelText('Title');
     await user.clear(title);
     await user.type(title, 'جديدنا أولًا بأول');
     await user.click(screen.getAllByRole('button', { name: 'Save texts' })[0]!);
@@ -117,7 +117,7 @@ describe('HomepageTextsForm', () => {
     expect(Object.keys(sent)).toHaveLength(
       Object.keys(DEFAULT_HOMEPAGE_TEXTS).length,
     );
-    expect(sent['newsletter.title']).toBe('جديدنا أولًا بأول');
+    expect(sent['collaborate.title']).toBe('جديدنا أولًا بأول');
     expect(sent['hero.title']).toBe('Find your fit.');
     expect(showToastMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -158,29 +158,29 @@ describe('HomepageTextsForm', () => {
     const user = userEvent.setup();
     const saved = {
       ...originals(),
-      'newsletter.title': 'جديدنا أولًا بأول',
-      'newsletter.button': 'اشتركي',
+      'collaborate.title': 'عندك جمهور؟',
+      'collaborate.button': 'أرسل',
     };
     renderForm(saved, '2026-12-12T09:00:00.000Z');
 
-    const newsletter = section('Newsletter');
-    expect(within(newsletter).getByText('2 edited')).toBeInTheDocument();
+    const invitation = section('Join the club');
+    expect(within(invitation).getByText('2 edited')).toBeInTheDocument();
     await user.click(
-      within(newsletter).getByRole('button', { name: 'Restore this section' }),
+      within(invitation).getByRole('button', { name: 'Restore this section' }),
     );
 
-    expect(within(newsletter).getByLabelText('Title')).toHaveValue(
-      'Sweet updates, straight to your inbox',
+    expect(within(invitation).getByLabelText('Title')).toHaveValue(
+      "Have an audience? Let's work together.",
     );
-    expect(within(newsletter).getByLabelText('Button')).toHaveValue(
-      'Subscribe',
+    expect(within(invitation).getByLabelText('Button')).toHaveValue(
+      'Count me in',
     );
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Discard changes' }));
 
-    expect(within(newsletter).getByLabelText('Title')).toHaveValue(
-      'جديدنا أولًا بأول',
+    expect(within(invitation).getByLabelText('Title')).toHaveValue(
+      'عندك جمهور؟',
     );
     expect(
       screen.queryByText('You have unsaved changes.'),
