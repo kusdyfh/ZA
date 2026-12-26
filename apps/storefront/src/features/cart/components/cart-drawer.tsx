@@ -12,6 +12,7 @@ import {
   useUpdateCartItemMutation,
 } from '../api';
 import type { CartLineItem } from '../types';
+import { CartLineOptions, cartLineName } from './cart-line-options';
 
 export function CartDrawer() {
   const router = useRouter();
@@ -72,6 +73,7 @@ export function CartDrawer() {
                 <p className="text-brand-ink text-sm font-medium dark:text-neutral-50">
                   {item.productName}
                 </p>
+                <CartLineOptions item={item} />
                 <p className="text-brand-mauve text-xs dark:text-neutral-400">
                   {item.sku}
                 </p>
@@ -92,7 +94,7 @@ export function CartDrawer() {
                   />
                   <button
                     type="button"
-                    aria-label={`Remove ${item.productName}`}
+                    aria-label={`Remove ${cartLineName(item)}`}
                     onClick={() =>
                       removeMutation.mutate({ variantId: item.variantId })
                     }

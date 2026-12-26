@@ -12,6 +12,10 @@ import {
   useRemoveCartItemMutation,
   useUpdateCartItemMutation,
 } from '@/features/cart/api';
+import {
+  CartLineOptions,
+  cartLineName,
+} from '@/features/cart/components/cart-line-options';
 
 export default function CartPage() {
   const router = useRouter();
@@ -74,6 +78,7 @@ export default function CartPage() {
                     <p className="text-brand-ink font-medium dark:text-neutral-50">
                       {item.productName}
                     </p>
+                    <CartLineOptions item={item} />
                     <p className="text-brand-mauve text-xs dark:text-neutral-400">
                       {item.sku}
                     </p>
@@ -101,7 +106,7 @@ export default function CartPage() {
                     </p>
                     <button
                       type="button"
-                      aria-label={`Remove ${item.productName}`}
+                      aria-label={`Remove ${cartLineName(item)}`}
                       onClick={() =>
                         removeMutation.mutate({ variantId: item.variantId })
                       }
@@ -126,7 +131,11 @@ export default function CartPage() {
                 </div>
                 <Button
                   size="lg"
-                  onClick={() => router.push(isAuthenticated ? '/checkout' : CHECKOUT_SIGN_IN_PATH)}
+                  onClick={() =>
+                    router.push(
+                      isAuthenticated ? '/checkout' : CHECKOUT_SIGN_IN_PATH,
+                    )
+                  }
                   className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
                 >
                   Proceed to checkout

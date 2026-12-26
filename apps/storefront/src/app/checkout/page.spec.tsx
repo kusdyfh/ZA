@@ -357,6 +357,34 @@ describe('CheckoutPage', () => {
     });
   });
 
+  it('names the color and size of each line in the order summary', () => {
+    const [item] = CART.items;
+    useCartQueryMock.mockReturnValue({
+      data: {
+        ...CART,
+        items: [
+          {
+            ...item,
+            colorName: 'نيلي',
+            colorHex: '#121759',
+            sizeLabel: 'L',
+          },
+          { ...item, variantId: 'v2', productName: 'Tote bag' },
+        ],
+      },
+      isLoading: false,
+    });
+    render(<CheckoutPage />);
+
+    expect(screen.getByText('Scrub Top × 2').parentElement).toHaveTextContent(
+      /^Scrub Top × 2\s*نيلي\s*·\s*L$/,
+    );
+    // One without a color or size has nothing under its name.
+    expect(screen.getByText('Tote bag × 2').parentElement).toHaveTextContent(
+      /^Tote bag × 2$/,
+    );
+  });
+
   it('offers Cash on Delivery only', () => {
     render(<CheckoutPage />);
     expect(screen.getByLabelText('Cash on Delivery')).toBeChecked();
