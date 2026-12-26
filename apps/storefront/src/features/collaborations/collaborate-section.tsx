@@ -211,30 +211,35 @@ function CollaborateForm({
           />
         </Field>
         <Field label={texts['collaborate.account']} htmlFor={`${id}-account`}>
-          <div className="grid grid-cols-[8.25rem_1fr] gap-2">
-            <Select
-              aria-label={words.network}
-              options={NETWORKS}
-              value={platform}
-              onChange={(event) =>
-                setPlatform(event.target.value as SocialPlatform)
-              }
-            />
-            <Input
-              id={`${id}-account`}
-              name="account"
-              dir="ltr"
-              autoComplete="off"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="@username"
-              maxLength={STORE_CONTACT_LIMITS.url}
-              value={account}
-              onChange={(event) => onAccountChange(event.target.value)}
-              errorText={errorOf('account')}
-              className="w-full"
-            />
+          {/* Side by side, or one under the other where a username wouldn't fit. */}
+          <div className="flex flex-wrap gap-2">
+            <div className="min-w-0 grow basis-[8.25rem]">
+              <Select
+                aria-label={words.network}
+                options={NETWORKS}
+                value={platform}
+                onChange={(event) =>
+                  setPlatform(event.target.value as SocialPlatform)
+                }
+              />
+            </div>
+            <div className="min-w-0 grow-[99] basis-[8.5rem]">
+              <Input
+                id={`${id}-account`}
+                name="account"
+                dir="ltr"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="@username"
+                maxLength={STORE_CONTACT_LIMITS.url}
+                value={account}
+                onChange={(event) => onAccountChange(event.target.value)}
+                errorText={errorOf('account')}
+                className="w-full"
+              />
+            </div>
           </div>
         </Field>
         <Field
