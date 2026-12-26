@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import {
   BookOpen,
   Building2,
@@ -18,8 +17,8 @@ import { InstagramSection } from '@/features/cms/instagram-section';
 import { useHomepageTexts } from '@/features/cms/homepage-texts';
 import { useStoreContact } from '@/features/cms/store-contact-context';
 import { CollaborateSection } from '@/features/collaborations/collaborate-section';
+import { PackBoxSection } from '@/features/box/pack-box-section';
 import { useProductsByPlacementQuery } from '@/features/products/api';
-import { ProductGrid } from '@/features/products/components/product-grid';
 import {
   ArtStoryWall,
   BrandStoryBook,
@@ -98,10 +97,6 @@ export function HomeContent() {
   // isFeatured/isBestSeller/isNewArrival (those stay /shop's filter tags).
   const homeHero = useProductsByPlacementQuery('HOME_HERO', 1);
   const artStoryWall = useProductsByPlacementQuery('ART_STORY_WALL', 6);
-  const tenProductsShowcase = useProductsByPlacementQuery(
-    'TEN_PRODUCTS_SHOWCASE',
-    10,
-  );
   const dollDressUp = useProductsByPlacementQuery('DOLL_DRESS_UP', 8);
 
   const dressShowcaseSlides = [
@@ -144,9 +139,6 @@ export function HomeContent() {
       ),
     },
   ];
-
-  const tenProducts = tenProductsShowcase.data ?? [];
-  const isTenProductsLoading = tenProductsShowcase.isLoading;
 
   return (
     // ADR 0029 §11 — the whole homepage renders on a fixed light brand
@@ -213,40 +205,13 @@ export function HomeContent() {
         <ArtStoryWall frames={wallFrames} />
       </section>
 
-      {/* 10 Products Showcase — one curated grid pooling Featured/Best
-          Sellers/New Arrivals, replacing the three separate shelves. */}
-      <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p dir="auto" className="font-script text-brand-berry text-xl">
-              {texts['showcase.eyebrow']}
-            </p>
-            <Heading
-              level={3}
-              as="h2"
-              dir="auto"
-              className="text-brand-ink dark:text-brand-ink"
-            >
-              {texts['showcase.title']}
-            </Heading>
-          </div>
-          <Link
-            href="/shop"
-            dir="auto"
-            className="rounded-brand-pill border-brand-plum text-brand-plum hover:bg-brand-plum hover:text-brand-paper border px-4 py-1.5 text-sm font-semibold"
-          >
-            {texts['showcase.viewAll']}
-          </Link>
-        </div>
-        <ProductGrid
-          products={tenProducts}
-          isLoading={isTenProductsLoading}
-          skeletonCount={10}
-        />
-      </section>
+      {/* Pack your box — the outfits staff picked for this place hang on a
+          rail over the box the order ships in. What goes into the box goes
+          into the cart. It reads its products itself (features/box). */}
+      <PackBoxSection texts={texts} />
 
       {/* The brand story — words only, as a page-turning book (blush,
-          between the cream product grid and the lavender Dress-Up), written
+          between the cream box section and the lavender Dress-Up), written
           on the admin's Brand story page. */}
       {story && <BrandStoryBook story={story} />}
 

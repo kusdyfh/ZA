@@ -11,7 +11,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
  * checkout, or account behavior those specs already own.
  */
 test.describe('Brand Experience homepage', () => {
-  test('renders the illustrated hero and real featured products beneath it', async ({
+  test('renders the illustrated hero and the characters beneath it', async ({
     page,
   }) => {
     await page.goto('/');
@@ -31,11 +31,6 @@ test.describe('Brand Experience homepage', () => {
     ).toBeVisible();
     await expect(
       page.getByRole('link', { name: /Medical Student/ }),
-    ).toBeVisible();
-
-    // Product data on the new shelves is still the real, existing catalog.
-    await expect(
-      page.getByRole('link', { name: /Classic V-Neck Scrub Top/ }).first(),
     ).toBeVisible();
   });
 
@@ -72,10 +67,10 @@ test.describe('Brand Experience homepage', () => {
     ).toBeVisible();
   });
 
-  test('opens a product from the homepage into the redesigned product page', async ({
-    page,
-  }) => {
-    await page.goto('/');
+  // From the shop: the homepage shows only products staff ticked for it, and
+  // the seeded ones aren't.
+  test('opens a product into the redesigned product page', async ({ page }) => {
+    await page.goto('/shop');
     await page
       .getByRole('link', { name: /Classic V-Neck Scrub Top/ })
       .first()

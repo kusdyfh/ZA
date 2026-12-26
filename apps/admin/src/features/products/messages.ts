@@ -152,7 +152,7 @@ export const productMessages = defineMessages(
       placements: {
         HOME_HERO: 'Home Hero',
         ART_STORY_WALL: 'Art / Story Wall',
-        TEN_PRODUCTS_SHOWCASE: '10 Products Showcase',
+        TEN_PRODUCTS_SHOWCASE: 'Pack Your Box',
         ZA_EDIT_BOOK: 'The Book (ZA Edit)',
         DOLL_DRESS_UP: 'Doll Dress-Up',
       },
@@ -475,7 +475,7 @@ export const productMessages = defineMessages(
       placements: {
         HOME_HERO: 'الواجهة الرئيسية',
         ART_STORY_WALL: 'جدار الفن والحكايات',
-        TEN_PRODUCTS_SHOWCASE: 'عرض العشرة منتجات',
+        TEN_PRODUCTS_SHOWCASE: 'رتّبي صندوقك',
         ZA_EDIT_BOOK: 'الكتاب (ZA Edit)',
         DOLL_DRESS_UP: 'تلبيس الدمية',
       },

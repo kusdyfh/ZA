@@ -122,9 +122,19 @@ export const HOMEPAGE_TEXT_FIELDS = {
   ),
   'artWall.story.sticker': field('artWall', 'label', 'Est. for long shifts'),
 
-  'showcase.eyebrow': field('showcase', 'line', 'Handpicked, just for you'),
-  'showcase.title': field('showcase', 'line', '10 Products Showcase'),
-  'showcase.viewAll': field('showcase', 'label', 'View all'),
+  // The box. Its title's language sets the direction and the language of the
+  // section's own small words (sizes, total, messages).
+  'showcase.eyebrow': field(
+    'showcase',
+    'line',
+    'اختاري القطع وشوفيها داخل الصندوق',
+  ),
+  'showcase.title': field('showcase', 'line', 'رتّبي صندوقك'),
+  'showcase.note': field('showcase', 'label', 'صندوقك'),
+  'showcase.close': field('showcase', 'label', 'أقفلي الصندوق'),
+  'showcase.ready': field('showcase', 'label', 'صندوقك جاهز'),
+  'showcase.checkout': field('showcase', 'label', 'أكملي الطلب'),
+  'showcase.viewAll': field('showcase', 'label', 'كل المنتجات'),
 
   'dressUp.eyebrow': field('dressUp', 'line', 'Try it on'),
   'dressUp.title': field('dressUp', 'line', 'Doll Dress-Up'),

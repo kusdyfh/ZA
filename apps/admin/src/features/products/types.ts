@@ -21,7 +21,7 @@ export const SELECTABLE_PRODUCT_PLACEMENTS: readonly ProductPlacement[] =
 export const PRODUCT_PLACEMENT_LABELS: Record<ProductPlacement, string> = {
   HOME_HERO: 'Home Hero',
   ART_STORY_WALL: 'Art / Story Wall',
-  TEN_PRODUCTS_SHOWCASE: '10 Products Showcase',
+  TEN_PRODUCTS_SHOWCASE: 'Pack Your Box',
   ZA_EDIT_BOOK: 'The Book (ZA Edit)',
   DOLL_DRESS_UP: 'Doll Dress-Up',
 };

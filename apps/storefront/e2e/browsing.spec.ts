@@ -3,12 +3,21 @@ import { expect, test } from '@playwright/test';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Browsing', () => {
-  test('shows featured products on the homepage and links to a product detail page', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByRole('link', { name: /Classic V-Neck Scrub Top/ }).first()).toBeVisible();
+  test('shows products in the shop and links to a product detail page', async ({
+    page,
+  }) => {
+    await page.goto('/shop');
+    await expect(
+      page.getByRole('link', { name: /Classic V-Neck Scrub Top/ }).first(),
+    ).toBeVisible();
 
-    await page.getByRole('link', { name: /Classic V-Neck Scrub Top/ }).first().click();
-    await expect(page.getByRole('heading', { name: 'Classic V-Neck Scrub Top' })).toBeVisible();
+    await page
+      .getByRole('link', { name: /Classic V-Neck Scrub Top/ })
+      .first()
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Classic V-Neck Scrub Top' }),
+    ).toBeVisible();
   });
 
   test('searches the catalog from the shop page', async ({ page }) => {
@@ -27,6 +36,8 @@ test.describe('Browsing', () => {
 
     await expect(page.getByRole('heading', { name: 'Bottoms' })).toBeVisible();
     await page.getByText('Relaxed Fit Scrub Pants').click();
-    await expect(page.getByRole('heading', { name: 'Relaxed Fit Scrub Pants' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Relaxed Fit Scrub Pants' }),
+    ).toBeVisible();
   });
 });

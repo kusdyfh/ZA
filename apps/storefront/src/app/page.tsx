@@ -9,6 +9,7 @@ import {
   featuredProductsQueryOptions,
   newArrivalsQueryOptions,
 } from '@/features/products/api';
+import { boxProductsQueryOptions } from '@/features/box/api';
 import { brandStoryQueryOptions } from '@/features/cms/brand-story';
 import { homepageTextsQueryOptions } from '@/features/cms/homepage-texts';
 import { instagramPostsQueryOptions } from '@/features/cms/instagram-posts';
@@ -37,6 +38,8 @@ export default async function HomePage() {
     queryClient.prefetchQuery(brandStoryQueryOptions()),
     // And the Instagram posts, so the section never jumps from tiles to posts.
     queryClient.prefetchQuery(instagramPostsQueryOptions()),
+    // And the outfits on the rail, so they are there with the page.
+    queryClient.prefetchQuery(boxProductsQueryOptions()),
   ]);
 
   return (

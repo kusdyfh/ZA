@@ -8,6 +8,43 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.37 — «Pack Your Box» Replaces the Homepage Product Grid (2026-12-26)
+
+The homepage's ten-product grid is now the box the orders really ship in. The
+outfits hang on a clothes rail over it; tapping one lays it in the box, in the
+store's own printed paper, and closing the box leads to checkout.
+
+- **What is in the box is in the cart.**
+  - A piece goes into the cart as soon as its size is known. A new size or
+    color changes it there, and taking it out of the box takes it out of the
+    cart. The next outfit takes the size chosen last.
+  - It works the other way too: a piece removed in the cart, or ordered,
+    leaves the box. The cart may hold more than the box.
+  - When the cart can't be reached, the box says so and offers to try again.
+  - The box holds ten pieces (`MAX_PIECES` in `features/box/contents.ts`),
+    which lie in rows once there are more than three. It starts with the
+    newest outfit as a suggestion, which isn't in the cart until it is touched.
+- **Storefront.**
+  - The section shows the products ticked for the same homepage placement as
+    before, `TEN_PRODUCTS_SHOWCASE`. A product's first photo in each color
+    should show the outfit alone, on white.
+  - `/cutouts/v1/<rail|box>/<photos>` draws the outfits: it cuts them out of
+    the store's own product photos. A photo that can't be cut out, such as one
+    of a model, is shown as a small print. Pictures are kept in memory and,
+    in browsers, for a year.
+  - The box is the `<za-box>` element (`public/brand/za-box`), which gained
+    slots for what lies in it and for the note on its door. Without it, a flat
+    box takes its place.
+  - The section's few built-in words follow the language of its title.
+- **API.** `GET /v1/catalog/storefront/product-options?placement=&limit=`
+  lists a placement's products with their colors, sizes, photos and variant
+  prices in one request (ADR 0021).
+- **Homepage texts.** The section's fields are Arabic by default, with new
+  ones for the note and the buttons. In the admin, the placement is now called
+  «رتّبي صندوقك».
+- **Dependencies.** `sharp`, which Next already brought along, is now also a
+  direct dependency of the storefront.
+
 ### Epic 14.36 — «Join the Club» Invites Creators to Advertise with the Store (2026-12-26)
 
 The homepage's «Join the club» box asked for an email and said thank you, but

@@ -22,9 +22,9 @@ Catalog use-cases wherever one already does the needed work.
 ### 1. Every new route lives on `StorefrontCatalogController`, not the admin controllers
 
 The existing `StorefrontCatalogController` (`@Public() @Controller('catalog/storefront')`)
-already exists for exactly this purpose — its docblock says so verbatim: *"Curated,
+already exists for exactly this purpose — its docblock says so verbatim: _"Curated,
 ACTIVE-only storefront product lists... Fully public: no admin identity is ever required
-to browse the store."* Six new routes were added to this same class; zero lines changed
+to browse the store."_ Six new routes were added to this same class; zero lines changed
 in `products.controller.ts`, `collections.controller.ts`, `product-variants.controller.ts`,
 or any other admin-facing controller file. This satisfies "keep admin endpoints
 unchanged" at the file level, not just the behavioral level — the diff to every admin
@@ -38,11 +38,11 @@ All under `catalog/storefront`, all `@Public()` (inherited from the class):
   (`PublicListProductsQueryDto`) deliberately has **no `status` field at all** — not
   merely defaulted, structurally absent, so no client input can ever request non-ACTIVE
   products. The handler calls the existing `ListProductsUseCase.execute({ ...filters,
-  status: PRODUCT_STATUS.ACTIVE })`, hardcoding the one field the DTO can't carry. Zero
+status: PRODUCT_STATUS.ACTIVE })`, hardcoding the one field the DTO can't carry. Zero
   new use-case — `ListProductsUseCase` already accepted an arbitrary filter object; this
   is the intended reuse.
 - `GET /products/:slug` — single product by slug (ACTIVE-only). New
-  `GetPublicProductBySlugUseCase`: calls the *already-existing*
+  `GetPublicProductBySlugUseCase`: calls the _already-existing_
   `ProductRepository.findBySlug()` (built for slug-uniqueness checks during admin
   create/update, never previously exposed as a read path) and rejects with the existing
   `ProductNotFoundError` if the result is missing or not `ACTIVE`. This is the epic's one
@@ -52,8 +52,8 @@ All under `catalog/storefront`, all `@Public()` (inherited from the class):
   specifications + related + cross-sell + up-sell, one response. New
   `GetPublicProductDetailUseCase` composes, in order: `GetPublicProductBySlugUseCase`
   (resolves + gates), then delegates entirely to the existing `GetProductDetailUseCase`
-  (product/variants/media/specifications — its own docblock already calls itself *"a
-  thin composition... no new business logic of its own"*, and this ADR extends that same
+  (product/variants/media/specifications — its own docblock already calls itself _"a
+  thin composition... no new business logic of its own"_, and this ADR extends that same
   claim), then calls the existing `ListProductRelationsUseCase` three times in parallel
   (`RELATED`/`CROSS_SELL`/`UP_SELL` — already used by the already-public
   `GET /catalog/products/:productId/relations`). Every piece of data in this response
@@ -85,7 +85,7 @@ that existing use-case or route** — "keep admin endpoints unchanged" is read l
 that route has been live and public since before this epic, and changing its filtering
 behavior out from under any existing caller is exactly the kind of behavior change this
 epic's constraints rule out. Instead, the new `GET /catalog/storefront/collections/:id
-/products` route is the *correct*, ACTIVE-only path forward — Epic 10's storefront
+/products` route is the _correct_, ACTIVE-only path forward — Epic 10's storefront
 should call the new route, not the old one. The old route is left exactly as it was,
 disclosed here and in `PROJECT_STATUS.md` rather than silently diverging.
 
@@ -108,15 +108,24 @@ is the correct reading of "reuse existing... do not duplicate."
 ### 5. Three scope items needed zero new code — already fully satisfied
 
 - **Public category listing**: `GET /catalog/categories` and `GET /catalog/categories
-  /tree` have been `@Public()` since Epic 6. Confirmed, unchanged, no action needed.
+/tree` have been `@Public()` since Epic 6. Confirmed, unchanged, no action needed.
 - **Related products / Cross-sell / Up-sell** as their own callable endpoint:
   `GET /catalog/products/:productId/relations?type=` has been `@Public()` since Epic 3B.
   Also embedded in the new `/detail` response for convenience (§2), but the standalone
   route needed no changes either.
 - **Public products by category**: satisfied by `GET /catalog/storefront/products
-  ?categoryId=...` (§2) — a query parameter on the one new list endpoint, not a separate
+?categoryId=...` (§2) — a query parameter on the one new list endpoint, not a separate
   route, matching how the admin equivalent already works (`categoryId` is a filter, not
   a path segment).
+
+**Addendum (Dec 2026): `GET /catalog/storefront/product-options?placement=&limit=`.**
+The homepage's box section lets shoppers pick colors and sizes of up to ten
+products side by side. The list route has no variants, and one `/detail`
+request for each product would be ten requests on every homepage visit, so this
+route returns a placement's `ACTIVE` products with only what picking a piece
+needs: colors, sizes, photos, notes on colors and the price of every variant,
+by the cart's own rule. A read model of its own (`ProductOptionsRepository`)
+reads all of it with one Prisma call. Products without variants are left out.
 
 ## Consequences
 

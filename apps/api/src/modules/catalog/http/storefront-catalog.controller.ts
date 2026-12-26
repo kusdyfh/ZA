@@ -8,10 +8,13 @@ import { ListProductsUseCase } from '../application/use-cases/list-products.use-
 import { GetPublicProductBySlugUseCase } from '../application/use-cases/get-public-product-by-slug.use-case';
 import { GetPublicProductDetailUseCase } from '../application/use-cases/get-public-product-detail.use-case';
 import { ListPublicProductVariantsUseCase } from '../application/use-cases/list-public-product-variants.use-case';
+import { ListPublicProductOptionsUseCase } from '../application/use-cases/list-public-product-options.use-case';
 import { ListPublicCollectionsUseCase } from '../application/use-cases/list-public-collections.use-case';
 import { ListPublicCollectionProductsUseCase } from '../application/use-cases/list-public-collection-products.use-case';
 import { GetCardPhotoFramingsUseCase } from '../application/use-cases/get-card-photo-framings.use-case';
 import { PublicListProductsQueryDto } from '../application/dto/public-list-products-query.dto';
+import { PublicListProductOptionsQueryDto } from '../application/dto/public-list-product-options-query.dto';
+import { PublicProductOptionsResponseDto } from '../application/dto/public-product-options-response.dto';
 import { PublicProductDetailResponseDto } from '../application/dto/public-product-detail-response.dto';
 import { ProductResponseDto } from '../application/dto/product-response.dto';
 import { ProductVariantResponseDto } from '../application/dto/product-variant-response.dto';
@@ -53,6 +56,7 @@ export class StorefrontCatalogController {
     private readonly getPublicProductBySlug: GetPublicProductBySlugUseCase,
     private readonly getPublicProductDetail: GetPublicProductDetailUseCase,
     private readonly listPublicProductVariants: ListPublicProductVariantsUseCase,
+    private readonly listPublicProductOptions: ListPublicProductOptionsUseCase,
     private readonly listPublicCollections: ListPublicCollectionsUseCase,
     private readonly listPublicCollectionProducts: ListPublicCollectionProductsUseCase,
     private readonly getCardPhotoFramings: GetCardPhotoFramingsUseCase,
@@ -112,6 +116,25 @@ export class StorefrontCatalogController {
     // Only the page's products are shown, so only theirs are looked up.
     await this.addPhotoFramings(page.data);
     return page;
+  }
+
+  /**
+   * A homepage section's products, each with its colors, sizes, photos and
+   * prices, for a section where shoppers pick pieces without opening the
+   * product page. One call instead of one detail call per product.
+   */
+  @Get('product-options')
+  @ApiOkResponse({ type: PublicProductOptionsResponseDto, isArray: true })
+  async productOptions(
+    @Query() query: PublicListProductOptionsQueryDto,
+  ): Promise<PublicProductOptionsResponseDto[]> {
+    const products = await this.listPublicProductOptions.execute({
+      placement: query.placement,
+      limit: query.limit,
+    });
+    return products.map((options) =>
+      PublicProductOptionsResponseDto.from(options),
+    );
   }
 
   @Get('products/:slug')

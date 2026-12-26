@@ -4,10 +4,17 @@ import type { CartView } from './types';
 
 const CART_KEY = 'cart';
 
+function fetchCart(cartToken: string): Promise<CartView> {
+  return apiFetch<CartView>(
+    `/checkout/cart${buildQueryString({ guestToken: cartToken })}`,
+    { auth: false },
+  );
+}
+
 export function useCartQuery(cartToken: string) {
   return useQuery({
     queryKey: [CART_KEY, cartToken],
-    queryFn: () => apiFetch<CartView>(`/checkout/cart${buildQueryString({ guestToken: cartToken })}`, { auth: false }),
+    queryFn: () => fetchCart(cartToken),
     enabled: Boolean(cartToken),
   });
 }
@@ -27,7 +34,8 @@ export function useAddCartItemMutation(cartToken: string) {
         auth: false,
         body: { guestToken: cartToken, ...values },
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
   });
 }
 
@@ -40,7 +48,8 @@ export function useUpdateCartItemMutation(cartToken: string) {
         auth: false,
         body: { guestToken: cartToken, ...values },
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
   });
 }
 
@@ -53,6 +62,45 @@ export function useRemoveCartItemMutation(cartToken: string) {
         auth: false,
         body: { guestToken: cartToken, ...values },
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
+  });
+}
+
+/**
+ * Takes one of a variant out of the cart, whatever number of it the cart
+ * holds, but never below `keep`. The cart is read first, so a number changed
+ * on another tab or in the cart drawer isn't overwritten.
+ */
+export function useTakeOneFromCartMutation(cartToken: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      variantId,
+      keep,
+    }: {
+      variantId: string;
+      keep: number;
+    }) => {
+      const cart = await fetchCart(cartToken);
+      const quantity =
+        cart.items.find((item) => item.variantId === variantId)?.quantity ?? 0;
+      if (quantity <= keep) return;
+      await apiFetch('/checkout/cart/items', {
+        auth: false,
+        ...(quantity > 1
+          ? {
+              method: 'PATCH',
+              body: {
+                guestToken: cartToken,
+                variantId,
+                quantity: quantity - 1,
+              },
+            }
+          : { method: 'DELETE', body: { guestToken: cartToken, variantId } }),
+      });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [CART_KEY, cartToken] }),
   });
 }

@@ -46,7 +46,11 @@ const FIELDS_EN: Record<HomepageTextKey, string> = {
 
   'showcase.eyebrow': 'Small line above the heading',
   'showcase.title': 'Heading',
-  'showcase.viewAll': '"View all" link',
+  'showcase.note': 'Title of the note on the box door',
+  'showcase.close': 'Button that closes the box',
+  'showcase.ready': 'Title once the box is closed',
+  'showcase.checkout': 'Button that continues to the order',
+  'showcase.viewAll': 'Link to all products',
 
   'dressUp.eyebrow': 'Small line above the heading',
   'dressUp.title': 'Heading',
@@ -128,7 +132,11 @@ const FIELDS_AR: Record<HomepageTextKey, string> = {
 
   'showcase.eyebrow': 'السطر الصغير فوق العنوان',
   'showcase.title': 'العنوان',
-  'showcase.viewAll': 'رابط «عرض الكل»',
+  'showcase.note': 'عنوان الورقة على باب الصندوق',
+  'showcase.close': 'زر إقفال الصندوق',
+  'showcase.ready': 'العنوان بعد إقفال الصندوق',
+  'showcase.checkout': 'زر إكمال الطلب',
+  'showcase.viewAll': 'رابط كل المنتجات',
 
   'dressUp.eyebrow': 'السطر الصغير فوق العنوان',
   'dressUp.title': 'العنوان',
@@ -193,8 +201,8 @@ const SECTIONS_EN: Record<HomepageTextSection, SectionCopy> = {
     hint: 'Three framed panels on the pink wall: the featured collection, a quote, and your story.',
   },
   showcase: {
-    title: '10 Products Showcase',
-    hint: 'The grid of chosen products.',
+    title: 'Pack Your Box',
+    hint: 'The ZA box: visitors pick outfits from the rail and see them inside the box. Each piece goes to their cart once its size is chosen. Write the heading in Arabic and the whole section turns to Arabic.',
   },
   dressUp: {
     title: 'Doll Dress-Up',
@@ -240,8 +248,8 @@ const SECTIONS_AR: Record<HomepageTextSection, SectionCopy> = {
     hint: 'ثلاث لوحات معلّقة على الجدار الوردي: المجموعة المميزة، والاقتباس، وقصتكم.',
   },
   showcase: {
-    title: 'عرض المنتجات',
-    hint: 'شبكة المنتجات المختارة.',
+    title: 'رتّبي صندوقك',
+    hint: 'صندوق ZA: يختار الزائر القطع من العلّاقة ويراها داخل الصندوق، وتدخل كل قطعة سلة المشتريات بعد اختيار مقاسها. إذا كُتب العنوان بالعربية صار القسم كله بالعربية.',
   },
   dressUp: {
     title: 'تلبيس الدمية',

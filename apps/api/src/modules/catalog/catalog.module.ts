@@ -11,6 +11,7 @@ import { PRODUCT_VARIANT_SET_REPOSITORY } from './domain/repositories/product-va
 import { PRODUCT_MEDIA_REPOSITORY } from './domain/repositories/product-media.repository';
 import { PRODUCT_SPECIFICATION_REPOSITORY } from './domain/repositories/product-specification.repository';
 import { PRODUCT_COLOR_NOTE_REPOSITORY } from './domain/repositories/product-color-note.repository';
+import { PRODUCT_OPTIONS_REPOSITORY } from './domain/repositories/product-options.repository';
 import { PRODUCT_RELATION_REPOSITORY } from './domain/repositories/product-relation.repository';
 
 import { PrismaCategoryRepository } from './infrastructure/repositories/prisma-category.repository';
@@ -24,6 +25,7 @@ import { PrismaProductVariantRepository } from './infrastructure/repositories/pr
 import { PrismaProductMediaRepository } from './infrastructure/repositories/prisma-product-media.repository';
 import { PrismaProductSpecificationRepository } from './infrastructure/repositories/prisma-product-specification.repository';
 import { PrismaProductColorNoteRepository } from './infrastructure/repositories/prisma-product-color-note.repository';
+import { PrismaProductOptionsRepository } from './infrastructure/repositories/prisma-product-options.repository';
 import { PrismaProductRelationRepository } from './infrastructure/repositories/prisma-product-relation.repository';
 
 import { CreateCategoryUseCase } from './application/use-cases/create-category.use-case';
@@ -96,6 +98,7 @@ import { GetProductDetailUseCase } from './application/use-cases/get-product-det
 import { GetPublicProductBySlugUseCase } from './application/use-cases/get-public-product-by-slug.use-case';
 import { GetPublicProductDetailUseCase } from './application/use-cases/get-public-product-detail.use-case';
 import { ListPublicProductVariantsUseCase } from './application/use-cases/list-public-product-variants.use-case';
+import { ListPublicProductOptionsUseCase } from './application/use-cases/list-public-product-options.use-case';
 import { ListPublicCollectionsUseCase } from './application/use-cases/list-public-collections.use-case';
 import { ListPublicCollectionProductsUseCase } from './application/use-cases/list-public-collection-products.use-case';
 
@@ -147,6 +150,10 @@ const REPOSITORY_PROVIDERS = [
   {
     provide: PRODUCT_COLOR_NOTE_REPOSITORY,
     useClass: PrismaProductColorNoteRepository,
+  },
+  {
+    provide: PRODUCT_OPTIONS_REPOSITORY,
+    useClass: PrismaProductOptionsRepository,
   },
   {
     provide: PRODUCT_RELATION_REPOSITORY,
@@ -227,6 +234,7 @@ const USE_CASE_PROVIDERS = [
   GetPublicProductBySlugUseCase,
   GetPublicProductDetailUseCase,
   ListPublicProductVariantsUseCase,
+  ListPublicProductOptionsUseCase,
   ListPublicCollectionsUseCase,
   ListPublicCollectionProductsUseCase,
 ];
