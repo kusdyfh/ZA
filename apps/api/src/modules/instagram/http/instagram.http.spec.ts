@@ -17,6 +17,7 @@ import { StorefrontInstagramController } from './storefront-instagram.controller
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
 const LINK = 'https://www.instagram.com/p/ABC/';
+const FRAMING = { zoom: 1.25, offsetX: 0, offsetY: -12.5 };
 
 function postsOf(response: Response): Record<string, unknown>[] {
   return (response.body as { data: { posts: Record<string, unknown>[] } }).data
@@ -42,18 +43,24 @@ describe('Instagram routes', () => {
   beforeAll(async () => {
     const repository: InstagramPostRepository = {
       list: () => Promise.resolve(stored),
-      add: (_storeId, { permalink, picture }, keep) => {
+      add: (_storeId, { permalink, picture, framing }, keep) => {
         lastId += 1;
         stored = [
           {
             id: `post${lastId}`,
             permalink,
             picture,
+            framing,
             createdAt: new Date('2026-12-26T10:00:00.000Z'),
           },
           ...stored.filter((post) => post.permalink !== permalink),
         ].slice(0, keep);
         return Promise.resolve();
+      },
+      setFraming: (_storeId, postId, framing) => {
+        const post = stored.find(({ id }) => id === postId);
+        if (post) post.framing = framing;
+        return Promise.resolve(post !== undefined);
       },
       remove: (_storeId, postId) => {
         const before = stored.length;
@@ -128,6 +135,7 @@ describe('Instagram routes', () => {
         isVideo: true,
         addedAt: '2026-12-26T10:00:00.000Z',
         imagePath: '/storefront/instagram/media/post1',
+        framing: null,
       },
     ];
 
@@ -189,6 +197,55 @@ describe('Instagram routes', () => {
       .attach('file', JPEG, 'photo.jpg')
       .expect(400);
     expect(stored).toEqual([]);
+  });
+
+  it('adds a post with its picture already moved and zoomed', async () => {
+    const added = await add(LINK)
+      .field('framing[zoom]', String(FRAMING.zoom))
+      .field('framing[offsetX]', String(FRAMING.offsetX))
+      .field('framing[offsetY]', String(FRAMING.offsetY))
+      .expect(201);
+
+    expect(postsOf(added)[0]).toMatchObject({ framing: FRAMING });
+  });
+
+  it('moves and zooms the picture of a post that is already there', async () => {
+    await add(LINK).expect(201);
+
+    const framed = await request(server)
+      .patch('/v1/cms/instagram/posts/post1')
+      .send({ framing: FRAMING })
+      .expect(200);
+    expect(postsOf(framed)).toMatchObject([{ id: 'post1', framing: FRAMING }]);
+    expect(
+      postsOf(await request(server).get('/v1/storefront/instagram')),
+    ).toMatchObject([{ id: 'post1', framing: FRAMING }]);
+
+    const missing = await request(server)
+      .patch('/v1/cms/instagram/posts/post9')
+      .send({ framing: FRAMING })
+      .expect(404);
+    expect(errorCodeOf(missing)).toBe('INSTAGRAM_POST_NOT_FOUND');
+  });
+
+  it.each([
+    {},
+    { framing: null },
+    { framing: 'middle' },
+    { framing: { zoom: 1 } },
+    { framing: { ...FRAMING, zoom: 0 } },
+    { framing: { ...FRAMING, zoom: 11 } },
+    { framing: { ...FRAMING, offsetX: 1501 } },
+    { framing: { ...FRAMING, offsetY: 'up' } },
+    { framing: { ...FRAMING, rotate: 90 } },
+  ])('turns away the framing %j', async (body) => {
+    await add(LINK).expect(201);
+
+    await request(server)
+      .patch('/v1/cms/instagram/posts/post1')
+      .send(body)
+      .expect(400);
+    expect(stored[0]?.framing).toBeNull();
   });
 
   it('removes a post, once', async () => {

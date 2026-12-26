@@ -1,7 +1,21 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ExternalLink, ImagePlus, Play, Plus, Trash2 } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import {
+  ExternalLink,
+  ImagePlus,
+  Move,
+  Play,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import {
   Button,
   Card,
@@ -13,14 +27,18 @@ import {
   Text,
   useToast,
 } from '@za/ui';
+import { cn, type InstagramFraming } from '@za/shared';
 import { commonMessages, useApiErrorMessage, useMessages } from '@/lib/i18n';
 import {
   instagramImageUrl,
   useAddInstagramPostMutation,
+  useFrameInstagramPostMutation,
   useRemoveInstagramPostMutation,
   type InstagramPost,
 } from './api';
+import { INSTAGRAM_SQUARE_COLOUR, InstagramPicture } from './instagram-picture';
 import { instagramMessages } from './messages';
+import { PictureFramingDialog } from './picture-framing-dialog';
 
 const STOREFRONT_URL = (
   process.env.NEXT_PUBLIC_STOREFRONT_URL ?? 'http://localhost:3000'
@@ -30,7 +48,7 @@ const STOREFRONT_URL = (
 const PICTURE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const PICTURE_MAX_BYTES = 10 * 1024 * 1024;
 
-/** The Instagram page: add a post, and see or remove those on the homepage. */
+/** The Instagram page: add a post, and adjust or remove those on the homepage. */
 export function InstagramPostsEditor({ posts }: { posts: InstagramPost[] }) {
   return (
     <div className="flex flex-col gap-6">
@@ -63,10 +81,14 @@ function AddPost() {
   const pictureId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [picture, setPicture] = useState<File | null>(null);
+  const [framing, setFraming] = useState<InstagramFraming | null>(null);
+  const [isAdjusting, setIsAdjusting] = useState(false);
   const [link, setLink] = useState('');
   const [pictureProblem, setPictureProblem] = useState<string | null>(null);
   const [linkProblem, setLinkProblem] = useState<string | null>(null);
   const preview = usePreviewUrl(picture);
+  // Stable, so the dialog's focus handling doesn't run again on every render.
+  const closeAdjusting = useCallback(() => setIsAdjusting(false), []);
 
   function choose(file: File) {
     const problem = !PICTURE_TYPES.includes(file.type)
@@ -76,6 +98,7 @@ function AddPost() {
         : null;
     setPictureProblem(problem);
     setPicture(problem ? null : file);
+    setFraming(null);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -85,8 +108,9 @@ function AddPost() {
     setLinkProblem(pasted ? null : m.linkRequired);
     if (!picture || !pasted) return;
     try {
-      await add.mutateAsync({ link: pasted, picture });
+      await add.mutateAsync({ link: pasted, picture, framing });
       setPicture(null);
+      setFraming(null);
       setLink('');
       showToast({ tone: 'success', title: m.added });
     } catch (error) {
@@ -111,14 +135,16 @@ function AddPost() {
           aria-describedby={`${pictureId}-hint`}
           className="flex items-center gap-4"
         >
-          <span className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-neutral-100 text-neutral-400 dark:bg-neutral-800">
+          <span
+            className={cn(
+              'relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-md',
+              preview
+                ? INSTAGRAM_SQUARE_COLOUR
+                : 'bg-neutral-100 text-neutral-400 dark:bg-neutral-800',
+            )}
+          >
             {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element -- a local file, not yet uploaded
-              <img
-                src={preview}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <InstagramPicture src={preview} alt="" framing={framing} />
             ) : (
               <ImagePlus className="h-7 w-7" aria-hidden="true" />
             )}
@@ -127,14 +153,27 @@ function AddPost() {
             <span id={`${pictureId}-label`} className="text-sm font-medium">
               {m.pictureLabel}
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => fileInput.current?.click()}
-            >
-              {picture ? m.changePicture : m.choosePicture}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {preview ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  leadingIcon={<Move className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => setIsAdjusting(true)}
+                >
+                  {m.adjust}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInput.current?.click()}
+              >
+                {picture ? m.changePicture : m.choosePicture}
+              </Button>
+            </div>
             <input
               ref={fileInput}
               type="file"
@@ -185,6 +224,15 @@ function AddPost() {
           {m.add}
         </Button>
       </form>
+      <PictureFramingDialog
+        picture={isAdjusting && preview ? { src: preview, framing } : null}
+        saveLabel={m.framing.apply}
+        onClose={closeAdjusting}
+        onSave={(next) => {
+          setFraming(next);
+          closeAdjusting();
+        }}
+      />
     </Card>
   );
 }
@@ -194,8 +242,25 @@ function ShownPosts({ posts }: { posts: InstagramPost[] }) {
   const common = useMessages(commonMessages);
   const describeError = useApiErrorMessage();
   const { showToast } = useToast();
+  const frame = useFrameInstagramPostMutation();
   const remove = useRemoveInstagramPostMutation();
+  const [adjusting, setAdjusting] = useState<InstagramPost | null>(null);
   const [removing, setRemoving] = useState<InstagramPost | null>(null);
+  const closeAdjusting = useCallback(() => setAdjusting(null), []);
+
+  async function onAdjust(post: InstagramPost, framing: InstagramFraming) {
+    try {
+      await frame.mutateAsync({ id: post.id, framing });
+      closeAdjusting();
+      showToast({ tone: 'success', title: m.adjusted });
+    } catch (error) {
+      showToast({
+        tone: 'danger',
+        title: m.couldNotAdjust,
+        description: describeError(error),
+      });
+    }
+  }
 
   async function onRemove(post: InstagramPost) {
     try {
@@ -229,13 +294,15 @@ function ShownPosts({ posts }: { posts: InstagramPost[] }) {
                 href={post.permalink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-visible:shadow-focus relative block aspect-square overflow-hidden rounded-md bg-neutral-100 focus-visible:outline-none dark:bg-neutral-800"
+                className={cn(
+                  'focus-visible:shadow-focus relative block aspect-square overflow-hidden rounded-md focus-visible:outline-none',
+                  INSTAGRAM_SQUARE_COLOUR,
+                )}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- a stored picture the API serves as is */}
-                <img
+                <InstagramPicture
                   src={instagramImageUrl(post)}
                   alt={m.post(index + 1)}
-                  className="h-full w-full object-cover"
+                  framing={post.framing}
                 />
                 {post.isVideo ? (
                   <span className="absolute end-2 top-2 rounded-full bg-neutral-900/60 p-1.5 text-white">
@@ -245,15 +312,30 @@ function ShownPosts({ posts }: { posts: InstagramPost[] }) {
                 ) : null}
                 <span className="sr-only"> {m.opensInstagram}</span>
               </a>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={m.removePost(index + 1)}
-                leadingIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => setRemoving(post)}
-              >
-                {m.remove}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="grow whitespace-nowrap"
+                  aria-label={m.adjustPost(index + 1)}
+                  leadingIcon={<Move className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => setAdjusting(post)}
+                >
+                  {m.adjust}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="grow whitespace-nowrap"
+                  aria-label={m.removePost(index + 1)}
+                  leadingIcon={
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  }
+                  onClick={() => setRemoving(post)}
+                >
+                  {m.remove}
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
@@ -269,6 +351,20 @@ function ShownPosts({ posts }: { posts: InstagramPost[] }) {
           {m.viewHomepage}
         </a>
       </div>
+
+      <PictureFramingDialog
+        picture={
+          adjusting
+            ? { src: instagramImageUrl(adjusting), framing: adjusting.framing }
+            : null
+        }
+        saveLabel={common.actions.save}
+        isSaving={frame.isPending}
+        onClose={closeAdjusting}
+        onSave={(framing) => {
+          if (adjusting) void onAdjust(adjusting, framing);
+        }}
+      />
 
       <Dialog
         open={removing !== null}

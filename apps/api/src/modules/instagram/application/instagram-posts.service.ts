@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { InstagramFraming } from '@za/shared';
 import { StoreContext } from '../../../infrastructure/store/store-context.service';
 import { detectImageType } from '../../../shared/media/image-signature';
 import {
@@ -34,6 +35,7 @@ export class InstagramPostsService {
   async add(
     link: string,
     picture: Buffer | undefined,
+    framing: InstagramFraming | null,
   ): Promise<InstagramPost[]> {
     const permalink = instagramPermalinkOf(link);
     if (!permalink) {
@@ -48,9 +50,21 @@ export class InstagramPostsService {
     const storeId = await this.storeContext.getCurrentStoreId();
     await this.repository.add(
       storeId,
-      { permalink, picture: { bytes: picture, type } },
+      { permalink, picture: { bytes: picture, type }, framing },
       INSTAGRAM_POSTS_SHOWN,
     );
+    return this.repository.list(storeId);
+  }
+
+  /** Moves and zooms a post's picture in its square. */
+  async frame(
+    postId: string,
+    framing: InstagramFraming,
+  ): Promise<InstagramPost[]> {
+    const storeId = await this.storeContext.getCurrentStoreId();
+    if (!(await this.repository.setFraming(storeId, postId, framing))) {
+      throw new InstagramPostNotFoundError();
+    }
     return this.repository.list(storeId);
   }
 

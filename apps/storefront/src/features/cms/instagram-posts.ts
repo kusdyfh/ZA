@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { normalizeInstagramFraming, type InstagramFraming } from '@za/shared';
 import { apiFetch, LIVE_DATA } from '@/lib/api/client';
 import { API_BASE_URL } from '@/lib/config';
 
@@ -9,6 +10,8 @@ export interface InstagramPost {
   isVideo: boolean;
   /** The post's picture, as the API stores and serves it. */
   imageUrl: string;
+  /** How staff moved and zoomed the picture in its square; null fills the square from its middle. */
+  framing: InstagramFraming | null;
 }
 
 const PERMALINK = /^https:\/\/www\.instagram\.com\//;
@@ -16,7 +19,7 @@ const IMAGE_PATH = /^\/storefront\/instagram\/media\/[A-Za-z0-9]{1,64}$/;
 
 function postOf(value: unknown): InstagramPost | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { id, permalink, isVideo, imagePath } = value as Record<
+  const { id, permalink, isVideo, imagePath, framing } = value as Record<
     string,
     unknown
   >;
@@ -34,6 +37,7 @@ function postOf(value: unknown): InstagramPost | null {
     permalink,
     isVideo: isVideo === true,
     imageUrl: `${API_BASE_URL}${imagePath}`,
+    framing: normalizeInstagramFraming(framing),
   };
 }
 

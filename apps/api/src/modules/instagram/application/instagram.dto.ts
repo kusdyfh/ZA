@@ -1,10 +1,58 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, MaxLength } from 'class-validator';
+import {
+  INSTAGRAM_OFFSET_LIMIT,
+  INSTAGRAM_ZOOM_MAX,
+  INSTAGRAM_ZOOM_MIN,
+  type InstagramFraming,
+} from '@za/shared';
+import { Type } from 'class-transformer';
+import {
+  IsDefined,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import {
   instagramImagePath,
   isInstagramVideo,
   type InstagramPost,
 } from '../domain/instagram-post';
+
+/** How a picture sits in its square — see `InstagramFraming` in @za/shared. */
+export class InstagramFramingDto implements InstagramFraming {
+  @ApiProperty({
+    description: 'The picture’s width: 1 is as wide as the square.',
+    example: 1.2,
+  })
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(INSTAGRAM_ZOOM_MIN)
+  @Max(INSTAGRAM_ZOOM_MAX)
+  zoom!: number;
+
+  @ApiProperty({
+    description:
+      'How far the picture’s middle is right (+) or left (−) of the square’s, in % of the square.',
+    example: 0,
+  })
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(-INSTAGRAM_OFFSET_LIMIT)
+  @Max(INSTAGRAM_OFFSET_LIMIT)
+  offsetX!: number;
+
+  @ApiProperty({
+    description:
+      'How far the picture’s middle is below (+) or above (−) the square’s, in % of the square.',
+    example: 12.5,
+  })
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(-INSTAGRAM_OFFSET_LIMIT)
+  @Max(INSTAGRAM_OFFSET_LIMIT)
+  offsetY!: number;
+}
 
 /** Sent as a form, with the picture in `file`. */
 export class AddInstagramPostDto {
@@ -15,6 +63,24 @@ export class AddInstagramPostDto {
   @IsString()
   @MaxLength(500)
   link!: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'How the picture sits in its square, as the fields `framing[zoom]`, `framing[offsetX]` and `framing[offsetY]`. Without it the picture fills the square from its middle.',
+  })
+  @ValidateNested()
+  @Type(() => InstagramFramingDto)
+  @IsOptional()
+  framing?: InstagramFramingDto;
+}
+
+export class FrameInstagramPostDto {
+  @ApiProperty()
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => InstagramFramingDto)
+  framing!: InstagramFramingDto;
 }
 
 export class InstagramPostDto {
@@ -36,6 +102,14 @@ export class InstagramPostDto {
     example: '/storefront/instagram/media/clx0example',
   })
   imagePath!: string;
+
+  @ApiProperty({
+    type: InstagramFramingDto,
+    nullable: true,
+    description:
+      'How the picture sits in its square. Null fills the square from the picture’s middle.',
+  })
+  framing!: InstagramFraming | null;
 }
 
 export class InstagramPostsResponseDto {
@@ -51,6 +125,7 @@ export class InstagramPostsResponseDto {
           isVideo: isInstagramVideo(post.permalink),
           addedAt: post.createdAt.toISOString(),
           imagePath: instagramImagePath(post.id),
+          framing: post.framing,
         }),
       ),
     });

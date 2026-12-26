@@ -1,3 +1,4 @@
+import type { InstagramFraming } from '@za/shared';
 import type { InstagramPicture, InstagramPost } from './instagram-post';
 
 export const INSTAGRAM_POST_REPOSITORY = Symbol('INSTAGRAM_POST_REPOSITORY');
@@ -11,9 +12,19 @@ export interface InstagramPostRepository {
    */
   add(
     storeId: string,
-    post: { permalink: string; picture: InstagramPicture },
+    post: {
+      permalink: string;
+      picture: InstagramPicture;
+      framing: InstagramFraming | null;
+    },
     keep: number,
   ): Promise<void>;
+  /** False when the store has no such post. */
+  setFraming(
+    storeId: string,
+    postId: string,
+    framing: InstagramFraming,
+  ): Promise<boolean>;
   /** False when the store has no such post. */
   remove(storeId: string, postId: string): Promise<boolean>;
   findPicture(

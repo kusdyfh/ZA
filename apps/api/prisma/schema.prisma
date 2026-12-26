@@ -1467,6 +1467,11 @@ model InstagramPost {
   permalink String
   image     Bytes
   imageType String
+  /// How the picture sits in its square (`InstagramFraming` in @za/shared).
+  /// All null until staff move or zoom it: it then fills the square.
+  zoom      Float?
+  offsetX   Float?
+  offsetY   Float?
   createdAt DateTime @default(now())
 
   @@index([storeId, createdAt])

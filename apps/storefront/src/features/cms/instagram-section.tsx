@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Instagram, Play } from 'lucide-react';
 import { Heading } from '@za/ui';
-import { cn } from '@za/shared';
+import { cn, instagramPictureBox } from '@za/shared';
 import { Sparkle } from '@/components/brand';
 import type { InstagramPost } from './instagram-posts';
 
@@ -50,6 +50,18 @@ function DecorativeTile({ tone }: { tone: (typeof TILE_TONES)[number] }) {
   );
 }
 
+/**
+ * The `sizes` of a picture this many squares wide: a square's own width at
+ * each screen size, times that. A picture zoomed to twice the square's width
+ * needs twice the pixels to stay sharp.
+ */
+function pictureSizes(zoom: number): string {
+  const [wide, medium, small] = [276, 25, 50].map((width) =>
+    Math.ceil(width * zoom),
+  );
+  return `(min-width: 1152px) ${wide}px, (min-width: 640px) ${medium}vw, ${small}vw`;
+}
+
 function PostTile({ post }: { post: InstagramPost }) {
   return (
     <a
@@ -58,13 +70,23 @@ function PostTile({ post }: { post: InstagramPost }) {
       rel="noopener noreferrer"
       className="rounded-brand-md bg-brand-petal-100 focus-visible:shadow-focus group relative block aspect-square overflow-hidden focus-visible:outline-none"
     >
-      <Image
-        src={post.imageUrl}
-        alt="Instagram post"
-        fill
-        sizes="(min-width: 1152px) 276px, (min-width: 640px) 25vw, 50vw"
-        className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-      />
+      {/* Zooms on hover about the square's middle, wherever the picture sits.
+          Clipped rather than hidden, where the browser can: hidden content still
+          scrolls, so a screen reader bringing the picture into view would move it. */}
+      <span className="absolute inset-0 block overflow-hidden overflow-clip transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+        <span
+          className="absolute block"
+          style={instagramPictureBox(post.framing)}
+        >
+          <Image
+            src={post.imageUrl}
+            alt="Instagram post"
+            fill
+            sizes={pictureSizes(post.framing?.zoom ?? 1)}
+            className={post.framing ? 'object-contain' : 'object-cover'}
+          />
+        </span>
+      </span>
       {post.isVideo ? (
         <span className="bg-brand-ink/60 text-brand-paper absolute end-2 top-2 rounded-full p-1.5">
           <Play className="h-3.5 w-3.5" aria-hidden="true" />

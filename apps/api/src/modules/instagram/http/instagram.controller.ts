@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -21,6 +22,7 @@ import { RequirePermission } from '../../../shared/decorators/require-permission
 import { PERMISSION_KEYS } from '../../identity/domain/constants/permissions.constants';
 import {
   AddInstagramPostDto,
+  FrameInstagramPostDto,
   InstagramPostsResponseDto,
 } from '../application/instagram.dto';
 import { InstagramPostsService } from '../application/instagram-posts.service';
@@ -54,7 +56,18 @@ export class InstagramController {
     @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<InstagramPostsResponseDto> {
     return InstagramPostsResponseDto.fromPosts(
-      await this.posts.add(dto.link, file?.buffer),
+      await this.posts.add(dto.link, file?.buffer, dto.framing ?? null),
+    );
+  }
+
+  @Patch('posts/:id')
+  @ApiOkResponse({ type: InstagramPostsResponseDto })
+  async frame(
+    @Param('id') id: string,
+    @Body() dto: FrameInstagramPostDto,
+  ): Promise<InstagramPostsResponseDto> {
+    return InstagramPostsResponseDto.fromPosts(
+      await this.posts.frame(id, dto.framing),
     );
   }
 

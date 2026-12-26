@@ -8,6 +8,35 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.35 — Zoom and Move the Instagram Pictures (2026-12-26)
+
+An Instagram post's picture always filled its square from the middle. Tall
+pictures, such as phone screenshots of a post, lost heads and words that
+way. Staff can now zoom and move each picture in its square, as they do
+with product photos.
+
+- **Framing.** `InstagramFraming` in `@za/shared` holds the picture's width
+  in squares and how far its middle is moved, in % of the square. The
+  picture itself is kept as uploaded, so it can be adjusted again at any
+  time. One that was never adjusted fills the square, as before.
+- **API.**
+  - `PATCH /v1/cms/instagram/posts/:id` sets a post's framing, and
+    `POST /v1/cms/instagram/posts` takes one with the picture
+    (`framing[zoom]`, `framing[offsetX]`, `framing[offsetY]`).
+  - Both lists return each post's `framing`, null until it is set.
+  - Three nullable columns on `instagram_posts` (migration
+    `20261226160000_instagram_post_framing`).
+- **Admin.** «تكبير وتحريك» on each post, and on a new post's picture before
+  it is added. It works by dragging, pinching, the wheel, a slider or the
+  keyboard, with buttons to fill the square, show the whole picture or
+  centre it. 100% just fills the square, and a side that reaches across
+  the square always does, so moving a picture never leaves a gap.
+  - The gestures moved out of the product photo editor to
+    `src/components/photo-framing`, for both editors to use. The product
+    editor works as before.
+- **Storefront.** The homepage places each picture the same way, and asks
+  the image optimizer for enough pixels for its zoom.
+
 ### Epic 14.34 — Instagram Posts on the Homepage (2026-12-26)
 
 The homepage's «Follow along» section showed four decorative tiles. It now

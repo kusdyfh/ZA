@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { InstagramFraming } from '@za/shared';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service';
 import type { InstagramPicture, InstagramPost } from '../domain/instagram-post';
 import type { InstagramPostRepository } from '../domain/instagram-post.repository';
@@ -9,16 +10,34 @@ export class PrismaInstagramPostRepository implements InstagramPostRepository {
 
   /** Without the pictures' bytes, which only the picture route reads. */
   async list(storeId: string): Promise<InstagramPost[]> {
-    return this.prisma.instagramPost.findMany({
+    const records = await this.prisma.instagramPost.findMany({
       where: { storeId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, permalink: true, createdAt: true },
+      select: {
+        id: true,
+        permalink: true,
+        zoom: true,
+        offsetX: true,
+        offsetY: true,
+        createdAt: true,
+      },
     });
+    return records.map(({ zoom, offsetX, offsetY, ...post }) => ({
+      ...post,
+      framing:
+        zoom === null || offsetX === null || offsetY === null
+          ? null
+          : { zoom, offsetX, offsetY },
+    }));
   }
 
   async add(
     storeId: string,
-    post: { permalink: string; picture: InstagramPicture },
+    post: {
+      permalink: string;
+      picture: InstagramPicture;
+      framing: InstagramFraming | null;
+    },
     keep: number,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -33,6 +52,9 @@ export class PrismaInstagramPostRepository implements InstagramPostRepository {
           permalink: post.permalink,
           image: post.picture.bytes,
           imageType: post.picture.type,
+          zoom: post.framing?.zoom,
+          offsetX: post.framing?.offsetX,
+          offsetY: post.framing?.offsetY,
         },
         select: { id: true },
       });
@@ -48,6 +70,18 @@ export class PrismaInstagramPostRepository implements InstagramPostRepository {
         });
       }
     });
+  }
+
+  async setFraming(
+    storeId: string,
+    postId: string,
+    { zoom, offsetX, offsetY }: InstagramFraming,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.instagramPost.updateMany({
+      where: { id: postId, storeId },
+      data: { zoom, offsetX, offsetY },
+    });
+    return count > 0;
   }
 
   async remove(storeId: string, postId: string): Promise<boolean> {

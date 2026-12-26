@@ -1,3 +1,5 @@
+import type { InstagramFraming } from '@za/shared';
+
 /** How many posts the homepage shows, newest first. */
 export const INSTAGRAM_POSTS_SHOWN = 4;
 
@@ -14,6 +16,8 @@ export interface InstagramPicture {
 export interface InstagramPost {
   id: string;
   permalink: string;
+  /** How its picture sits in its square. Null until staff move or zoom it: it then fills the square. */
+  framing: InstagramFraming | null;
   createdAt: Date;
 }
 
