@@ -8,6 +8,32 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.34 — Instagram Posts on the Homepage (2026-12-26)
+
+The homepage's «Follow along» section showed four decorative tiles. It now
+shows Instagram posts that staff add in the admin: a picture and a link for
+each, the newest four. Nothing connects to Instagram, so no Meta app or
+token is needed, and posts are added by hand.
+
+- **API.**
+  - `GET /v1/cms/instagram`, `POST /v1/cms/instagram/posts` (a form with
+    `link` and `file`) and `DELETE /v1/cms/instagram/posts/:id`, for
+    staff with `content.manage`. A fifth post removes the oldest.
+  - Links must be to a post, reel or video on Instagram; tracking parts are
+    dropped. Pictures are 10 MB at most, their type checked from the bytes.
+  - `GET /v1/storefront/instagram` lists the posts and
+    `GET /v1/storefront/instagram/media/:id` serves each picture.
+  - One new table, `instagram_posts` (migration
+    `20261226120000_instagram_posts`), which also holds the pictures.
+  - The image type check from product uploads moved to `src/shared/media`,
+    for both to use.
+- **Admin.** A new «إنستغرام» page under Marketing: add a post, see the ones
+  on the homepage, remove one. `apiFetch` can now send a form.
+- **Storefront.** Each picture opens its post on Instagram, reels are
+  marked, and tiles fill any squares left over. The section still follows
+  the Instagram link in «التواصل والحسابات». The pictures go through Next's
+  image optimizer (`next.config.mjs` allows the API's media path).
+
 ### Epic 14.33 — Every Customer Account on the Customers Page (2026-12-22)
 
 People who signed up on the store didn't appear anywhere in the admin:

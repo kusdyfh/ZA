@@ -17,18 +17,24 @@ const standaloneOutput =
 // `useStaticAssets`), so next/image needs that same origin allow-listed —
 // otherwise it throws "Invalid src prop ... hostname is not configured" and
 // crashes the product detail page for every product with an uploaded photo.
+// The homepage's Instagram pictures come off the API too, under its base
+// path (`.../v1/storefront/instagram/media/...`).
 // Derived from NEXT_PUBLIC_API_URL rather than hardcoded so it tracks
 // whatever origin the API actually runs at (dev, staging, prod) automatically.
-function apiOriginRemotePattern() {
+function apiRemotePatterns() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) return null;
-  const { protocol, hostname, port } = new URL(apiUrl);
-  return {
+  if (!apiUrl) return [];
+  const { protocol, hostname, port, pathname } = new URL(apiUrl);
+  const origin = {
     protocol: protocol.replace(':', ''),
     hostname,
     ...(port ? { port } : {}),
-    pathname: '/uploads/**',
   };
+  const apiPath = pathname.replace(/\/+$/, '');
+  return [
+    { ...origin, pathname: '/uploads/**' },
+    { ...origin, pathname: `${apiPath}/storefront/instagram/media/**` },
+  ];
 }
 
 /**
@@ -100,7 +106,7 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'images.za-store.local',
       },
-      ...(apiOriginRemotePattern() ? [apiOriginRemotePattern()] : []),
+      ...apiRemotePatterns(),
     ],
   },
 };

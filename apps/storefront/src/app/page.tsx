@@ -11,6 +11,7 @@ import {
 } from '@/features/products/api';
 import { brandStoryQueryOptions } from '@/features/cms/brand-story';
 import { homepageTextsQueryOptions } from '@/features/cms/homepage-texts';
+import { instagramPostsQueryOptions } from '@/features/cms/instagram-posts';
 import { buildMetadata, SITE_URL } from '@/lib/seo';
 import { JsonLd } from '@/components/json-ld';
 import { HomeContent } from './home-content';
@@ -34,6 +35,8 @@ export default async function HomePage() {
     queryClient.prefetchQuery(homepageTextsQueryOptions()),
     // Likewise the brand story's book.
     queryClient.prefetchQuery(brandStoryQueryOptions()),
+    // And the Instagram posts, so the section never jumps from tiles to posts.
+    queryClient.prefetchQuery(instagramPostsQueryOptions()),
   ]);
 
   return (

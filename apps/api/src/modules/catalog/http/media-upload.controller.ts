@@ -23,7 +23,7 @@ import { memoryStorage } from 'multer';
 import type { AppConfig } from '../../../shared/config/configuration';
 import { RequirePermission } from '../../../shared/decorators/require-permission.decorator';
 import { PERMISSION_KEYS } from '../../identity/domain/constants/permissions.constants';
-import { detectImageType } from './image-signature';
+import { detectImageType } from '../../../shared/media/image-signature';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',

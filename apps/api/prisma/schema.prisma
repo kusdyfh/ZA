@@ -334,6 +334,7 @@ model Store {
   storeFonts      StoreFonts?
   brandStory      BrandStory?
   storeContact    StoreContact?
+  instagramPosts  InstagramPost[]
 
   @@map("stores")
 }
@@ -1454,6 +1455,22 @@ model StoreContact {
   updatedAt DateTime @updatedAt
 
   @@map("store_contacts")
+}
+
+/// An Instagram post staff added on the admin's Instagram page: the homepage
+/// shows the newest four. The picture is uploaded with it, checked to be a
+/// JPEG, PNG, WEBP or GIF.
+model InstagramPost {
+  id        String   @id @default(cuid())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId   String
+  permalink String
+  image     Bytes
+  imageType String
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt])
+  @@map("instagram_posts")
 }
 
 // ---------------------------------------------------------------------------

@@ -110,6 +110,10 @@ const ARABIC_API_ERRORS: Record<string, string> = {
     'لا يوجد رقم هاتف في حساب هذا العميل، لذلك لا يمكن إرسال رابط الاستعادة إليه.',
   STORE_CONTACT_INVALID:
     'بعض بيانات التواصل غير صحيحة. راجع البريد والأرقام وروابط الحسابات ثم احفظ.',
+  INSTAGRAM_LINK_INVALID:
+    'هذا ليس رابط منشور على إنستغرام. افتح المنشور واختر «نسخ الرابط» ثم الصقه هنا.',
+  INSTAGRAM_PICTURE_INVALID: 'اختر صورة بصيغة JPEG أو PNG أو WEBP أو GIF.',
+  INSTAGRAM_POST_NOT_FOUND: 'المنشور غير موجود.',
 
   // Staff and roles
   INVALID_ADMIN_USER_NAME: 'اسم الموظف غير صالح.',

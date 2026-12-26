@@ -7,13 +7,14 @@ import {
   Building2,
   Coffee,
   GraduationCap,
-  Instagram,
   Moon,
   Stethoscope,
 } from 'lucide-react';
 import { Heading, Skeleton } from '@za/ui';
-import { cn, socialUsernameOf } from '@za/shared';
+import { socialUsernameOf } from '@za/shared';
 import { useBrandStory } from '@/features/cms/brand-story';
+import { useInstagramPosts } from '@/features/cms/instagram-posts';
+import { InstagramSection } from '@/features/cms/instagram-section';
 import { useHomepageTexts } from '@/features/cms/homepage-texts';
 import { useStoreContact } from '@/features/cms/store-contact-context';
 import { useProductsByPlacementQuery } from '@/features/products/api';
@@ -59,20 +60,6 @@ const CHARACTERS = [
   { n: 6, icon: Coffee, tone: 'gold', href: '/shop?isFeatured=true' },
 ] as const;
 
-// Static class map — Tailwind's JIT scanner can't detect dynamically
-// interpolated `bg-brand-${tone}-100`-style class names, so every tone
-// combination must appear as a literal string somewhere in source.
-const INSTAGRAM_TILE_TONES = ['rose', 'plum', 'gold', 'plum'] as const;
-const INSTAGRAM_TILE_CLASSES: Record<
-  'rose' | 'plum' | 'gold' | 'lavender',
-  { bg: string; icon: string }
-> = {
-  rose: { bg: 'bg-brand-petal-100', icon: 'text-brand-berry' },
-  plum: { bg: 'bg-brand-plum-tint', icon: 'text-brand-plum' },
-  gold: { bg: 'bg-brand-gold-tint', icon: 'text-brand-berry' },
-  lavender: { bg: 'bg-brand-lavender-tint', icon: 'text-brand-plum' },
-};
-
 const LIFESTYLE_MOMENTS = [
   { n: 1, icon: Coffee, tone: 'rose', href: '/shop?isFeatured=true' },
   { n: 2, icon: Moon, tone: 'plum', href: '/shop?isBestSeller=true' },
@@ -88,13 +75,12 @@ export function HomeContent() {
   const texts = useHomepageTexts();
   const story = useBrandStory();
   // The Instagram section follows the store's Instagram account, and goes
-  // when the store has none (admin → Contact & social).
+  // when the store has none (admin → Contact & social). Its posts are the
+  // ones staff added (admin → Instagram).
+  const instagramPosts = useInstagramPosts();
   const instagram = useStoreContact().socials.find(
     (link) => link.platform === 'instagram',
   );
-  const instagramHandle = instagram
-    ? (socialUsernameOf(instagram) ?? 'Instagram')
-    : null;
   const characters = CHARACTERS.map(({ n, ...character }) => ({
     ...character,
     name: texts[`characters.${n}.name`],
@@ -324,63 +310,18 @@ export function HomeContent() {
         <RotatingArtwork texts={texts} />
       </section>
 
-      {/* Instagram — the handle and button link to the store's account (admin →
-          Contact & social); the tile grid is still decorative (no live feed
-          integration). No account, no section. */}
+      {/* Instagram — the posts staff added (admin → Instagram), decorative
+          tiles for any left over. No account, no section. */}
       {instagram && (
-        <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mb-8 text-center">
-            <a
-              href={instagram.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-script text-brand-berry hover:text-brand-plum text-2xl underline-offset-4 hover:underline"
-            >
-              {instagramHandle}
-            </a>
-            <Heading
-              level={2}
-              as="h2"
-              dir="auto"
-              className="text-brand-ink dark:text-brand-ink"
-            >
-              {texts['instagram.title']}
-            </Heading>
-          </div>
-          <div
-            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-            aria-hidden="true"
-          >
-            {INSTAGRAM_TILE_TONES.map((tone, index) => (
-              <div
-                key={`${tone}-${index}`}
-                className={cn(
-                  'rounded-brand-md flex aspect-square items-center justify-center',
-                  INSTAGRAM_TILE_CLASSES[tone].bg,
-                )}
-              >
-                <Sparkle
-                  className={cn('h-8 w-8', INSTAGRAM_TILE_CLASSES[tone].icon)}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 flex justify-center">
-            <a
-              href={instagram.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight hover:bg-brand-berry inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
-            >
-              <Instagram className="h-4 w-4" aria-hidden="true" />
-              <span dir="auto">{texts['instagram.button']}</span>
-              <span className="sr-only">
-                {' '}
-                ({instagramHandle}, opens in a new tab)
-              </span>
-            </a>
-          </div>
-        </section>
+        <InstagramSection
+          account={{
+            url: instagram.url,
+            handle: socialUsernameOf(instagram) ?? 'Instagram',
+          }}
+          title={texts['instagram.title']}
+          buttonLabel={texts['instagram.button']}
+          posts={instagramPosts}
+        />
       )}
 
       <div className="pb-section-y px-4 sm:px-6">

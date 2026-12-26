@@ -23,6 +23,7 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { CmsModule } from './modules/cms/cms.module';
+import { InstagramModule } from './modules/instagram/instagram.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -73,6 +74,7 @@ import { ShippingModule } from './modules/shipping/shipping.module';
     CheckoutModule,
     CustomersModule,
     CmsModule,
+    InstagramModule,
     InvoicesModule,
     NotificationsModule,
   ],

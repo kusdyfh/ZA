@@ -25,6 +25,7 @@ import {
   CaseSensitive,
   BookOpen,
   Contact,
+  Instagram,
   type LucideIcon,
 } from 'lucide-react';
 import { defineMessages } from './i18n/define-messages';
@@ -51,6 +52,7 @@ export const navMessages = defineMessages(
     storeFonts: 'Store fonts',
     brandStory: 'Brand story',
     storeContact: 'Contact & social',
+    instagram: 'Instagram',
     shipping: 'Shipping',
     shipments: 'Shipments',
     zones: 'Zones',
@@ -84,6 +86,7 @@ export const navMessages = defineMessages(
     storeFonts: 'خطوط المتجر',
     brandStory: 'قصة البراند',
     storeContact: 'التواصل والحسابات',
+    instagram: 'إنستغرام',
     shipping: 'الشحن',
     shipments: 'الشحنات',
     zones: 'مناطق التوصيل',
@@ -154,6 +157,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'storeFonts', href: '/store-fonts', icon: CaseSensitive },
       { label: 'brandStory', href: '/brand-story', icon: BookOpen },
       { label: 'storeContact', href: '/store-contact', icon: Contact },
+      { label: 'instagram', href: '/instagram', icon: Instagram },
     ],
   },
   {
