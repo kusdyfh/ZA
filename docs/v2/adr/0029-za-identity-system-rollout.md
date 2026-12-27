@@ -202,6 +202,19 @@ implemented as `.brand-pattern-low` in `globals.css` — background-only,
 it never sits behind body text or a CTA. Mid/full density are packaging-only
 (tissue paper, box lining) and not implemented.
 
+**Amended 2026-12-27, at the client's request**: the homepage's first screen
+now shows the shipping box's own tissue-paper print, redrawn as a vector
+repeat (`PaperPrint` and `paper-print.svg` in `components/brand`), and
+`.brand-pattern-low` is gone. It keeps to this section's intent:
+
+- It shows at 30% strength, which the client chose from three. At that
+  strength the headline and the character stand out with nothing behind them;
+  the client turned down soft clearings around them.
+- It is used on that one screen only. The site header, which shared the old
+  tile, is plain cream.
+- Its purple is a pale mauve, not the brand's lavender, so gold and lavender
+  still never meet in one composition.
+
 ## Consequences
 
 - Every homepage/PDP/editorial-page component was touched (22 files) to

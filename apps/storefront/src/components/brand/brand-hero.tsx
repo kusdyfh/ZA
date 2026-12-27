@@ -14,18 +14,8 @@ import {
 import { ProductPhoto } from '@/features/products/components/product-photo';
 import type { Product } from '@/features/products/types';
 import { Logo } from './logo';
-import {
-  Bow,
-  Cloud,
-  DoodleUnderline,
-  FloatingDecoration,
-  Flower,
-  Heart,
-  PaperTape,
-  SectionWave,
-  Sparkle,
-  TwinkleStar,
-} from './decorative';
+import { PaperPrint } from './paper-print';
+import { DoodleUnderline, PaperTape, SectionWave } from './decorative';
 
 export interface BrandHeroProps {
   title: string;
@@ -63,19 +53,17 @@ const AUTOPLAY_INTERVAL_MS = 3000;
  * The homepage's first viewport as one illustrated "ZA Pink Cartoon World"
  * scene: the character stands grounded in a full-bleed environment (no
  * card, no frame around her — she IS the scene, not a photo pinned to
- * one), with a real product tagged near her hand, a short headline label
- * floating above her rather than a text column beside her, and the
- * decorative primitive set (flowers, hearts, stars, clouds, a ribbon bow)
- * scattered through the space to make the world feel cohesive. The
- * background went through two real iterations before landing here: first
- * a flat CSS gradient, then a Canva-generated painted sky image (both
- * replaced on direct client feedback — see CHANGELOG Epic 14.2/14.4) —
- * it's now `.brand-pattern-low` (globals.css, ADR 0029 §14), the site's
- * own repeating brand-monogram tile, per the client's request for a
- * background that's "integrated with the site" rather than a standalone
- * picture. `SectionWave` turns the hand-off into the next section into a
- * soft ground line instead of a hard color cut (z-[5], below the
- * character's z-10, so she always stands in front of it).
+ * one), with a real product tagged near her hand and a short headline
+ * label floating above her rather than a text column beside her. Behind
+ * them hangs the store's own printed paper, the one that lines the shipping
+ * box, redrawn for the screen (`PaperPrint`), at the client's request; it
+ * replaced a faint repeating ZA monogram (ADR 0029 §7). It is pale enough
+ * for the words and for her to stand out with nothing laid behind them: the
+ * client saw soft clearings there and turned them down. No loose ornaments
+ * are scattered over it either, as the print has its own hearts and stars.
+ * `SectionWave` turns the hand-off into the next section into a soft
+ * ground line instead of a hard color cut (z-[5], below the character's
+ * z-10, so she always stands in front of it).
  *
  * NOTE: `animate-brand-fade-up`'s keyframe sets a literal `transform:
  * translateY(...)`, which silently overrides any static `rotate-*` /
@@ -121,66 +109,11 @@ export function BrandHero({
     <section
       className={cn(
         SWIPE_SURFACE_CLASS,
-        'brand-pattern-low relative isolate min-h-[80dvh] overflow-hidden sm:min-h-[84vh] lg:max-h-[900px] lg:min-h-[90vh]',
+        'bg-brand-cream relative isolate min-h-[80dvh] overflow-hidden sm:min-h-[84vh] lg:max-h-[900px] lg:min-h-[90vh]',
       )}
       {...swipeHandlers}
     >
-      {/* `.brand-pattern-low` (globals.css, ADR 0029 §14) — the site's own
-          repeating ZA-monogram/sparkle/heart/ribbon tile at 4.5% opacity on
-          brand-cream, defined for exactly this ("site section backgrounds")
-          but never actually applied anywhere until now. Replaces the
-          generated gradient-sky image: no external asset, no gradient —
-          a real piece of the design system instead, per the client's
-          request for something "integrated with the site" rather than a
-          standalone picture. The CTA sits in its own opaque brand-plum
-          pill so the pattern never shows through it; the headline is
-          plain dark ink directly on the 4.5%-opacity tile, which reads as
-          paper texture, not a competing visual (ADR's "never behind body
-          text or a CTA" rule is about density/contrast, not a ban on this
-          low tier under text generally — kept well within that intent). */}
-
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <FloatingDecoration
-          className="absolute -left-[4%] top-[6%]"
-          speed="slow"
-        >
-          <Cloud className="text-brand-paper/80 h-9 w-16 sm:h-12 sm:w-24" />
-        </FloatingDecoration>
-        <FloatingDecoration
-          className="absolute right-[8%] top-[8%]"
-          delayMs={400}
-        >
-          <TwinkleStar className="text-brand-gold h-6 w-6 sm:h-8 sm:w-8" />
-        </FloatingDecoration>
-        <FloatingDecoration
-          className="absolute left-[10%] top-[30%]"
-          delayMs={650}
-          speed="slow"
-        >
-          <Sparkle className="animate-brand-twinkle text-brand-gold h-6 w-6 sm:h-7 sm:w-7" />
-        </FloatingDecoration>
-        <FloatingDecoration
-          className="absolute right-[12%] top-[42%]"
-          delayMs={900}
-        >
-          <Heart className="text-brand-rose h-6 w-6 sm:h-8 sm:w-8" filled />
-        </FloatingDecoration>
-        <FloatingDecoration
-          className="absolute bottom-[16%] left-[6%]"
-          delayMs={500}
-          speed="slow"
-        >
-          <Flower className="text-brand-rose h-9 w-9 sm:h-11 sm:w-11" />
-        </FloatingDecoration>
-        <FloatingDecoration
-          className="absolute bottom-[10%] right-[6%]"
-          delayMs={1100}
-        >
-          <Bow className="text-brand-plum h-8 w-12 sm:h-10 sm:w-16" />
-        </FloatingDecoration>
-        <Sparkle className="animate-brand-twinkle text-brand-gold absolute left-[30%] top-[14%] h-4 w-4 [animation-delay:300ms]" />
-        <Sparkle className="animate-brand-twinkle text-brand-gold absolute bottom-[26%] right-[28%] h-4 w-4 [animation-delay:800ms]" />
-      </div>
+      <PaperPrint />
 
       <SectionWave className="z-[5] h-10 sm:h-14 lg:h-16" tone="cream" />
 
@@ -267,7 +200,9 @@ export function BrandHero({
                       fill
                       sizes="(min-width: 1024px) 372px, (min-width: 640px) 253px, 199px"
                       draggable={false}
-                      className="object-contain object-bottom drop-shadow-[0_18px_28px_rgba(112,64,96,0.22)]"
+                      // A hairline of shade lifts even the white coat off
+                      // the print; a wide one looked like a stain on it.
+                      className="object-contain object-bottom drop-shadow-[0_1px_1.5px_rgba(112,64,96,0.28)]"
                       // The first look is the hero's LCP image; the others
                       // load straight away too, just behind it.
                       {...(index === 0
@@ -298,7 +233,7 @@ export function BrandHero({
                 'ease-brand h-1.5 rounded-full transition-[width,background-color] duration-[350ms]',
                 index === activeIndex
                   ? 'bg-brand-plum w-5'
-                  : 'bg-brand-petal-300 w-1.5',
+                  : 'bg-brand-rose w-1.5',
               )}
             />
           ))}

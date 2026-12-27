@@ -114,7 +114,7 @@ export function CreepyLink({ href, children, className }: CreepyLinkProps) {
           keyboard focus), or slightly while pressed (touch). */}
       <span
         className={cn(
-          'rounded-brand-pill bg-brand-plum text-brand-paper shadow-brand-tight absolute inset-0 inline-flex origin-[1.25em_50%] items-center justify-center gap-[0.4em] whitespace-nowrap font-semibold',
+          'rounded-brand-pill bg-brand-plum text-brand-paper absolute inset-0 inline-flex origin-[1.25em_50%] items-center justify-center gap-[0.4em] whitespace-nowrap font-semibold shadow-[0_2px_5px_rgba(112,64,96,0.22)]',
           'transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)]',
           'motion-reduce:transition-none',
           isOpen ? '-rotate-[11deg]' : 'rotate-0',

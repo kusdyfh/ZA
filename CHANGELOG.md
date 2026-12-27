@@ -8,6 +8,20 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.39 — The Box's Paper as the Homepage's Background (2026-12-27)
+
+- **The first screen shows the print of the paper that lines the shipping
+  box**, redrawn for the screen: scrubs, coat, stethoscopes, first-aid cases,
+  bottles and stars, faint enough for the headline and the character to stand
+  out over it (`PaperPrint`, ADR 0029 §7). It takes the place of the faint ZA
+  pattern. The paper inside the box is still the photographed one.
+- The clouds, stars, hearts, flower and bow that floated around the character
+  are gone, as the print has its own.
+- The character and the button cast a small shadow instead of a wide one,
+  which looked like a stain on the print and was cut off at the bottom. The
+  dots over the character are a deeper pink.
+- The site header is plain cream on every page.
+
 ### Epic 14.38 — «Pack Your Box» by Hand (2026-12-26)
 
 - **The box is closed until an outfit is picked.** It then opens, moves aside
@@ -511,7 +525,7 @@ pick that color (client request).
 - **API.** New table `product_color_notes` (one note per product and color;
   deleting the product or the color deletes it), migration
   `20261211120000_product_color_notes`. New admin endpoints `GET`/`PUT
-  /v1/catalog/products/:productId/color-notes` (`products.view` /
+/v1/catalog/products/:productId/color-notes` (`products.view` /
   `products.manage`); the PUT replaces the whole set, trims notes and drops
   blank ones, and rejects an unknown color, a color the product isn't sold in,
   or two notes for one color. Shoppers get the notes as `colorNotes` in the
@@ -938,7 +952,7 @@ Picking a color on a product page now shows only that color's photos and
 sizes, and the gallery is easier to move through.
 
 - **Schema:** `ProductMedia.colorId` (nullable FK to `Color`, `ON DELETE
-  SET NULL`, indexed) via migration `20261005130000_product_media_color`.
+SET NULL`, indexed) via migration `20261005130000_product_media_color`.
   Null means "shared by every color". **The migration must be applied
   wherever the API is deployed** (`prisma migrate deploy`).
 - **API:** the media PUT accepts an optional `colorId` per entry and
@@ -976,7 +990,7 @@ copy for one product and asked for it to be added to the store.
   full text in `description`. The product exists only in the database it
   was created in; it is not part of `prisma/seed.ts`.
 - **Photos live in `apps/storefront/public/products/zayra-scrub/`** and
-  are stored as *relative* paths (`/products/zayra-scrub/x.jpg`), so they
+  are stored as _relative_ paths (`/products/zayra-scrub/x.jpg`), so they
   work on any host that serves the storefront. `ProductMedia.url` is
   validated as an absolute URL (`@IsUrl`), so these rows were written
   with a direct SQL update; **re-saving the product's media from the
@@ -1061,7 +1075,7 @@ styles, and a way to slide between them, rather than one static image.
 - **Hit the same fake-transparency defect as Epic 14.3 on both new
   generations** — confirmed again at the byte level (`xxd` on the raw
   generated PNGs), not assumed — and fixed the same way: `remove-
-  background` on each before compositing. Both final exports verified
+background` on each before compositing. Both final exports verified
   RGBA (color type `06`) at their native 1024×1536.
 - `BrandHero` is now a Client Component (`'use client'`, matching its
   sibling `DressShowcase` in the same already-client `home-content.tsx`
@@ -1136,7 +1150,7 @@ Middle Eastern features to match the brand's actual regional audience.
   dark wavy hair, reading distinctly Middle Eastern rather than the
   previous ambiguous/East-Asian-adjacent look.
 - **A real generation defect caught before shipping**: the model's
-  output had a *fake checkerboard pattern painted into the pixels*
+  output had a _fake checkerboard pattern painted into the pixels_
   where it should have been transparent (the prompt's "same transparent
   background" instruction got misread as "draw a checkerboard," not
   "use real alpha") — confirmed by inspecting the exported PNG's color
@@ -1176,7 +1190,7 @@ recipe) behind the character with a real painted background.
 - Exported at its true native 1680×944 (not a thumbnail) using the same
   workaround solved in Epic 13.10: place the generated `MEDIA` asset
   onto a Canva design page sized to match, then `export-design` on the
-  *design* rather than the raw asset (`get-assets` still caps at a
+  _design_ rather than the raw asset (`get-assets` still caps at a
   133×200 thumbnail for raw media; `export-design` has no such cap).
 - Swapped `BrandHero`'s section background from the CSS gradient class
   to this image (`next/image`, `fill`, `priority`, `object-cover`),
@@ -1202,7 +1216,7 @@ recipe) behind the character with a real painted background.
   `/_next/image` optimizer cache in `.next/cache/images` kept serving
   the old (busy) background after the source PNG was overwritten at the
   same path — confirmed via network requests returning `304 Not
-  Modified` for the stale optimized copy while the raw static file was
+Modified` for the stale optimized copy while the raw static file was
   already correct on disk. Clearing that one cache directory (not a
   full `.next` wipe) resolved it.
 
@@ -1227,8 +1241,8 @@ This pass (Phase 1 of the wider redesign) closed that gap:
 
 - Every one of those 16 pages/components now uses the same theme-aware
   `brand-*` skin already established by Checkout and CartDrawer (`bg-
-  brand-cream`/`dark:bg-transparent` page backgrounds, `rounded-brand-lg
-  border-brand-petal-100 bg-brand-paper shadow-brand-tight` cards,
+brand-cream`/`dark:bg-transparent` page backgrounds, `rounded-brand-lg
+border-brand-petal-100 bg-brand-paper shadow-brand-tight` cards,
   `rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry`
   primary buttons, `text-brand-ink`/`text-brand-mauve` text) — no new
   tokens, patterns, or components invented, purely applying the
@@ -1278,13 +1292,13 @@ This pass (Phase 1 of the wider redesign) closed that gap:
   background, to match the `rounded-brand-md`/`bg-brand-blush` pattern
   used by every other skeleton in this pass.
 - **Caught in mobile verification**: the Shop page's heading row (title
-  + Sort-by select + Filters button) genuinely overflowed the viewport
-  at 375px (confirmed via `scrollWidth` 483px vs `clientWidth` 375px) —
-  pre-existing, not caused by the `DoodleUnderline` addition, but found
-  while checking this page's mobile layout. Fixed by letting the header
-  row wrap (`flex-wrap`) and trimming the sort select's fixed width on
-  small screens (`w-36 sm:w-44`); confirmed `scrollWidth === clientWidth`
-  at 375px afterward.
+  - Sort-by select + Filters button) genuinely overflowed the viewport
+    at 375px (confirmed via `scrollWidth` 483px vs `clientWidth` 375px) —
+    pre-existing, not caused by the `DoodleUnderline` addition, but found
+    while checking this page's mobile layout. Fixed by letting the header
+    row wrap (`flex-wrap`) and trimming the sort select's fixed width on
+    small screens (`w-36 sm:w-44`); confirmed `scrollWidth === clientWidth`
+    at 375px afterward.
 - **Scope note**: the PDP's functional core (gallery/variant picker),
   and any information-architecture changes (nav structure, page order),
   remain deferred to later phases — see PROJECT_STATUS.md.
@@ -1326,7 +1340,7 @@ illustration. Real image generation was needed, and this pass got there.
   design, added a page sized exactly 1024×1536 (`edit-design`'s
   `add_page`), placed the same background-removed MEDIA asset onto it
   full-bleed (`insert_fill`), committed, then `export-design` on that
-  *design* (not the raw asset) — which has no thumbnail cap. The hero
+  _design_ (not the raw asset) — which has no thumbnail cap. The hero
   now renders the true 1024×1536 illustration.
 - **Replaced `ZaGirl` in the hero** with this generated illustration
   (`apps/storefront/public/brand/za-girl-plum.png`) via a real
@@ -1382,9 +1396,9 @@ disclosed follow-up scope (see Known Gaps).
   actual dimension. The other three tones intentionally keep a flat
   `currentColor` fill rather than extending the gradient treatment to
   tone pairs that were never visually verified in Figma — same
-  "don't guess" discipline applied to the choice of what *not* to add.
+  "don't guess" discipline applied to the choice of what _not_ to add.
 - **A real bug caught before shipping**: the gradient's `<linearGradient
-  id>` was first generated from a module-level mutable counter
+id>` was first generated from a module-level mutable counter
   (`gradientCounter++`), which would drift between server and client
   renders and increment on every re-render — an SSR/hydration hazard.
   Replaced with React's `useId()` for a stable, SSR-safe id per instance.
@@ -1457,8 +1471,8 @@ Product/Category/Collection pages, Cart, and Checkout are explicitly
   center part instead of a solid hood shape, and adding two small
   low-opacity blush dots for warmth.
 - **`Bow`** (new decorative primitive, `components/brand/decorative/
-  bow.tsx`): a ribbon-bow accent for general scene-dressing. Deliberately
-  a *separate* asset from the `Logo`'s own bow mark, which ADR 0029
+bow.tsx`): a ribbon-bow accent for general scene-dressing. Deliberately
+  a _separate_ asset from the `Logo`'s own bow mark, which ADR 0029
   reserves for the logo/packaging/section-dividers only — reusing the
   reserved one for casual decoration would have violated the identity
   system's own documented rule.
@@ -1471,7 +1485,7 @@ Product/Category/Collection pages, Cart, and Checkout are explicitly
   scatter through the space.
 - **A systemic bug found and fixed**: `animate-brand-fade-up`'s keyframe
   sets a literal `transform: translateY(...)`, which silently overrides
-  any static `rotate-*`/`translate-x-*` utility placed on the *same*
+  any static `rotate-*`/`translate-x-*` utility placed on the _same_
   element. A first pass had the whole character wrapper losing its
   `-translate-x-1/2` centering entirely (rendered flush against the
   right edge, confirmed via `getComputedStyle` showing an identity
@@ -1603,7 +1617,7 @@ stacked bands with a hard boundary, and the copy followed the generic
   directly sets up the disclosed future character → product → color →
   PDP architecture.
 - **Logo demoted to a small corner signature stamp** (`Logo
-  variant="compact"`) instead of its own row in the text stack;
+variant="compact"`) instead of its own row in the text stack;
   rendered `aria-hidden` since the header immediately above it already
   provides the one accessible "go home" link — avoids a duplicate,
   redundant screen-reader stop.
@@ -1618,7 +1632,7 @@ stacked bands with a hard boundary, and the copy followed the generic
   `{title}`); and the subtitle's `brand-mauve` color, fine against the
   old plain-cream background, fails WCAG contrast (~2.7:1) once the
   copy sits directly on the vivid gradient scene — fixed to `brand-ink/
-  80` (~6:1+).
+80` (~6:1+).
 - Motion stays on the existing token set only (`animate-brand-fade-up`
   staggered entrance, `animate-brand-float-slow` idle float on the
   character) — no new animation library. Scroll-linked parallax was
@@ -1700,7 +1714,7 @@ adds/renames/consolidates the outline's named items; the PDP is a real,
 disclosed content removal, not an oversight.
 
 - **`ArtStoryWall`** (new, `apps/storefront/src/components/brand/
-  art-story-wall.tsx`): consolidates the former Featured Collection
+art-story-wall.tsx`): consolidates the former Featured Collection
   `StorySection`, the Our Story `StorySection`, and the Brand Philosophy
   `QuoteSection` into one gallery-wall composition — tilted, paper-taped
   panels with real linked products, replacing three separate homepage
@@ -1713,7 +1727,7 @@ disclosed content removal, not an oversight.
   (component and placeholder-asset behavior unchanged — still disclosed
   from Epic 13.2 as pending real character-illustration assets).
 - **`RotatingArtwork`** (new, `apps/storefront/src/components/brand/
-  rotating-artwork.tsx`): a purely decorative, auto-advancing carousel of
+rotating-artwork.tsx`): a purely decorative, auto-advancing carousel of
   4 abstract brand-decorative scenes (no product data). Auto-rotates every
   4.5s, pauses on hover/focus, respects `prefers-reduced-motion`, with
   manual prev/next controls and a `role="tablist"` dot indicator.
@@ -1780,7 +1794,7 @@ own full lint/type-check/test/build pass.
   their existing dark-mode support completely unchanged (per ADR 0028 §7's
   scope boundary — these pages were never meant to become fixed-light).
 - **`ProductCard`** (`apps/storefront/src/features/products/components/
-  product-card.tsx`, storefront-local, not `packages/ui` — safe to edit
+product-card.tsx`, storefront-local, not `packages/ui` — safe to edit
   directly): image surface, wishlist button, and price text restyled to
   the brand palette; every listing grid across the site inherits this
   automatically.
@@ -1833,7 +1847,7 @@ font choices while keeping its architecture (storefront-only `brand-*`
 tokens, `packages/ui`/`apps/admin`/backend untouched) unchanged.
 
 - **Color palette replaced wholesale**: Epic 13's `brand-blush/cream/butter/
-  sky/plum/glow` scale is retired and replaced with the identity book's exact
+sky/plum/glow` scale is retired and replaced with the identity book's exact
   named colors (Cream, Paper, Ink, Plum, Berry, Rose, Petal, Blush, Dusty,
   Mauve, Lavender, Gold, Success, Error — see ADR 0029 §2 for the full
   hex/role table). Every one of the ~22 storefront files using the old
@@ -1897,7 +1911,7 @@ namespaced `brand-*`; `packages/config/tailwind-preset.js` and every
   `brand-*` color/radius/shadow/gradient/spacing/animation namespace
   (blush/cream/butter/sky/plum families, `brand-radius-sm…blob`,
   `brand-shadow-soft/card/glow`, `brand-gradient-hero/section/newsletter/
-  spotlight`, `section-y` spacing, `brand-float/fade-up/twinkle`
+spotlight`, `section-y` spacing, `brand-float/fade-up/twinkle`
   keyframes — all disabled under `prefers-reduced-motion`). One new
   Google Font, Caveat (`--font-script`), added for short accent text only;
   the existing Fraunces/Inter (`--font-display`/`--font-sans`) setup is
@@ -2049,7 +2063,7 @@ fulfillment-sync integration) for the full designs.
   graph only allowed `PENDING → LABEL_CREATED`, but nothing anywhere ever
   writes `LABEL_CREATED` — every dispatch attempt, on every shipment,
   always failed. (2) The original `DispatchShipmentUseCase` mutated the
-  shipment to `IN_TRANSIT` *before* advancing the order's status, and
+  shipment to `IN_TRANSIT` _before_ advancing the order's status, and
   assumed the order was already `PACKED`; since a fresh order is actually
   `CONFIRMED`, the order-status call always failed, and by then the
   shipment had already committed — leaving `IN_TRANSIT` shipments attached
@@ -2074,7 +2088,7 @@ fulfillment-sync integration) for the full designs.
   `NODE_ENV=test` gets plain JSON logging. (2) `packages/ui`'s
   `ToastProvider` (frozen since Epic 9) gated its `createPortal` call on
   `typeof document !== 'undefined'` alone, which is already true on the
-  client's *first* hydration render — one render ahead of the server's
+  client's _first_ hydration render — one render ahead of the server's
   markup, which had no `document` and thus no portal content. That
   mismatch made React discard and remount the entire app tree on every
   page load in the admin app, breaking every interactive element on first
@@ -2213,7 +2227,7 @@ changed; every new route is a thin composition over already-existing use-cases
 - **New public routes**, all on `StorefrontCatalogController` (`catalog/storefront`,
   already `@Public()`): `GET /products` (paginated list/search/filter/sort, ACTIVE-only,
   forced server-side), `GET /products/:slug` (single product), `GET /products/:slug
-  /detail` (product + variants + media + specifications + related + cross-sell +
+/detail` (product + variants + media + specifications + related + cross-sell +
   up-sell, one call), `GET /products/:productId/variants` (standalone variant read),
   `GET /collections` (list-all, closes gap #14 — never existed before, admin or public),
   `GET /collections/:id/products` (a second, correctly ACTIVE-only route alongside the
@@ -2232,7 +2246,7 @@ changed; every new route is a thin composition over already-existing use-cases
   rule requires).
 - **`ProductListFilters` gains four optional fields** (`priceMin`, `priceMax`, `colorId`,
   `sizeId`), extended additively in the one shared interface/`PrismaProductRepository
-  .list()` both admin and public callers use — the admin `ListProductsQueryDto` never
+.list()` both admin and public callers use — the admin `ListProductsQueryDto` never
   sends them, so its behavior is unchanged.
 - **Three scope items needed zero new code**, already fully public since earlier epics:
   category listing/tree (Epic 6), product relations/cross-sell/up-sell as a standalone
@@ -2242,10 +2256,10 @@ changed; every new route is a thin composition over already-existing use-cases
   (public since Epic 3A/6) only excludes `ARCHIVED` products, not `DRAFT` — left
   completely unmodified per "keep admin endpoints unchanged," rather than silently
   changing behavior of a pre-existing route. The new `GET /catalog/storefront/collections
-  /:id/products` is the correct, ACTIVE-only path forward for Epic 10 to use.
+/:id/products` is the correct, ACTIVE-only path forward for Epic 10 to use.
 - Tests: 13 new unit tests (5 new spec files, one per new use-case) plus 2 new
   integration test cases extending the existing `prisma-product.repository.integration
-  .spec.ts` for the price-range and color/size variant filters. Full suite: 518 unit
+.spec.ts` for the price-range and color/size variant filters. Full suite: 518 unit
   tests passing (up from 505); build/lint/type-check all clean. Integration tests are
   written but, as with every prior epic in this environment, require Docker Postgres to
   actually execute — not run here.
@@ -2306,7 +2320,7 @@ for the full architecture.
   understated this). Confirmed: `ProductsController`'s list/get/detail
   routes are guarded end to end, by explicit design — its own docblock
   says storefront reads belong on `StorefrontCatalogController`
-  instead. The *entire* public product-browsing surface is three fixed,
+  instead. The _entire_ public product-browsing surface is three fixed,
   unpaginated curated shelves (Featured/Best Sellers/New Arrivals) plus
   `GET /catalog/collections/:id/products` (itself unreachable without
   already knowing a collection id — no list-all-collections endpoint
@@ -2321,11 +2335,11 @@ for the full architecture.
   constraints.
 - Presented this finding to the user with three options (build a thin
   disclosed wrapper anyway; pause and recommend a backend follow-up
-  first; build everything *except* the catalog-browsing pages at full
+  first; build everything _except_ the catalog-browsing pages at full
   quality). **User chose: pause the epic and prioritize a backend
   follow-up first.**
 - [ADR 0020](docs/v2/adr/0020-storefront-release-paused-catalog-read-gap.md)
-  records the full finding, the decision, what already *does* have solid
+  records the full finding, the decision, what already _does_ have solid
   backend support and could ship immediately in a re-scoped attempt
   (Cart, Checkout, Customer Account, Wishlist, Reviews, logged-in Order
   History), and a concrete, schema-free backend follow-up scope: a
@@ -2575,7 +2589,7 @@ prior epic's `test:integration` carries the identical precondition.
 - Two small, additive changes to already-frozen Epic 2 code, both
   disclosed: `AdminUser.changePassword()` (a new mutator, same shape as
   `deactivate`/`activate`/`changeRole`) and `PrismaAdminUserRepository
-  .save()` now also writes back `passwordHash` (a no-op for every
+.save()` now also writes back `passwordHash` (a no-op for every
   existing caller, which never touches it). `IdentityModule` now also
   exports `PASSWORD_HASHER` (same additive-export precedent as
   `ADMIN_USER_REPOSITORY`).
@@ -2623,14 +2637,14 @@ prior epic's `test:integration` carries the identical precondition.
   per-endpoint searchable/sortable field allow-lists; `DomainError.code`
   used directly as the wire error-code registry via a convention-based
   name-classifier (`*NotFound*` → 404, `*AlreadyInUse|AlreadyExists|
-  Duplicate*` → 409, else 400); offset pagination only (cursor
+Duplicate*` → 409, else 400); offset pagination only (cursor
   deferred); no rate limiting, idempotency keys, or webhooks (all
   explicitly out of scope).
 - **First HTTP surface for every bounded context built so far.**
   Controllers under each module's new `http/` folder: Identity
   (`admin-users`, `roles`, `permissions` — all guarded), Catalog
   (`products`, `product-variants`, `product-media`, `product-
-  specifications`, `product-relations`, `categories`, `collections`,
+specifications`, `product-relations`, `categories`, `collections`,
   `brands`, `tags`, `colors`, `sizes`, plus a fully-public `storefront/`
   controller for featured/best-seller/new-arrival lists — reads are
   `@Public()`, writes are guarded), Inventory (`warehouses`, `stock`,
@@ -2696,7 +2710,7 @@ prior epic's `test:integration` carries the identical precondition.
   two additive cross-module exports below.
 - `OrderPolicy` — centralizes every order business rule: the exact
   status state machine from docs/product/07-ORDERS.md (`PENDING →
-  CONFIRMED → PREPARING → PACKED → SHIPPED → DELIVERED`, `CANCELLED`
+CONFIRMED → PREPARING → PACKED → SHIPPED → DELIVERED`, `CANCELLED`
   reachable from any pre-`SHIPPED` status, `DELIVERED → RETURNED`,
   `CANCELLED`/`RETURNED` terminal), order-number generation, total
   computation, and checkout's contact-info/shipping-address/
@@ -2789,7 +2803,7 @@ prior epic's `test:integration` carries the identical precondition.
   will call).
 - `VariantStockRepository.applyMovement()` is the only code path that
   ever changes `VariantStock.quantity` — it locks the row (`SELECT ...
-  FOR UPDATE` via `tx.$queryRaw` inside a Prisma interactive
+FOR UPDATE` via `tx.$queryRaw` inside a Prisma interactive
   transaction, since Prisma has no first-class row-lock API), computes
   and validates the new quantity, and writes the corresponding
   `StockMovement` row in the same transaction, so every stock change is
@@ -2908,7 +2922,7 @@ prior epic's `test:integration` carries the identical precondition.
 - None (no Foundation/Identity bug fixes were needed or made this
   epic — see
   [EPIC-03A-LESSONS-LEARNED.md](docs/epics/EPIC-03A-LESSONS-LEARNED.md)
-  §1 for a *discovered-but-not-fixed* gap in Epic 2, reported rather
+  §1 for a _discovered-but-not-fixed_ gap in Epic 2, reported rather
   than silently patched).
 
 ### Epic 2 — Identity & Access Management Core (2026-08-01)
@@ -2946,7 +2960,7 @@ prior epic's `test:integration` carries the identical precondition.
 **Fixed**
 
 - `packages/ui` shipped as raw TSX (no build step) after a CJS/`'use
-  client'` directive-detection bug; ESLint flat-config ordering fixed
+client'` directive-detection bug; ESLint flat-config ordering fixed
   for `eslint-config-next` + typed linting; incremental TypeScript
   build-cache bug removed (`incremental: true` dropped from the shared
   tsconfig base).
