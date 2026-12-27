@@ -104,12 +104,12 @@ export const STORE_CONTACT_LIMITS = Object.freeze({
   url: 300,
 });
 
-/** What the store showed before contacts could be edited: its Instagram account and city. */
+/** What a store shows until staff first save its contacts. */
 export const DEFAULT_STORE_CONTACT: Readonly<StoreContact> =
   Object.freeze<StoreContact>({
     email: '',
     phone: '+9647762790234',
-    whatsapp: '+9647762790234',
+    whatsapp: '+9647747744465',
     address: 'Baghdad, Iraq',
     socials: [
       { platform: 'instagram', url: 'https://www.instagram.com/za_store0' },

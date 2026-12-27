@@ -55,7 +55,7 @@ describe('StoreContactForm', () => {
     expect(screen.getByLabelText('Support email')).toHaveValue('');
     expect(screen.getByLabelText('Phone number')).toHaveValue('+9647762790234');
     expect(screen.getByLabelText('WhatsApp number')).toHaveValue(
-      '+9647762790234',
+      '+9647747744465',
     );
     expect(screen.getByLabelText('Address')).toHaveValue('Baghdad, Iraq');
     expect(screen.getByLabelText('Network')).toHaveValue('instagram');

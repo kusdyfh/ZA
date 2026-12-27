@@ -808,7 +808,7 @@ async function seedStoreContact(storeId: string): Promise<void> {
       contact: {
         email: 'support@za-store.example',
         phone: '+9647762790234',
-        whatsapp: '+9647762790234',
+        whatsapp: '+9647747744465',
         address: 'Baghdad, Iraq',
         socials: [
           { platform: 'instagram', url: 'https://www.instagram.com/za_store0' },

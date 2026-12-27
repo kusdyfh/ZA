@@ -34,7 +34,7 @@ describe('store contact use cases', () => {
     });
     expect(DEFAULT_STORE_CONTACT.email).toBe('');
     expect(DEFAULT_STORE_CONTACT.phone).toBe('+9647762790234');
-    expect(DEFAULT_STORE_CONTACT.whatsapp).toBe('+9647762790234');
+    expect(DEFAULT_STORE_CONTACT.whatsapp).toBe('+9647747744465');
   });
 
   it('keeps what was saved, empty fields included, and leaves out what it cannot read', async () => {
