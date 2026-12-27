@@ -387,10 +387,38 @@ describe('CheckoutPage', () => {
     expect(amountOf('Subtotal')).toBe('IQD 85,000');
     expect(amountOf('Discount')).toBe('−IQD 5,000');
     expect(amountOf('Total')).toBe('IQD 85,000');
-    expect(amountOf('Doll × 1')).toBe(
-      'Before the discount: IQD 25,000IQD 20,000',
+    expect(screen.getByText('Doll × 1').closest('.flex')).toHaveTextContent(
+      /IQD 25,000IQD 20,000$/,
     );
     expect(useAutoShippingMethodMock).toHaveBeenCalledWith('', 80000);
+  });
+
+  it('names the color and size of each line in the order summary', () => {
+    const [item] = CART.items;
+    useCartQueryMock.mockReturnValue({
+      data: {
+        ...CART,
+        items: [
+          {
+            ...item,
+            colorName: 'نيلي',
+            colorHex: '#121759',
+            sizeLabel: 'L',
+          },
+          { ...item, variantId: 'v2', productName: 'Tote bag' },
+        ],
+      },
+      isLoading: false,
+    });
+    render(<CheckoutPage />);
+
+    expect(screen.getByText('Scrub Top × 2').parentElement).toHaveTextContent(
+      /^Scrub Top × 2\s*نيلي\s*·\s*L$/,
+    );
+    // One without a color or size has nothing under its name.
+    expect(screen.getByText('Tote bag × 2').parentElement).toHaveTextContent(
+      /^Tote bag × 2$/,
+    );
   });
 
   it('offers Cash on Delivery only', () => {

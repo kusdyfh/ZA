@@ -3,36 +3,43 @@ import type { CartRepository } from '../../domain/repositories/cart.repository';
 import type { ProductVariantRepository } from '../../../catalog/domain/repositories/product-variant.repository';
 import type { ProductRepository } from '../../../catalog/domain/repositories/product.repository';
 import type { DollDiscountService } from '../../../dolls/application/doll-discount.service';
+import type { ListColorsUseCase } from '../../../catalog/application/use-cases/list-colors.use-case';
+import type { ListSizesUseCase } from '../../../catalog/application/use-cases/list-sizes.use-case';
 import type { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import { Cart } from '../../domain/entities/cart.entity';
-import { ProductVariant } from '../../../catalog/domain/entities/product-variant.entity';
+import { Color } from '../../../catalog/domain/entities/color.entity';
+import { Size } from '../../../catalog/domain/entities/size.entity';
+import {
+  ProductVariant,
+  type ProductVariantProps,
+} from '../../../catalog/domain/entities/product-variant.entity';
 import { Product } from '../../../catalog/domain/entities/product.entity';
 import { Slug } from '../../../catalog/domain/value-objects/slug.vo';
 import { Money } from '../../../catalog/domain/value-objects/money.vo';
 import { SeoMetadata } from '../../../catalog/domain/value-objects/seo-metadata.vo';
 import { PRODUCT_STATUS } from '../../../catalog/domain/constants/product-status.constants';
 
-function buildCart(): Cart {
+function buildCart(variantIds: string[] = ['variant-1']): Cart {
   return Cart.reconstitute({
     id: 'cart-1',
     storeId: 'store-1',
     guestToken: 'guest-token-abc',
-    items: [
-      {
-        id: 'item-1',
-        cartId: 'cart-1',
-        variantId: 'variant-1',
-        quantity: 2,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ],
+    items: variantIds.map((variantId) => ({
+      id: `item-${variantId}`,
+      cartId: 'cart-1',
+      variantId,
+      quantity: 2,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
     createdAt: new Date(),
     updatedAt: new Date(),
   });
 }
 
-function buildVariant(priceOverride: Money | null = null): ProductVariant {
+function buildVariant(
+  overrides: Partial<ProductVariantProps> = {},
+): ProductVariant {
   return ProductVariant.reconstitute({
     id: 'variant-1',
     storeId: 'store-1',
@@ -41,7 +48,30 @@ function buildVariant(priceOverride: Money | null = null): ProductVariant {
     barcode: null,
     colorId: null,
     sizeId: null,
-    priceOverride,
+    priceOverride: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...overrides,
+  });
+}
+
+function buildColor(id: string, name: string, hexCode: string): Color {
+  return Color.reconstitute({
+    id,
+    storeId: 'store-1',
+    name,
+    hexCode,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+}
+
+function buildSize(id: string, label: string): Size {
+  return Size.reconstitute({
+    id,
+    storeId: 'store-1',
+    label,
+    sortOrder: 0,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -78,6 +108,8 @@ describe('GetCartUseCase', () => {
   let carts: jest.Mocked<CartRepository>;
   let productVariants: jest.Mocked<ProductVariantRepository>;
   let products: jest.Mocked<ProductRepository>;
+  let listColors: jest.Mock;
+  let listSizes: jest.Mock;
   let storeContext: StoreContext;
   let dollDiscount: { on: jest.Mock };
   let useCase: GetCartUseCase;
@@ -112,6 +144,15 @@ describe('GetCartUseCase', () => {
       replaceTags: jest.fn(),
       listTagIds: jest.fn(),
     };
+    listColors = jest
+      .fn()
+      .mockResolvedValue([
+        buildColor('navy', 'نيلي', '#121759'),
+        buildColor('pink', 'بيبي بنك', '#EECED7'),
+      ]);
+    listSizes = jest
+      .fn()
+      .mockResolvedValue([buildSize('m', 'M'), buildSize('l', 'L')]);
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
     } as unknown as StoreContext;
@@ -128,10 +169,23 @@ describe('GetCartUseCase', () => {
       carts,
       productVariants,
       products,
+      { execute: listColors } as unknown as ListColorsUseCase,
+      { execute: listSizes } as unknown as ListSizesUseCase,
       storeContext,
       dollDiscount as unknown as DollDiscountService,
     );
   });
+
+  /** A cart with one line for each of these variants. */
+  function cartHolds(...variants: ProductVariant[]) {
+    carts.findOrCreateByToken.mockResolvedValue(
+      buildCart(variants.map((variant) => variant.id)),
+    );
+    productVariants.findById.mockImplementation((_storeId, id) =>
+      Promise.resolve(variants.find((variant) => variant.id === id) ?? null),
+    );
+    products.findById.mockResolvedValue(buildProduct());
+  }
 
   it('resolves live pricing and totals for each cart item', async () => {
     carts.findOrCreateByToken.mockResolvedValue(buildCart());
@@ -158,7 +212,7 @@ describe('GetCartUseCase', () => {
   it('prefers the variant price override over the product price', async () => {
     carts.findOrCreateByToken.mockResolvedValue(buildCart());
     productVariants.findById.mockResolvedValue(
-      buildVariant(Money.create(35000, 'IQD')),
+      buildVariant({ priceOverride: Money.create(35000, 'IQD') }),
     );
     products.findById.mockResolvedValue(buildProduct());
 
@@ -177,6 +231,80 @@ describe('GetCartUseCase', () => {
     const result = await useCase.execute({ guestToken: 'guest-token-abc' });
 
     expect(result.items[0]!.unitPrice).toBe(30000);
+  });
+
+  it('names the color and size of every line, reading each list once', async () => {
+    cartHolds(
+      buildVariant({ id: 'pink-m', colorId: 'pink', sizeId: 'm' }),
+      buildVariant({ id: 'navy-m', colorId: 'navy', sizeId: 'm' }),
+      buildVariant({ id: 'navy-l', colorId: 'navy', sizeId: 'l' }),
+    );
+
+    const { items } = await useCase.execute({ guestToken: 'guest-token-abc' });
+
+    expect(items).toEqual([
+      expect.objectContaining({
+        variantId: 'pink-m',
+        colorName: 'بيبي بنك',
+        colorHex: '#EECED7',
+        sizeLabel: 'M',
+      }),
+      expect.objectContaining({
+        variantId: 'navy-m',
+        colorName: 'نيلي',
+        colorHex: '#121759',
+        sizeLabel: 'M',
+      }),
+      expect.objectContaining({
+        variantId: 'navy-l',
+        colorName: 'نيلي',
+        colorHex: '#121759',
+        sizeLabel: 'L',
+      }),
+    ]);
+    expect(listColors).toHaveBeenCalledTimes(1);
+    expect(listSizes).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives null for a color or size the variant does not have', async () => {
+    cartHolds(
+      buildVariant({ id: 'plain' }),
+      buildVariant({ id: 'navy', colorId: 'navy' }),
+      buildVariant({ id: 'large', sizeId: 'l' }),
+    );
+
+    const { items } = await useCase.execute({ guestToken: 'guest-token-abc' });
+
+    expect(items).toEqual([
+      expect.objectContaining({
+        variantId: 'plain',
+        colorName: null,
+        colorHex: null,
+        sizeLabel: null,
+      }),
+      expect.objectContaining({
+        variantId: 'navy',
+        colorName: 'نيلي',
+        colorHex: '#121759',
+        sizeLabel: null,
+      }),
+      expect.objectContaining({
+        variantId: 'large',
+        colorName: null,
+        colorHex: null,
+        sizeLabel: 'L',
+      }),
+    ]);
+  });
+
+  it('reads no colors or sizes for an empty cart', async () => {
+    cartHolds();
+
+    const { items } = await useCase.execute({ guestToken: 'guest-token-abc' });
+
+    expect(items).toEqual([]);
+    expect(listColors).not.toHaveBeenCalled();
+    expect(listSizes).not.toHaveBeenCalled();
   });
 
   it('skips a cart item whose variant no longer resolves', async () => {

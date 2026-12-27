@@ -13,6 +13,10 @@ import {
   useUpdateCartItemMutation,
 } from '@/features/cart/api';
 import { DiscountRows, LineTotal } from '@/features/cart/components/discounts';
+import {
+  CartLineOptions,
+  cartLineName,
+} from '@/features/cart/components/cart-line-options';
 
 export default function CartPage() {
   const router = useRouter();
@@ -75,6 +79,7 @@ export default function CartPage() {
                     <p className="text-brand-ink font-medium dark:text-neutral-50">
                       {item.productName}
                     </p>
+                    <CartLineOptions item={item} />
                     <p className="text-brand-mauve text-xs dark:text-neutral-400">
                       {item.sku}
                     </p>
@@ -100,7 +105,7 @@ export default function CartPage() {
                     </p>
                     <button
                       type="button"
-                      aria-label={`Remove ${item.productName}`}
+                      aria-label={`Remove ${cartLineName(item)}`}
                       onClick={() =>
                         removeMutation.mutate({ variantId: item.variantId })
                       }

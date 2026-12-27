@@ -8,6 +8,23 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.41 — Every Cart Line Names Its Color and Size (2026-12-26)
+
+A cart line showed only the product's name and its SKU, so two colors of one
+outfit looked the same. The homepage's box puts outfits in the cart color by
+color, which made that common.
+
+- **Storefront.** The cart page, the cart drawer and the checkout's order
+  summary show each line's color, as a dot with its name, and its size, under
+  the product's name. The "Remove" buttons name them too, for screen readers.
+  A piece without a color or a size looks as it did before.
+- **API.** Each item of `GET /v1/checkout/cart` also has `colorName`,
+  `colorHex` and `sizeLabel`, null when the variant has none. The store's
+  colors and sizes are read once for the whole cart, and not at all for an
+  empty one.
+- The site and the API can be deployed in either order: an older site ignores
+  the new fields, and the new one does without them.
+
 ### Epic 14.40 — The Doll Cabinet, and a Twin for Every Scrub (2026-12-28)
 
 The store's dolls get a home of their own (ADR 0030). A doll is a normal

@@ -34,6 +34,7 @@ import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
 import { DiscountRow, LineTotal } from '@/features/cart/components/discounts';
 import { cartTotal } from '@/features/cart/types';
+import { CartLineOptions } from '@/features/cart/components/cart-line-options';
 import { useAddressesQuery } from '@/features/addresses/api';
 import type { Address } from '@/features/addresses/types';
 import { usePlaceOrderMutation } from '@/features/orders/api';
@@ -482,11 +483,14 @@ export default function CheckoutPage() {
               {cart.items.map((item) => (
                 <div
                   key={item.variantId}
-                  className="flex justify-between text-sm"
+                  className="flex justify-between gap-4 text-sm"
                 >
-                  <span className="text-brand-ink dark:text-neutral-300">
-                    {item.productName} × {item.quantity}
-                  </span>
+                  <div>
+                    <p className="text-brand-ink dark:text-neutral-300">
+                      {item.productName} × {item.quantity}
+                    </p>
+                    <CartLineOptions item={item} className="text-xs" />
+                  </div>
                   <span className="text-brand-ink text-end font-medium dark:text-neutral-50">
                     <LineTotal item={item} currency={cart.currencyCode} />
                   </span>

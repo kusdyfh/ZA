@@ -2,6 +2,14 @@ export interface CartLineItem {
   variantId: string;
   productName: string;
   sku: string;
+  /**
+   * What tells two lines of one product apart; null when the variant has
+   * none. Missing while the API is older than the site: they are deployed one
+   * after the other.
+   */
+  colorName?: string | null;
+  colorHex?: string | null;
+  sizeLabel?: string | null;
   unitPrice: number;
   quantity: number;
   /** Before any discount. */
