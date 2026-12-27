@@ -18,6 +18,7 @@ import { useHomepageTexts } from '@/features/cms/homepage-texts';
 import { useStoreContact } from '@/features/cms/store-contact-context';
 import { CollaborateSection } from '@/features/collaborations/collaborate-section';
 import { PackBoxSection } from '@/features/box/pack-box-section';
+import { DollCabinetSection } from '@/features/dolls/doll-cabinet-section';
 import { useProductsByPlacementQuery } from '@/features/products/api';
 import {
   ArtStoryWall,
@@ -211,9 +212,13 @@ export function HomeContent() {
       <PackBoxSection texts={texts} />
 
       {/* The brand story — words only, as a page-turning book (blush,
-          between the cream box section and the lavender Dress-Up), written
-          on the admin's Brand story page. */}
+          between two cream sections), written on the admin's Brand story
+          page. */}
       {story && <BrandStoryBook story={story} />}
+
+      {/* The dolls in their medicine cabinet, and the prescription that puts
+          one in the cart. Its words are written on the admin's Dolls page. */}
+      <DollCabinetSection />
 
       {/* Doll Dress-Up — a pale lavender wash, the sequence's one rare
           accent tint (ADR 0029 §4: gold/lavender, used sparingly), now with

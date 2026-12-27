@@ -35,6 +35,8 @@ export default function OrderConfirmationPage() {
     );
   }
 
+  const money = (amount: number) =>
+    formatCurrency(amount, { currency: order.currencyCode });
   return (
     // Brand-token skin matching the rest of the theme-aware chrome (ADR 0029 §11).
     <div className="bg-brand-cream dark:bg-transparent">
@@ -67,17 +69,26 @@ export default function OrderConfirmationPage() {
                   {item.productNameSnapshot} × {item.quantity}
                 </span>
                 <span className="text-brand-ink font-medium dark:text-neutral-50">
-                  {formatCurrency(item.lineTotal, {
-                    currency: order.currencyCode,
-                  })}
+                  {money(item.lineTotal)}
                 </span>
               </div>
             ))}
+            {/* What makes the total differ from the lines above it. */}
+            {order.shippingFee > 0 && (
+              <div className="text-brand-ink flex justify-between text-sm dark:text-neutral-300">
+                <span>Delivery</span>
+                <span>{money(order.shippingFee)}</span>
+              </div>
+            )}
+            {order.discountTotal > 0 && (
+              <div className="text-brand-ink flex justify-between text-sm dark:text-neutral-300">
+                <span>Discount</span>
+                <span>−{money(order.discountTotal)}</span>
+              </div>
+            )}
             <div className="border-brand-petal-100 text-brand-ink flex justify-between border-t pt-3 font-semibold dark:border-neutral-800 dark:text-neutral-50">
               <span>Total</span>
-              <span>
-                {formatCurrency(order.total, { currency: order.currencyCode })}
-              </span>
+              <span>{money(order.total)}</span>
             </div>
           </CardContent>
         </Card>

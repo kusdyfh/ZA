@@ -1,26 +1,29 @@
 import sharp from 'sharp';
-import { OUTFIT_PICTURE_PIXELS, type OutfitPictureSize } from './outfit-photos';
+import { PICTURE_PIXELS, type PictureSize } from './outfit-photos';
 
 /**
  * Turns the store's product photos into outfits that can hang on a rail and
- * lie in a box. The photo of an outfit on white loses its background. A
- * photo of anything else (a model, a room) can't be cut out like that, so it
- * is used whole, as a small print with a white edge. Runs on the server.
+ * lie in a box, and dolls that can stand on a shelf. The photo of one on
+ * white loses its background. A photo of anything else (a model, a room)
+ * can't be cut out like that, so it is used whole, as a small print with a
+ * white edge. Runs on the server.
  */
 
-/** The parts of a finished picture: where the outfit goes, and its shadow, in the picture's pixels. */
-const LAYOUTS: Record<
-  OutfitPictureSize,
-  {
-    /** Longest side the photo is worked on at: enough detail, no more. */
-    workHeight: number;
-    /** Free space around the outfit, where its shadow falls. */
-    margin: { left: number; right: number; top: number; bottom: number };
-    shadow: { x: number; y: number; blur: number; opacity: number };
-    /** White edge of a print. */
-    printEdge: number;
-  }
-> = {
+interface Layout {
+  /** Longest side the photo is worked on at: enough detail, no more. */
+  workHeight: number;
+  /** Free space around the item, where its shadow falls. */
+  margin: { left: number; right: number; top: number; bottom: number };
+  /** The outline of an outfit, moved; under the feet of a doll, who stands on it. */
+  shadow:
+    | { x: number; y: number; blur: number; opacity: number }
+    | { underFeet: number };
+  /** White edge of a print. */
+  printEdge: number;
+}
+
+/** The parts of a finished picture: where the item goes, and its shadow, in the picture's pixels. */
+const LAYOUTS: Record<PictureSize, Layout> = {
   rail: {
     workHeight: 720,
     margin: { left: 18, right: 8, top: 2, bottom: 16 },
@@ -32,6 +35,19 @@ const LAYOUTS: Record<
     margin: { left: 34, right: 12, top: 4, bottom: 24 },
     shadow: { x: -10, y: 13, blur: 11, opacity: 0.42 },
     printEdge: 18,
+  },
+  // One is the other at half its size, so a small one can wait in the large one's place.
+  shelf: {
+    workHeight: 900,
+    margin: { left: 4, right: 4, top: 4, bottom: 14 },
+    shadow: { underFeet: 0.5 },
+    printEdge: 8,
+  },
+  doll: {
+    workHeight: 1500,
+    margin: { left: 8, right: 8, top: 8, bottom: 28 },
+    shadow: { underFeet: 0.5 },
+    printEdge: 16,
   },
 };
 
@@ -50,27 +66,28 @@ interface Photo {
   height: number;
 }
 
-/** An outfit alone: its pixels, and how much of each belongs to it (0–255). */
+/** An outfit or a doll alone: its pixels, and how much of each belongs to it (0–255). */
 interface Cutout extends Photo {
   mask: Uint8Array;
 }
 
 /**
- * The picture of an outfit, from the first of its photos that can be cut
- * out, or else from a print of its first photo. `load` gives a photo's bytes,
- * or null when it is gone. Null when no photo is left.
+ * The picture of an outfit or a doll, from the first of its photos that can
+ * be cut out, or else from a print of its first photo. `load` gives a photo's
+ * bytes, or null when it is gone. Null when no photo is left.
  */
-export async function drawOutfit(
+export async function drawPicture(
   photoNames: readonly string[],
-  size: OutfitPictureSize,
+  size: PictureSize,
   load: (name: string) => Promise<Buffer | null>,
 ): Promise<Buffer | null> {
+  const { workHeight, shadow } = LAYOUTS[size];
   let first: Buffer | null = null;
   for (const name of photoNames) {
     const bytes = await load(name);
     if (!bytes) continue;
     first ??= bytes;
-    const cutout = await cutOut(bytes, LAYOUTS[size].workHeight);
+    const cutout = await cutOut(bytes, workHeight, 'underFeet' in shadow);
     if (cutout) return finish(await trim(cutout, size), size);
   }
   return first ? finish(await print(first, size), size) : null;
@@ -92,10 +109,15 @@ async function readPhoto(bytes: Buffer, workHeight: number): Promise<Photo> {
   return { data, width: info.width, height: info.height };
 }
 
-/** The outfit without its background, or null when the photo has no plain one. */
+/**
+ * The outfit without its background, or null when the photo has no plain
+ * one. The dolls wear white coats: with `isDoll` nothing goes but the
+ * background's own even white.
+ */
 export async function cutOut(
   bytes: Buffer,
   workHeight: number,
+  isDoll = false,
 ): Promise<Cutout | null> {
   const photo = await readPhoto(bytes, workHeight);
   const own = ownTransparency(photo);
@@ -129,10 +151,11 @@ export async function cutOut(
     !isPale,
   );
   // A white part, such as a white top over dark trousers, is lost that way.
-  if (strict.area > outfit.area * 1.2) outfit = strict;
+  if (isDoll || strict.area > outfit.area * 1.2) outfit = strict;
   if (!looksWhole(outfit, photo, isPale ? 0.85 : 0.5)) return null;
 
   const mask = await soften(outfit.mask, photo);
+  if (isDoll) await clearCurls(photo, outfit.mask, mask, background);
   clearEdge(photo, outfit.mask, mask, background);
   return { ...photo, mask };
 }
@@ -422,10 +445,118 @@ function clearEdge(
   }
 }
 
+/** A doll's curls reach this far down her. */
+const CURLS_SHARE = 0.6;
+/** Half of the widest gap between them, as a share of the photo's height. */
+const REACH = 0.016;
+/** Hair is at least this much darker than the background's white. */
+const LEAST_HAIR = 150;
+
+/**
+ * Between a doll's curls the white behind her shows through, far deeper than
+ * along a hem, and it would sparkle on a dark scrub. A pixel there that is a
+ * mix of that white and of the hair beside it keeps the hair's share alone.
+ * Her coat is as pale, but wider than any gap between curls: it stays.
+ */
+async function clearCurls(
+  { data, width, height }: Photo,
+  doll: Uint8Array,
+  mask: Uint8Array,
+  background: Color,
+) {
+  const head = doll.indexOf(255);
+  const feet = doll.lastIndexOf(255);
+  const lowest = head + (feet - head) * CURLS_SHARE;
+  /** The widest gap, half of it. */
+  const reach = Math.round(height * REACH);
+
+  const photo = Buffer.from(data);
+  /** What the background's white has more of than a pixel. */
+  const inkAt = (i: number): Color => {
+    const { r, g, b } = colorAt(photo, i);
+    return { r: background.r - r, g: background.g - g, b: background.b - b };
+  };
+  const product = (a: Color, z: Color) => a.r * z.r + a.g * z.g + a.b * z.b;
+
+  const pale = new Uint8Array(mask.length);
+  for (let i = 0; i < pale.length; i++) {
+    const { r, g, b } = inkAt(i);
+    if (doll[i] && Math.max(r, g, b) < 100) pale[i] = 255;
+  }
+  // What is still there once it is drawn in by `reach` is wide. (Sharp's
+  // names are for black shapes on white: its "dilate" is what thins these.)
+  const raw = { width, height, channels: 1 } as const;
+  const thinned = await sharp(pale, { raw })
+    .dilate(reach)
+    .toColourspace('b-w')
+    .raw()
+    .toBuffer();
+  const coat = await sharp(thinned, { raw })
+    .erode(reach + 2)
+    .toColourspace('b-w')
+    .raw()
+    .toBuffer();
+
+  const step = Math.max(1, Math.round(reach / 4));
+  const around: number[] = [];
+  for (let y = -reach; y <= reach; y += step) {
+    for (let x = -reach; x <= reach; x += step) {
+      if (x * x + y * y <= reach * reach) around.push(y * width + x);
+    }
+  }
+
+  // Goes inwards from outside, a pixel at a time. A strand of hair in the way
+  // takes as long as several.
+  const STRAND = 5;
+  const fronts: number[][] = Array.from({ length: reach * 2 }, () => []);
+  const seen = new Uint8Array(mask.length);
+  const goOn = (from: number, depth: number) => {
+    for (const to of [from - 1, from + 1, from - width, from + width]) {
+      if (!doll[to] || seen[to] || to > lowest) continue;
+      seen[to] = 1;
+      fronts[depth]?.push(to);
+    }
+  };
+  for (let i = 0; i < lowest; i++) if (!doll[i]) goOn(i, 0);
+  fronts.forEach((front, depth) => {
+    for (const i of front) {
+      if (coat[i]) continue;
+      const own = inkAt(i);
+      const amount = product(own, own);
+      let hair = own;
+      let most = amount;
+      for (const to of around) {
+        if (!doll[i + to]) continue;
+        const ink = inkAt(i + to);
+        const much = product(ink, ink);
+        if (much > most) [hair, most] = [ink, much];
+      }
+      const share = product(own, hair) / most;
+      // Next to white, a pixel's tint is only the camera's noise.
+      const isMix =
+        share < 0.8 &&
+        most > LEAST_HAIR ** 2 &&
+        (amount < LEAST_CONTRAST ** 2 || share * share * most > amount * 0.9);
+      goOn(i, depth + (isMix ? 1 : STRAND));
+      if (!isMix) continue;
+      // Its own color without the white. Too little is left of some to tell.
+      const part = share / 0.8;
+      const ink =
+        part > 0.2
+          ? { r: own.r / part, g: own.g / part, b: own.b / part }
+          : hair;
+      data[i * 4] = Math.max(0, Math.round(background.r - ink.r));
+      data[i * 4 + 1] = Math.max(0, Math.round(background.g - ink.g));
+      data[i * 4 + 2] = Math.max(0, Math.round(background.b - ink.b));
+      mask[i] = Math.min(mask[i]!, Math.round(part * 255));
+    }
+  });
+}
+
 /** The outfit by itself, cropped close; in the box, only the part that shows. */
 async function trim(
   { data, mask, width, height }: Cutout,
-  size: OutfitPictureSize,
+  size: PictureSize,
 ): Promise<Buffer> {
   let [left, right, top, bottom] = [width, 0, height, 0];
   const pixels = Buffer.from(data);
@@ -454,7 +585,7 @@ async function trim(
 }
 
 /** The photo as a print on white paper. */
-async function print(bytes: Buffer, size: OutfitPictureSize): Promise<Buffer> {
+async function print(bytes: Buffer, size: PictureSize): Promise<Buffer> {
   const edge = LAYOUTS[size].printEdge;
   const room = roomIn(size);
   return sharp(bytes)
@@ -476,8 +607,8 @@ async function print(bytes: Buffer, size: OutfitPictureSize): Promise<Buffer> {
     .toBuffer();
 }
 
-function roomIn(size: OutfitPictureSize) {
-  const { width, height } = OUTFIT_PICTURE_PIXELS[size];
+function roomIn(size: PictureSize) {
+  const { width, height } = PICTURE_PIXELS[size];
   const { margin } = LAYOUTS[size];
   return {
     width: width - margin.left - margin.right,
@@ -485,9 +616,9 @@ function roomIn(size: OutfitPictureSize) {
   };
 }
 
-/** Lays the item in its picture, hung from the top, over its own shadow. */
-async function finish(item: Buffer, size: OutfitPictureSize): Promise<Buffer> {
-  const { width, height } = OUTFIT_PICTURE_PIXELS[size];
+/** Lays the item in its picture over its own shadow: hung from the top, or standing at the foot. */
+async function finish(item: Buffer, size: PictureSize): Promise<Buffer> {
+  const { width, height } = PICTURE_PIXELS[size];
   const { margin, shadow } = LAYOUTS[size];
   const room = roomIn(size);
   const { data, info } = await sharp(item)
@@ -496,27 +627,48 @@ async function finish(item: Buffer, size: OutfitPictureSize): Promise<Buffer> {
     .raw()
     .toBuffer({ resolveWithObject: true });
   const left = margin.left + Math.round((room.width - info.width) / 2);
+  const stands = 'underFeet' in shadow;
+  const top = stands ? height - margin.bottom - info.height : margin.top;
 
-  // The shadow is the item's own outline, moved, in one color.
+  // The shadow is in one color.
   const shade = Buffer.alloc(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     shade[i * 4] = SHADOW_COLOR.r;
     shade[i * 4 + 1] = SHADOW_COLOR.g;
     shade[i * 4 + 2] = SHADOW_COLOR.b;
   }
-  for (let y = 0; y < info.height; y++) {
-    const toY = y + margin.top + shadow.y;
-    if (toY >= height) break;
-    for (let x = 0; x < info.width; x++) {
-      const toX = x + left + shadow.x;
-      if (toX < 0 || toX >= width) continue;
-      shade[(toY * width + toX) * 4 + 3] = Math.round(
-        data[(y * info.width + x) * 4 + 3]! * shadow.opacity,
-      );
+  if (stands) {
+    // On the ground, a little wider than the feet and darkest between them.
+    const feet = feetOf(data, info);
+    const centerX = left + (feet.left + feet.right) / 2;
+    const centerY = top + info.height - margin.bottom * 0.1;
+    const reachX = (feet.right - feet.left) * 0.62;
+    const reachY = margin.bottom * 0.95;
+    for (let y = Math.ceil(centerY - reachY); y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const away = Math.hypot((x - centerX) / reachX, (y - centerY) / reachY);
+        if (away >= 1) continue;
+        shade[(y * width + x) * 4 + 3] = Math.round(
+          255 * shadow.underFeet * (1 - away),
+        );
+      }
+    }
+  } else {
+    // The item's own outline, moved.
+    for (let y = 0; y < info.height; y++) {
+      const toY = y + top + shadow.y;
+      if (toY >= height) break;
+      for (let x = 0; x < info.width; x++) {
+        const toX = x + left + shadow.x;
+        if (toX < 0 || toX >= width) continue;
+        shade[(toY * width + toX) * 4 + 3] = Math.round(
+          data[(y * info.width + x) * 4 + 3]! * shadow.opacity,
+        );
+      }
     }
   }
   const softShade = await sharp(shade, { raw: { width, height, channels: 4 } })
-    .blur(shadow.blur)
+    .blur(stands ? margin.bottom / 9 : shadow.blur)
     .png({ compressionLevel: 0 })
     .toBuffer();
 
@@ -534,9 +686,25 @@ async function finish(item: Buffer, size: OutfitPictureSize): Promise<Buffer> {
         input: data,
         raw: { width: info.width, height: info.height, channels: 4 },
         left,
-        top: margin.top,
+        top,
       },
     ])
     .webp({ quality: 82, alphaQuality: 90, smartSubsample: true })
     .toBuffer();
+}
+
+/** Where the item touches the ground: from its first column to its last, just above its foot. */
+function feetOf(
+  data: Buffer,
+  { width, height }: { width: number; height: number },
+): { left: number; right: number } {
+  let [left, right] = [width, 0];
+  for (let y = Math.floor(height * 0.96); y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3]! < 128) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+    }
+  }
+  return { left, right };
 }

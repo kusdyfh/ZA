@@ -171,18 +171,3 @@ export function placeByColor(hex: string | undefined): number {
   const fromPink = (hue * 60 + 70) % 360;
   return Math.floor(fromPink / 30) + darkness;
 }
-
-const ARABIC = /\p{Script=Arabic}/u;
-
-export function isArabicText(text: string): boolean {
-  return ARABIC.test(text);
-}
-
-/** Staff write names in both languages («زايرا / Zayra»); the part in the section's own language. */
-export function nameIn(name: string, isArabic: boolean): string {
-  const parts = name.split('/').map((part) => part.trim());
-  return (
-    parts.find((part) => part !== '' && isArabicText(part) === isArabic) ??
-    name.trim()
-  );
-}

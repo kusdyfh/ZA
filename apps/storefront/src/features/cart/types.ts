@@ -4,7 +4,10 @@ export interface CartLineItem {
   sku: string;
   unitPrice: number;
   quantity: number;
+  /** Before any discount. */
   lineTotal: number;
+  /** What comes off the line, such as for a doll bought with a scrub. Absent from an API older than that. */
+  discount?: number;
 }
 
 /** The priced, named shape only `GET /checkout/cart` returns (ADR 0022 §4). */
@@ -13,4 +16,14 @@ export interface CartView {
   currencyCode: string;
   items: CartLineItem[];
   subtotal: number;
+  /** All of the lines' discounts together. Absent, like `total`, from an API older than the discounts. */
+  discountTotal?: number;
+  total?: number;
+  /** As many more dolls would cost less, for the scrubs already in the cart. */
+  scrubsWithoutDoll?: number;
+}
+
+/** What the items cost, before delivery. */
+export function cartTotal(cart: Pick<CartView, 'subtotal' | 'total'>): number {
+  return cart.total ?? cart.subtotal;
 }

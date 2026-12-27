@@ -12,6 +12,7 @@ import type { ConfirmStockReservationUseCase } from '../../../inventory/applicat
 import type { ReleaseStockReservationUseCase } from '../../../inventory/application/use-cases/release-stock-reservation.use-case';
 import type { ShipmentRepository } from '../../../shipping/domain/repositories/shipment.repository';
 import type { QuoteShippingRateUseCase } from '../../../shipping/application/use-cases/quote-shipping-rate.use-case';
+import type { DollDiscountService } from '../../../dolls/application/doll-discount.service';
 import { InsufficientStockError } from '../../../inventory/domain/errors/inventory.errors';
 import {
   InvalidPhoneNumberError,
@@ -181,6 +182,7 @@ describe('PlaceOrderUseCase', () => {
   let releaseStockReservation: jest.Mocked<ReleaseStockReservationUseCase>;
   let quoteShippingRate: jest.Mocked<QuoteShippingRateUseCase>;
   let storeContext: { getCurrentStoreId: jest.Mock };
+  let dollDiscount: { on: jest.Mock };
   let useCase: PlaceOrderUseCase;
 
   beforeEach(() => {
@@ -247,6 +249,9 @@ describe('PlaceOrderUseCase', () => {
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
     };
+    dollDiscount = {
+      on: jest.fn().mockResolvedValue({ total: 0, perLine: [] }),
+    };
 
     useCase = new PlaceOrderUseCase(
       carts,
@@ -259,6 +264,7 @@ describe('PlaceOrderUseCase', () => {
       releaseStockReservation,
       quoteShippingRate,
       storeContext as never,
+      dollDiscount as unknown as DollDiscountService,
     );
   });
 
@@ -324,6 +330,47 @@ describe('PlaceOrderUseCase', () => {
     });
     expect(carts.clear).toHaveBeenCalledWith('cart-1');
     expect(result.status).toBe(ORDER_STATUS.CONFIRMED);
+  });
+
+  it("takes off what the order's doll costs less, before delivery is priced", async () => {
+    const scrub = buildProduct('prod-variant-1', 'Scrub Set', 60000);
+    const doll = buildProduct('prod-doll-1', 'ZA Doll', 25000);
+    carts.findOrCreateByToken.mockResolvedValue(
+      buildCart([buildCartItem('variant-1', 1), buildCartItem('doll-1', 2)]),
+    );
+    productVariants.findById.mockImplementation((_storeId, variantId) =>
+      Promise.resolve(buildVariant(variantId, variantId)),
+    );
+    products.findById.mockImplementation((_storeId, productId) =>
+      Promise.resolve(productId === doll.id ? doll : scrub),
+    );
+    createStockReservation.execute.mockResolvedValue(buildReservation('res-1'));
+    quoteShippingRate.execute.mockResolvedValue({
+      fee: 5000,
+      zoneId: 'zone-1',
+      estimatedDays: null,
+    });
+    dollDiscount.on.mockResolvedValue({ total: 7000, perLine: [0, 7000] });
+    orders.create.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
+    orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED));
+
+    await useCase.execute(VALID_INPUT);
+
+    expect(dollDiscount.on).toHaveBeenCalledWith([
+      { product: scrub, unitPrice: 60000, quantity: 1 },
+      { product: doll, unitPrice: 25000, quantity: 2 },
+    ]);
+    expect(quoteShippingRate.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ subtotal: 110000, discountTotal: 7000 }),
+    );
+    expect(orders.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subtotal: 110000,
+        discountTotal: 7000,
+        shippingFee: 5000,
+        total: 108000,
+      }),
+    );
   });
 
   it('links the order to the customer placing it', async () => {

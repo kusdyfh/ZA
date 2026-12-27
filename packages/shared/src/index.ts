@@ -12,3 +12,5 @@ export * from './instagram-framing';
 export * from './brand-story';
 export * from './store-contact';
 export * from './collaboration';
+export * from './bilingual-name';
+export * from './dolls';

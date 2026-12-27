@@ -10,9 +10,8 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { Check, Info, ShoppingBag } from 'lucide-react';
-import { cn, type HomepageTexts } from '@za/shared';
+import { cn, nameIn, type HomepageTexts } from '@za/shared';
 import { priceOf, type PackedPiece } from './contents';
-import { nameIn } from './outfits';
 import type { Box } from './use-box';
 import type { BoxWords } from './words';
 

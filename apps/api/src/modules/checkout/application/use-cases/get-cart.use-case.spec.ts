@@ -2,6 +2,7 @@ import { GetCartUseCase } from './get-cart.use-case';
 import type { CartRepository } from '../../domain/repositories/cart.repository';
 import type { ProductVariantRepository } from '../../../catalog/domain/repositories/product-variant.repository';
 import type { ProductRepository } from '../../../catalog/domain/repositories/product.repository';
+import type { DollDiscountService } from '../../../dolls/application/doll-discount.service';
 import type { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import { Cart } from '../../domain/entities/cart.entity';
 import { ProductVariant } from '../../../catalog/domain/entities/product-variant.entity';
@@ -78,6 +79,7 @@ describe('GetCartUseCase', () => {
   let productVariants: jest.Mocked<ProductVariantRepository>;
   let products: jest.Mocked<ProductRepository>;
   let storeContext: StoreContext;
+  let dollDiscount: { on: jest.Mock };
   let useCase: GetCartUseCase;
 
   beforeEach(() => {
@@ -113,11 +115,21 @@ describe('GetCartUseCase', () => {
     storeContext = {
       getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
     } as unknown as StoreContext;
+    dollDiscount = {
+      on: jest.fn((lines: unknown[]) =>
+        Promise.resolve({
+          total: 0,
+          perLine: lines.map(() => 0),
+          scrubsWithoutDoll: 0,
+        }),
+      ),
+    };
     useCase = new GetCartUseCase(
       carts,
       productVariants,
       products,
       storeContext,
+      dollDiscount as unknown as DollDiscountService,
     );
   });
 
@@ -138,6 +150,8 @@ describe('GetCartUseCase', () => {
       }),
     );
     expect(result.subtotal).toBe(78000);
+    expect(result.discountTotal).toBe(0);
+    expect(result.total).toBe(78000);
     expect(result.currencyCode).toBe('IQD');
   });
 
@@ -173,5 +187,30 @@ describe('GetCartUseCase', () => {
 
     expect(result.items).toEqual([]);
     expect(result.subtotal).toBe(0);
+  });
+
+  it("takes off what the cart's doll costs less, and says on which line", async () => {
+    const product = buildProduct();
+    carts.findOrCreateByToken.mockResolvedValue(buildCart());
+    productVariants.findById.mockResolvedValue(buildVariant());
+    products.findById.mockResolvedValue(product);
+    dollDiscount.on.mockResolvedValue({
+      total: 5000,
+      perLine: [5000],
+      scrubsWithoutDoll: 1,
+    });
+
+    const result = await useCase.execute({ guestToken: 'guest-token-abc' });
+
+    expect(dollDiscount.on).toHaveBeenCalledWith([
+      { product, unitPrice: 39000, quantity: 2 },
+    ]);
+    expect(result).toMatchObject({
+      items: [{ unitPrice: 39000, lineTotal: 78000, discount: 5000 }],
+      subtotal: 78000,
+      discountTotal: 5000,
+      total: 73000,
+      scrubsWithoutDoll: 1,
+    });
   });
 });

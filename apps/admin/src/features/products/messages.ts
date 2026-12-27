@@ -155,6 +155,7 @@ export const productMessages = defineMessages(
         TEN_PRODUCTS_SHOWCASE: 'Pack Your Box',
         ZA_EDIT_BOOK: 'The Book (ZA Edit)',
         DOLL_DRESS_UP: 'Doll Dress-Up',
+        DOLL_CABINET: 'Doll Cabinet (for the dolls only)',
       },
       // Form checks
       nameRequired: 'Name is required',
@@ -478,6 +479,7 @@ export const productMessages = defineMessages(
         TEN_PRODUCTS_SHOWCASE: 'رتّبي صندوقك',
         ZA_EDIT_BOOK: 'الكتاب (ZA Edit)',
         DOLL_DRESS_UP: 'تلبيس الدمية',
+        DOLL_CABINET: 'خزانة الدمى (للدمى فقط)',
       },
       nameRequired: 'الاسم مطلوب',
       skuRequired: 'رمز المنتج مطلوب',

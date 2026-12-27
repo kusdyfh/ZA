@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { cn } from '@za/shared';
 import { MARKS } from './airborne-outfit';
 import type { PackedPiece } from './contents';
-import { OUTFIT_PICTURE_PIXELS, outfitPictureUrl } from './outfit-photos';
+import { PICTURE_PIXELS, pictureUrl } from './outfit-photos';
 import { OutfitShape } from './outfit-shape';
 import type { Outfit } from './outfits';
 import { OUTFIT_HEIGHT, OUTFIT_WIDTH, PLACES, type Place } from './places';
@@ -116,7 +116,7 @@ function PackedOutfit({
 
   const isLying = place !== null && (isLoaded || isMissing);
   const { left, top, turn, scale } = place ?? lastPlace;
-  const { width, height } = OUTFIT_PICTURE_PIXELS.box;
+  const { width, height } = PICTURE_PIXELS.box;
   const picture = {
     style: {
       transform: isLying ? 'none' : 'translateY(-14%) scale(1.05)',
@@ -153,7 +153,7 @@ function PackedOutfit({
         <OutfitShape size="box" hex={color?.hex} {...picture} />
       ) : (
         <Image
-          src={outfitPictureUrl('box', photos)}
+          src={pictureUrl('box', photos)}
           width={width}
           height={height}
           alt=""

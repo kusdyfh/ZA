@@ -5,6 +5,8 @@ import { Coffee, GraduationCap, Moon } from 'lucide-react';
 import { ErrorState, Skeleton } from '@za/ui';
 import { cn, formatCurrency } from '@za/shared';
 import { useColorsQuery } from '@/features/colors/api';
+import { PriceWithScrub } from '@/features/dolls/price-with-scrub';
+import { TwinCard } from '@/features/dolls/twin-offer';
 import { useProductDetailQuery } from '@/features/products/api';
 import { PRODUCT_PHOTO_ASPECT } from '@/features/products/photo-frame';
 import { getProductPricing } from '@/features/products/pricing';
@@ -63,6 +65,7 @@ export function ProductDetailContent({ slug }: { slug: string }) {
       ),
     [colorsPage],
   );
+  const selectedColorId = pickedColorId ?? data?.variants[0]?.colorId ?? null;
 
   if (isLoading) {
     return (
@@ -89,7 +92,6 @@ export function ProductDetailContent({ slug }: { slug: string }) {
   }
 
   const { product, variants, media } = data;
-  const selectedColorId = pickedColorId ?? variants[0]?.colorId ?? null;
   const pricing = getProductPricing(product);
 
   return (
@@ -154,6 +156,7 @@ export function ProductDetailContent({ slug }: { slug: string }) {
                 </span>
               )}
             </div>
+            <PriceWithScrub slug={slug} colorId={selectedColorId} />
 
             {product.shortDescription && (
               <p
@@ -170,7 +173,21 @@ export function ProductDetailContent({ slug }: { slug: string }) {
                 colorNotes={data.colorNotes}
                 selectedColorId={selectedColorId}
                 onSelectColor={setPickedColorId}
-              />
+              >
+                <TwinCard
+                  slug={slug}
+                  color={
+                    selectedColorId
+                      ? {
+                          id: selectedColorId,
+                          hex: colorsPage?.data.find(
+                            ({ id }) => id === selectedColorId,
+                          )?.hexCode,
+                        }
+                      : null
+                  }
+                />
+              </AddToCartForm>
             </div>
           </div>
         </div>

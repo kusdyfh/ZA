@@ -357,6 +357,42 @@ describe('CheckoutPage', () => {
     });
   });
 
+  it('takes a discount off before the delivery is priced and added', () => {
+    useCartQueryMock.mockReturnValue({
+      data: {
+        ...CART,
+        items: [
+          { ...CART.items[0], lineTotal: 60000, quantity: 1, discount: 0 },
+          {
+            variantId: 'v2',
+            productName: 'Doll',
+            quantity: 1,
+            lineTotal: 25000,
+            discount: 5000,
+          },
+        ],
+        subtotal: 85000,
+        discountTotal: 5000,
+        total: 80000,
+      },
+      isLoading: false,
+    });
+    render(<CheckoutPage />);
+
+    const amountOf = (label: string) =>
+      screen
+        .getByText(label)
+        .parentElement!.textContent.replace(label, '')
+        .replace(/\u00a0/g, ' ');
+    expect(amountOf('Subtotal')).toBe('IQD 85,000');
+    expect(amountOf('Discount')).toBe('−IQD 5,000');
+    expect(amountOf('Total')).toBe('IQD 85,000');
+    expect(amountOf('Doll × 1')).toBe(
+      'Before the discount: IQD 25,000IQD 20,000',
+    );
+    expect(useAutoShippingMethodMock).toHaveBeenCalledWith('', 80000);
+  });
+
   it('offers Cash on Delivery only', () => {
     render(<CheckoutPage />);
     expect(screen.getByLabelText('Cash on Delivery')).toBeChecked();

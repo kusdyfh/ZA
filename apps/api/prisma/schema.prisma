@@ -337,6 +337,7 @@ model Store {
   instagramPosts  InstagramPost[]
 
   collaborationRequests CollaborationRequest[]
+  dollSettings          DollSettings?
 
   @@map("stores")
 }
@@ -358,6 +359,7 @@ enum ProductPlacement {
   TEN_PRODUCTS_SHOWCASE
   ZA_EDIT_BOOK
   DOLL_DRESS_UP
+  DOLL_CABINET
 }
 
 /// Self-referential tree, max depth 3 (root=0, 1, 2) — enforced at the
@@ -1511,6 +1513,22 @@ model CollaborationRequest {
   @@unique([storeId, email, platform, username])
   @@index([storeId, status, requestedAt])
   @@map("collaboration_requests")
+}
+
+/// The words around the dolls (their homepage cabinet, their prescriptions,
+/// the offer beside a scrub) and what a doll bought with a scrub costs less,
+/// set on the admin's Dolls page. One row per store, holding them as last
+/// saved (see @za/shared's dolls.ts). No row means the default words and no
+/// discount.
+model DollSettings {
+  id        String   @id @default(cuid())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId   String   @unique
+  settings  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("doll_settings")
 }
 
 // ---------------------------------------------------------------------------

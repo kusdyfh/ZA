@@ -10,6 +10,23 @@ describe('PrismaProductOptionsRepository (integration)', () => {
   let categoryId: string;
   const ids: Record<string, string> = {};
 
+  /** A warehouse of the store with so many of a piece in it. */
+  async function stock(
+    variantId: string,
+    quantity: number,
+    isDefault: boolean,
+  ): Promise<string> {
+    const warehouse =
+      (await prisma.warehouse.findFirst({ where: { storeId, isDefault } })) ??
+      (await prisma.warehouse.create({
+        data: { storeId, name: 'W', code: randomUUID(), isDefault },
+      }));
+    await prisma.variantStock.create({
+      data: { variantId, warehouseId: warehouse.id, quantity },
+    });
+    return warehouse.id;
+  }
+
   async function addProduct(name: string, store = storeId): Promise<string> {
     const product = await prisma.product.create({
       data: {
@@ -111,6 +128,9 @@ describe('PrismaProductOptionsRepository (integration)', () => {
 
   afterAll(async () => {
     const stores = { storeId: { in: [storeId, otherStoreId] } };
+    await prisma.stockReservation.deleteMany({ where: { variant: stores } });
+    await prisma.variantStock.deleteMany({ where: { variant: stores } });
+    await prisma.warehouse.deleteMany({ where: stores });
     await prisma.productVariant.deleteMany({ where: stores });
     await prisma.product.deleteMany({ where: stores });
     await prisma.color.deleteMany({ where: stores });
@@ -151,6 +171,37 @@ describe('PrismaProductOptionsRepository (integration)', () => {
     ]);
     expect(options!.colorNotes).toEqual([
       { colorId: ids.pink, note: 'طلب مسبق' },
+    ]);
+  });
+
+  it('says which pieces can be bought now', async () => {
+    const variants = await prisma.productVariant.findMany({
+      where: { productId: ids.full! },
+      orderBy: { sku: 'asc' },
+    });
+    const [held, free, elsewhere] = variants.map((variant) => variant.id);
+    const warehouseId = await stock(held!, 1, true);
+    await stock(free!, 2, true);
+    await stock(elsewhere!, 5, false);
+    await prisma.stockReservation.createMany({
+      data: [
+        // The only one is in someone's checkout; of the two, one is.
+        { variantId: held!, quantity: 1, status: 'ACTIVE' as const },
+        { variantId: free!, quantity: 1, status: 'ACTIVE' as const },
+        { variantId: free!, quantity: 9, status: 'RELEASED' as const },
+      ].map((reservation) => ({
+        ...reservation,
+        warehouseId,
+        cartId: 'cart',
+        expiresAt: new Date(Date.now() + 60_000),
+      })),
+    });
+
+    const [options] = await repository.listByProducts(storeId, [ids.full!]);
+    expect(options!.variants.map((variant) => variant.inStock)).toEqual([
+      false,
+      true,
+      false,
     ]);
   });
 

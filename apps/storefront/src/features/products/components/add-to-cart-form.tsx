@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, QuantityStepper, useToast } from '@za/ui';
 import { ApiError } from '@/lib/api/client';
 import { useCartToken } from '@/lib/cart/use-cart-token';
@@ -20,6 +20,8 @@ export interface AddToCartFormProps {
   /** Controlled color, so the gallery can follow it. Uncontrolled when omitted. */
   selectedColorId?: string | null;
   onSelectColor?: (colorId: string) => void;
+  /** Shown over the button, such as the doll offered with a scrub. */
+  children?: ReactNode;
 }
 
 export function AddToCartForm({
@@ -27,6 +29,7 @@ export function AddToCartForm({
   colorNotes = [],
   selectedColorId: controlledColorId,
   onSelectColor,
+  children,
 }: AddToCartFormProps) {
   const cartToken = useCartToken();
   const { open } = useCartDrawer();
@@ -107,6 +110,7 @@ export function AddToCartForm({
         onSelectColor={handleSelectColor}
         onSelectSize={setSelectedSizeId}
       />
+      {children}
       <div className="flex items-center gap-4">
         <QuantityStepper value={quantity} onChange={setQuantity} />
         <Button

@@ -4,6 +4,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { OrdersModule } from '../orders/orders.module';
 import { ShippingModule } from '../shipping/shipping.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { DollsModule } from '../dolls/dolls.module';
 import { CART_REPOSITORY } from './domain/repositories/cart.repository';
 import { PrismaCartRepository } from './infrastructure/repositories/prisma-cart.repository';
 
@@ -29,7 +30,9 @@ import { CartController } from './http/cart.controller';
  * Epic 12 (ADR 0026/0027) adds `ShippingModule` (rate quoting, both COD
  * and CARD checkout need it before totals can be computed) and
  * `PaymentsModule` (`InitiateCardCheckoutUseCase` needs the payment
- * session repository + provider registry for the CARD path).
+ * session repository + provider registry for the CARD path). `DollsModule`
+ * says what a doll bought with a scrub costs less, for the cart and for both
+ * ways of ordering.
  */
 const REPOSITORY_PROVIDERS = [
   { provide: CART_REPOSITORY, useClass: PrismaCartRepository },
@@ -51,6 +54,7 @@ const USE_CASE_PROVIDERS = [
     OrdersModule,
     ShippingModule,
     PaymentsModule,
+    DollsModule,
   ],
   controllers: [CartController],
   providers: [...REPOSITORY_PROVIDERS, ...USE_CASE_PROVIDERS],

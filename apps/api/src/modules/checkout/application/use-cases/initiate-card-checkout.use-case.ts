@@ -1,11 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { StoreContext } from '../../../../infrastructure/store/store-context.service';
-import { CART_REPOSITORY, type CartRepository } from '../../domain/repositories/cart.repository';
+import {
+  CART_REPOSITORY,
+  type CartRepository,
+} from '../../domain/repositories/cart.repository';
 import {
   PRODUCT_VARIANT_REPOSITORY,
   type ProductVariantRepository,
 } from '../../../catalog/domain/repositories/product-variant.repository';
-import { PRODUCT_REPOSITORY, type ProductRepository } from '../../../catalog/domain/repositories/product.repository';
+import {
+  PRODUCT_REPOSITORY,
+  type ProductRepository,
+} from '../../../catalog/domain/repositories/product.repository';
 import { CreateStockReservationUseCase } from '../../../inventory/application/use-cases/create-stock-reservation.use-case';
 import { ReleaseStockReservationUseCase } from '../../../inventory/application/use-cases/release-stock-reservation.use-case';
 import { InsufficientStockError } from '../../../inventory/domain/errors/inventory.errors';
@@ -22,8 +28,15 @@ import {
   type PaymentProviderRegistry,
 } from '../../../payments/domain/ports/payment-provider.port';
 import { QuoteShippingRateUseCase } from '../../../shipping/application/use-cases/quote-shipping-rate.use-case';
+import {
+  DollDiscountService,
+  type PricedLine,
+} from '../../../dolls/application/doll-discount.service';
 import type { PendingOrderSnapshot } from '../../../payments/domain/entities/pending-order-snapshot';
-import { EmptyCartError, ItemUnavailableAtCheckoutError } from '../../domain/errors/checkout.errors';
+import {
+  EmptyCartError,
+  ItemUnavailableAtCheckoutError,
+} from '../../domain/errors/checkout.errors';
 
 const CARD_SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes — comfortably longer than a Stripe Checkout Session's own default expiry.
 
@@ -67,18 +80,28 @@ export interface InitiateCardCheckoutResult {
 export class InitiateCardCheckoutUseCase {
   constructor(
     @Inject(CART_REPOSITORY) private readonly carts: CartRepository,
-    @Inject(PRODUCT_VARIANT_REPOSITORY) private readonly productVariants: ProductVariantRepository,
+    @Inject(PRODUCT_VARIANT_REPOSITORY)
+    private readonly productVariants: ProductVariantRepository,
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
-    @Inject(PAYMENT_SESSION_REPOSITORY) private readonly paymentSessions: PaymentSessionRepository,
-    @Inject(PAYMENT_PROVIDER_REGISTRY) private readonly providers: PaymentProviderRegistry,
+    @Inject(PAYMENT_SESSION_REPOSITORY)
+    private readonly paymentSessions: PaymentSessionRepository,
+    @Inject(PAYMENT_PROVIDER_REGISTRY)
+    private readonly providers: PaymentProviderRegistry,
     private readonly createStockReservation: CreateStockReservationUseCase,
     private readonly releaseStockReservation: ReleaseStockReservationUseCase,
     private readonly quoteShippingRate: QuoteShippingRateUseCase,
     private readonly storeContext: StoreContext,
+    private readonly dollDiscount: DollDiscountService,
   ) {}
 
-  async execute(input: InitiateCardCheckoutInput): Promise<InitiateCardCheckoutResult> {
-    OrderPolicy.assertValidContactInfo({ name: input.customerName, email: input.customerEmail, phone: input.customerPhone });
+  async execute(
+    input: InitiateCardCheckoutInput,
+  ): Promise<InitiateCardCheckoutResult> {
+    OrderPolicy.assertValidContactInfo({
+      name: input.customerName,
+      email: input.customerEmail,
+      phone: input.customerPhone,
+    });
     OrderPolicy.assertValidShippingAddress({
       fullName: input.shippingFullName,
       phone: input.shippingPhone,
@@ -90,19 +113,28 @@ export class InitiateCardCheckoutUseCase {
     });
 
     const storeId = await this.storeContext.getCurrentStoreId();
-    const cart = await this.carts.findOrCreateByToken(storeId, input.guestToken);
+    const cart = await this.carts.findOrCreateByToken(
+      storeId,
+      input.guestToken,
+    );
     if (cart.isEmpty) {
       throw new EmptyCartError();
     }
 
     const orderItems: CreateOrderItemData[] = [];
+    const pricedLines: PricedLine[] = [];
     const createdReservationIds: string[] = [];
     let subtotal = 0;
     let currencyCode = 'IQD';
 
     for (const item of cart.items) {
-      const variant = await this.productVariants.findById(storeId, item.variantId);
-      const product = variant ? await this.products.findById(storeId, variant.productId) : null;
+      const variant = await this.productVariants.findById(
+        storeId,
+        item.variantId,
+      );
+      const product = variant
+        ? await this.products.findById(storeId, variant.productId)
+        : null;
       if (!variant || !product) {
         continue;
       }
@@ -124,7 +156,8 @@ export class InitiateCardCheckoutUseCase {
       }
       createdReservationIds.push(reservationId);
 
-      const effectivePrice = variant.priceOverride ?? product.discountPrice ?? product.price;
+      const effectivePrice =
+        variant.priceOverride ?? product.discountPrice ?? product.price;
       currencyCode = effectivePrice.currency;
       const unitPrice = effectivePrice.toNumber();
       const lineTotal = Math.round(unitPrice * item.quantity * 100) / 100;
@@ -139,18 +172,24 @@ export class InitiateCardCheckoutUseCase {
         quantity: item.quantity,
         lineTotal,
       });
+      pricedLines.push({ product, unitPrice, quantity: item.quantity });
     }
 
+    const { total: discountTotal } = await this.dollDiscount.on(pricedLines);
     const rateQuote = await this.quoteShippingRate.execute({
       governorate: input.shippingGovernorate,
       methodId: input.shippingMethodId,
       subtotal,
-      discountTotal: 0,
+      discountTotal,
     });
     const shippingFee = rateQuote.fee;
-    const discountTotal = 0;
     const taxTotal = 0;
-    const total = OrderPolicy.computeTotal({ subtotal, discountTotal, shippingFee, taxTotal });
+    const total = OrderPolicy.computeTotal({
+      subtotal,
+      discountTotal,
+      shippingFee,
+      taxTotal,
+    });
 
     const pendingOrderSnapshot: PendingOrderSnapshot = {
       storeId,
@@ -201,7 +240,10 @@ export class InitiateCardCheckoutUseCase {
       cancelUrl: input.cancelUrl,
     });
 
-    return { checkoutUrl: providerSession.checkoutUrl, paymentSessionId: session.id };
+    return {
+      checkoutUrl: providerSession.checkoutUrl,
+      paymentSessionId: session.id,
+    };
   }
 
   private async releaseAll(reservationIds: string[]): Promise<void> {

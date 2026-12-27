@@ -5,6 +5,8 @@ export const PRODUCT_PLACEMENT = {
   TEN_PRODUCTS_SHOWCASE: 'TEN_PRODUCTS_SHOWCASE',
   ZA_EDIT_BOOK: 'ZA_EDIT_BOOK',
   DOLL_DRESS_UP: 'DOLL_DRESS_UP',
+  /** Makes the product a doll: see DollsModule. */
+  DOLL_CABINET: 'DOLL_CABINET',
 } as const;
 
 export type ProductPlacementValue =

@@ -1,8 +1,10 @@
 import {
+  isPictureSize,
   joinPhotoNames,
   MAX_PHOTOS,
-  outfitPictureUrl,
   photoNameOf,
+  PICTURE_PIXELS,
+  pictureUrl,
   readPhotoNames,
 } from './outfit-photos';
 
@@ -15,7 +17,7 @@ describe('outfit pictures’ addresses', () => {
       photoNameOf(`https://api.example.com/uploads/products/${NAME}`),
     ).toBe(NAME);
     expect(photoNameOf(`/uploads/products/${NAME}`)).toBe(NAME);
-    expect(outfitPictureUrl('rail', joinPhotoNames([NAME, OTHER]))).toBe(
+    expect(pictureUrl('rail', joinPhotoNames([NAME, OTHER]))).toBe(
       `/cutouts/v1/rail/${NAME}~${OTHER}`,
     );
   });
@@ -27,6 +29,14 @@ describe('outfit pictures’ addresses', () => {
     ]);
     const many = Array<string>(MAX_PHOTOS + 3).fill(NAME);
     expect(readPhotoNames(joinPhotoNames(many))).toHaveLength(MAX_PHOTOS);
+  });
+
+  it('know their own sizes', () => {
+    expect(['rail', 'box', 'shelf', 'doll'].every(isPictureSize)).toBe(true);
+    expect(['huge', '', 'toString'].some(isPictureSize)).toBe(false);
+    // So the small picture of a doll can wait in the large one's place.
+    const { shelf, doll } = PICTURE_PIXELS;
+    expect(doll).toEqual({ width: shelf.width * 2, height: shelf.height * 2 });
   });
 
   it.each([

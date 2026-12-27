@@ -1,7 +1,7 @@
 import type { SVGAttributes } from 'react';
 import type { OutfitPictureSize } from './outfit-photos';
 
-/** The part of the drawing each picture shows (OUTFIT_PICTURE_PIXELS). */
+/** The part of the drawing each picture shows (PICTURE_PIXELS). */
 const VIEW: Record<OutfitPictureSize, string> = {
   rail: '0 0 246 420',
   box: '28 2 190 257',

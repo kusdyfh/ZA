@@ -11,6 +11,10 @@ import {
 } from '@/features/products/api';
 import { boxProductsQueryOptions } from '@/features/box/api';
 import { brandStoryQueryOptions } from '@/features/cms/brand-story';
+import {
+  dollSettingsQueryOptions,
+  dollsQueryOptions,
+} from '@/features/dolls/api';
 import { homepageTextsQueryOptions } from '@/features/cms/homepage-texts';
 import { instagramPostsQueryOptions } from '@/features/cms/instagram-posts';
 import { buildMetadata, SITE_URL } from '@/lib/seo';
@@ -40,6 +44,9 @@ export default async function HomePage() {
     queryClient.prefetchQuery(instagramPostsQueryOptions()),
     // And the outfits on the rail, so they are there with the page.
     queryClient.prefetchQuery(boxProductsQueryOptions()),
+    // And the dolls in their cabinet, with what is written for them.
+    queryClient.prefetchQuery(dollsQueryOptions()),
+    queryClient.prefetchQuery(dollSettingsQueryOptions()),
   ]);
 
   return (

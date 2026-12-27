@@ -18,6 +18,8 @@ const useOrderConfirmationQueryMock = useOrderConfirmationQuery as jest.Mock;
 const ORDER = {
   id: 'order-1',
   orderNumber: 'ORD-1',
+  shippingFee: 5000,
+  discountTotal: 0,
   total: 50000,
   currencyCode: 'IQD',
   items: [
@@ -43,6 +45,25 @@ describe('OrderConfirmationPage', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Track your order' }));
     expect(pushMock).toHaveBeenCalledWith('/account/orders/order-1');
+  });
+
+  it('shows what makes the total differ from its lines', () => {
+    const amountOf = (label: string) =>
+      screen.getByText(label).nextSibling?.textContent?.replace(/\u00a0/g, ' ');
+    useOrderConfirmationQueryMock.mockReturnValue({
+      data: { ...ORDER, discountTotal: 2500, total: 47500 },
+    });
+    const { rerender } = render(<OrderConfirmationPage />);
+    expect(amountOf('Delivery')).toBe('IQD 5,000');
+    expect(amountOf('Discount')).toBe('−IQD 2,500');
+    expect(amountOf('Total')).toBe('IQD 47,500');
+
+    useOrderConfirmationQueryMock.mockReturnValue({
+      data: { ...ORDER, shippingFee: 0, total: 45000 },
+    });
+    rerender(<OrderConfirmationPage />);
+    expect(screen.queryByText('Delivery')).not.toBeInTheDocument();
+    expect(screen.queryByText('Discount')).not.toBeInTheDocument();
   });
 
   it('points to My orders when the confirmation is no longer in this session', async () => {

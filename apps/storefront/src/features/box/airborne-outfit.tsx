@@ -3,8 +3,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Point } from './carry';
 import {
-  OUTFIT_PICTURE_PIXELS,
-  outfitPictureUrl,
+  PICTURE_PIXELS,
+  pictureUrl,
   type OutfitPictureSize,
 } from './outfit-photos';
 import { OutfitShape } from './outfit-shape';
@@ -44,7 +44,7 @@ export interface Hand {
   fold: number;
 }
 
-const { rail: HANGING, box: FOLDED } = OUTFIT_PICTURE_PIXELS;
+const { rail: HANGING, box: FOLDED } = PICTURE_PIXELS;
 const FOLDED_RATIO = FOLDED.height / FOLDED.width;
 /**
  * The folded picture's width, in widths of the hanging one, when both show the
@@ -342,8 +342,8 @@ function Picture({
     // Already asked for in both sizes, so nothing is left for next/image to do.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={outfitPictureUrl(size, photos)}
-      {...OUTFIT_PICTURE_PIXELS[size]}
+      src={pictureUrl(size, photos)}
+      {...PICTURE_PIXELS[size]}
       alt=""
       decoding="sync"
       draggable={false}

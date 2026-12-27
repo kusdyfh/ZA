@@ -34,6 +34,10 @@ import type { PaymentMethodValue } from '../../../orders/domain/constants/paymen
 import { OrderPolicy } from '../../../orders/domain/policies/order-policy';
 import { QuoteShippingRateUseCase } from '../../../shipping/application/use-cases/quote-shipping-rate.use-case';
 import {
+  DollDiscountService,
+  type PricedLine,
+} from '../../../dolls/application/doll-discount.service';
+import {
   SHIPMENT_REPOSITORY,
   type ShipmentRepository,
 } from '../../../shipping/domain/repositories/shipment.repository';
@@ -77,8 +81,9 @@ const SYSTEM_ACTOR = { actorId: null, actorType: ActorType.SYSTEM };
  *    reservation already created in this attempt (compensating action)
  *    and surfaces exactly which item is affected.
  * 3. Snapshot pricing/name/SKU from Catalog's *current* state (never the
- *    cart's possibly-stale view) and create the `Order` (PENDING, with
- *    its first timeline row) in one transaction.
+ *    cart's possibly-stale view), take off what a doll bought with a scrub
+ *    costs less, and create the `Order` (PENDING, with its first timeline
+ *    row) in one transaction.
  * 4. Only `COD` is processable end-to-end this epic — auto-confirm
  *    immediately: confirm every reservation (decrementing real stock via
  *    a SALE movement) and transition the order to `CONFIRMED`,
@@ -99,6 +104,7 @@ export class PlaceOrderUseCase {
     private readonly releaseStockReservation: ReleaseStockReservationUseCase,
     private readonly quoteShippingRate: QuoteShippingRateUseCase,
     private readonly storeContext: StoreContext,
+    private readonly dollDiscount: DollDiscountService,
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<Order> {
@@ -139,6 +145,7 @@ export class PlaceOrderUseCase {
     }
 
     const orderItems: CreateOrderItemData[] = [];
+    const pricedLines: PricedLine[] = [];
     const createdReservationIds: string[] = [];
     let subtotal = 0;
     let currencyCode = 'IQD';
@@ -188,9 +195,10 @@ export class PlaceOrderUseCase {
         quantity: item.quantity,
         lineTotal,
       });
+      pricedLines.push({ product, unitPrice, quantity: item.quantity });
     }
 
-    const discountTotal = 0;
+    const { total: discountTotal } = await this.dollDiscount.on(pricedLines);
     const taxTotal = 0;
     // Epic 12 (ADR 0027) — replaces the old hardcoded STANDARD_SHIPPING_FEE
     // constant with a real rate lookup; also enforces "checkout blocks

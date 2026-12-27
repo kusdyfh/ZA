@@ -1,10 +1,10 @@
 /** @jest-environment node */
-import { drawOutfit } from '@/features/box/cut-out';
+import { drawPicture } from '@/features/box/cut-out';
 import { API_BASE_URL } from '@/lib/config';
 import { GET } from './route';
 
-jest.mock('@/features/box/cut-out', () => ({ drawOutfit: jest.fn() }));
-const draw = jest.mocked(drawOutfit);
+jest.mock('@/features/box/cut-out', () => ({ drawPicture: jest.fn() }));
+const draw = jest.mocked(drawPicture);
 
 let lastPhoto = 0;
 /** A photo no other test has asked for, since the route keeps its pictures. */
@@ -44,7 +44,13 @@ describe('GET /cutouts/v1/<size>/<photos>', () => {
     );
 
     await get('rail', photo);
-    expect(draw).toHaveBeenCalledTimes(2);
+    await get('shelf', photo);
+    expect(draw).toHaveBeenCalledTimes(3);
+    expect(draw).toHaveBeenLastCalledWith(
+      [photo],
+      'shelf',
+      expect.any(Function),
+    );
   });
 
   it('answers only for its own pictures', async () => {

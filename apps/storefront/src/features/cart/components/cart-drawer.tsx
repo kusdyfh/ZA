@@ -12,6 +12,7 @@ import {
   useUpdateCartItemMutation,
 } from '../api';
 import type { CartLineItem } from '../types';
+import { DiscountRows, LineTotal } from './discounts';
 
 export function CartDrawer() {
   const router = useRouter();
@@ -102,10 +103,8 @@ export function CartDrawer() {
                   </button>
                 </div>
               </div>
-              <p className="text-brand-ink text-sm font-medium dark:text-neutral-50">
-                {formatCurrency(item.lineTotal, {
-                  currency: cart?.currencyCode,
-                })}
+              <p className="text-brand-ink text-end text-sm font-medium dark:text-neutral-50">
+                <LineTotal item={item} currency={cart?.currencyCode} />
               </p>
             </li>
           ))}
@@ -119,6 +118,10 @@ export function CartDrawer() {
               {formatCurrency(cart.subtotal, { currency: cart.currencyCode })}
             </span>
           </div>
+          <DiscountRows
+            cart={cart}
+            className="text-brand-ink flex justify-between text-sm font-semibold dark:text-neutral-50"
+          />
           <Button
             onClick={() => goTo('/checkout')}
             className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"

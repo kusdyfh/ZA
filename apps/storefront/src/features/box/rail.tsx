@@ -2,11 +2,11 @@
 
 import { useState, type PointerEvent } from 'react';
 import Image from 'next/image';
-import { cn } from '@za/shared';
+import { cn, nameIn } from '@za/shared';
 import { useDragScroll } from '@/components/brand/use-drag-scroll';
-import { OUTFIT_PICTURE_PIXELS, outfitPictureUrl } from './outfit-photos';
+import { PICTURE_PIXELS, pictureUrl } from './outfit-photos';
 import { OutfitShape } from './outfit-shape';
-import { nameIn, type Outfit, type RailOutfit } from './outfits';
+import type { Outfit, RailOutfit } from './outfits';
 import type { BoxWords } from './words';
 
 /**
@@ -168,8 +168,8 @@ function RailPicture({
   return (
     <Image
       data-hanger={id}
-      src={outfitPictureUrl('rail', photos)}
-      {...OUTFIT_PICTURE_PIXELS.rail}
+      src={pictureUrl('rail', photos)}
+      {...PICTURE_PIXELS.rail}
       alt=""
       unoptimized
       draggable={false}
@@ -217,5 +217,5 @@ const asked = new Set<string>();
 function preloadPicture(photos: string) {
   if (asked.has(photos)) return;
   asked.add(photos);
-  new window.Image().src = outfitPictureUrl('box', photos);
+  new window.Image().src = pictureUrl('box', photos);
 }

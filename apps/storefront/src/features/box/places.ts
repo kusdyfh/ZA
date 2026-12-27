@@ -1,4 +1,4 @@
-import { OUTFIT_PICTURE_PIXELS } from './outfit-photos';
+import { PICTURE_PIXELS } from './outfit-photos';
 
 /** Where an outfit lies, in hundredths of the box's inside, and how it is turned. */
 export interface Place {
@@ -12,8 +12,7 @@ export interface Place {
 export const OUTFIT_WIDTH = 66;
 /** The same share of the box's height (its inside is 1034 by 1102 units). */
 export const OUTFIT_HEIGHT =
-  (OUTFIT_WIDTH *
-    (OUTFIT_PICTURE_PIXELS.box.height / OUTFIT_PICTURE_PIXELS.box.width)) /
+  (OUTFIT_WIDTH * (PICTURE_PIXELS.box.height / PICTURE_PIXELS.box.width)) /
   (1102 / 1034);
 
 /**

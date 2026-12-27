@@ -11,6 +11,8 @@ export interface ProductOptions {
     colorId: string | null;
     sizeId: string | null;
     priceOverride: Money | null;
+    /** Whether one can be bought now: in the default warehouse and not held for another order. */
+    inStock: boolean;
   }>;
   /** The colors those variants come in, each once. */
   colors: Array<{ id: string; name: string; hexCode: string }>;

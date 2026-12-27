@@ -32,6 +32,8 @@ import { useCustomerAuth } from '@/lib/auth/auth-context';
 import { CHECKOUT_SIGN_IN_PATH } from '@/lib/auth/return-to';
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
+import { DiscountRow, LineTotal } from '@/features/cart/components/discounts';
+import { cartTotal } from '@/features/cart/types';
 import { useAddressesQuery } from '@/features/addresses/api';
 import type { Address } from '@/features/addresses/types';
 import { usePlaceOrderMutation } from '@/features/orders/api';
@@ -147,7 +149,7 @@ export default function CheckoutPage() {
     quote: shippingQuote,
     isChecking: isQuoteLoading,
     isUnavailable: isDeliveryUnavailable,
-  } = useAutoShippingMethod(typedGovernorate, cart?.subtotal ?? null);
+  } = useAutoShippingMethod(typedGovernorate, cart ? cartTotal(cart) : null);
 
   // The fee is still being worked out (the governorate just changed, or was
   // filled in from a saved address): placing the order now would be refused
@@ -485,10 +487,8 @@ export default function CheckoutPage() {
                   <span className="text-brand-ink dark:text-neutral-300">
                     {item.productName} × {item.quantity}
                   </span>
-                  <span className="text-brand-ink font-medium dark:text-neutral-50">
-                    {formatCurrency(item.lineTotal, {
-                      currency: cart.currencyCode,
-                    })}
+                  <span className="text-brand-ink text-end font-medium dark:text-neutral-50">
+                    <LineTotal item={item} currency={cart.currencyCode} />
                   </span>
                 </div>
               ))}
@@ -500,6 +500,10 @@ export default function CheckoutPage() {
                   })}
                 </span>
               </div>
+              <DiscountRow
+                cart={cart}
+                className="text-brand-ink flex justify-between text-sm dark:text-neutral-300"
+              />
               <div className="text-brand-ink flex justify-between text-sm dark:text-neutral-300">
                 <span>Shipping</span>
                 <span>
@@ -513,7 +517,7 @@ export default function CheckoutPage() {
               <div className="border-brand-petal-100 text-brand-ink flex justify-between border-t pt-3 font-semibold dark:border-neutral-800 dark:text-neutral-50">
                 <span>Total</span>
                 <span>
-                  {formatCurrency(cart.subtotal + (shippingQuote?.fee ?? 0), {
+                  {formatCurrency(cartTotal(cart) + (shippingQuote?.fee ?? 0), {
                     currency: cart.currencyCode,
                   })}
                 </span>

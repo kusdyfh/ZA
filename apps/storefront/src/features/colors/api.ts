@@ -8,9 +8,16 @@ export interface Color {
   hexCode: string;
 }
 
+export function colorsQueryOptions(params: ListParams = {}) {
+  return {
+    queryKey: ['colors', params] as const,
+    queryFn: () =>
+      apiFetchPaginated<Color>(`/catalog/colors${buildQueryString(params)}`, {
+        auth: false,
+      }),
+  };
+}
+
 export function useColorsQuery(params: ListParams = {}) {
-  return useQuery({
-    queryKey: ['colors', params],
-    queryFn: () => apiFetchPaginated<Color>(`/catalog/colors${buildQueryString(params)}`, { auth: false }),
-  });
+  return useQuery(colorsQueryOptions(params));
 }

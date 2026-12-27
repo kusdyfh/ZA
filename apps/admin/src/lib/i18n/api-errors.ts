@@ -106,6 +106,8 @@ const ARABIC_API_ERRORS: Record<string, string> = {
   HOMEPAGE_TEXT_TOO_LONG: 'بعض النصوص أطول من المسموح. اختصرها ثم احفظ.',
   BRAND_STORY_INVALID:
     'بعض صفحات القصة تحتاج تصحيحًا: كل صفحة تحتاج عنوانًا أو نصًا، والنصوص ضمن الطول المسموح.',
+  DOLL_SETTINGS_INVALID:
+    'رقم الخصم غير صحيح، أو أن بعض النصوص أطول من المسموح. راجعها ثم احفظ.',
   CUSTOMER_HAS_NO_PHONE:
     'لا يوجد رقم هاتف في حساب هذا العميل، لذلك لا يمكن إرسال رابط الاستعادة إليه.',
   STORE_CONTACT_INVALID:

@@ -8,6 +8,33 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.40 — The Doll Cabinet, and a Twin for Every Scrub (2026-12-28)
+
+The store's dolls get a home of their own (ADR 0030). A doll is a normal
+product ticked for the new placement «خزانة الدمى»; each of its colors is one
+doll.
+
+- **Homepage.** The dolls stand in a pharmacy cabinet. The one picked steps out
+  of it, beside a prescription («راجيتة») with her name, dose and price, and
+  a button that puts her in the cart. Without a doll to show, or switched off,
+  the section is not there.
+- **A scrub's page** offers the doll in its color, or the nearest to it. Her card
+  opens the cabinet on a page of its own, `/dolls`, with her out in front.
+- **A doll bought with a scrub can cost less**: an amount off, a percentage off,
+  or a price of its own (0 makes her a gift). One doll per scrub. The API works
+  it out for the cart and again for the order, where it is `discountTotal`.
+  With a scrub in the cart, the cabinet and the card show the lower price.
+- **Admin → «الدمى»** (`PRODUCTS_MANAGE`): the discount, every word of the
+  prescription for all dolls or for one alone, and both switches, with a
+  preview. The discount is off until staff set it.
+- **The store's WhatsApp number** is now +964 774 774 4465
+  (`DEFAULT_STORE_CONTACT`). Its phone number is as it was.
+- The confirmation page lists delivery and discount, so its total adds up.
+- **Fixed:** the sizes on a product page showed their ids for a moment before
+  their names.
+- Deploy the API first: it has a migration (`doll_settings`, and one more
+  product placement).
+
 ### Epic 14.39 — The Box's Paper as the Homepage's Background (2026-12-27)
 
 - **The first screen shows the print of the paper that lines the shipping

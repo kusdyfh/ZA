@@ -8,6 +8,7 @@ export const PRODUCT_PLACEMENTS = [
   'TEN_PRODUCTS_SHOWCASE',
   'ZA_EDIT_BOOK',
   'DOLL_DRESS_UP',
+  'DOLL_CABINET',
 ] as const;
 export type ProductPlacement = (typeof PRODUCT_PLACEMENTS)[number];
 
@@ -24,6 +25,7 @@ export const PRODUCT_PLACEMENT_LABELS: Record<ProductPlacement, string> = {
   TEN_PRODUCTS_SHOWCASE: 'Pack Your Box',
   ZA_EDIT_BOOK: 'The Book (ZA Edit)',
   DOLL_DRESS_UP: 'Doll Dress-Up',
+  DOLL_CABINET: 'Doll Cabinet',
 };
 
 export interface Product {

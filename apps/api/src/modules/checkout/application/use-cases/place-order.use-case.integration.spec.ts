@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { normalizeDollSettings } from '@za/shared';
 import { ActorType } from '@za/types';
 import { PrismaService } from '../../../../infrastructure/prisma/prisma.service';
 import { PrismaCartRepository } from '../../infrastructure/repositories/prisma-cart.repository';
@@ -21,6 +22,9 @@ import { PrismaShippingMethodRepository } from '../../../shipping/infrastructure
 import { PrismaShippingRateRepository } from '../../../shipping/infrastructure/repositories/prisma-shipping-rate.repository';
 import { PrismaShipmentRepository } from '../../../shipping/infrastructure/repositories/prisma-shipment.repository';
 import { QuoteShippingRateUseCase } from '../../../shipping/application/use-cases/quote-shipping-rate.use-case';
+import { DollDiscountService } from '../../../dolls/application/doll-discount.service';
+import { DollSettingsService } from '../../../dolls/application/doll-settings.service';
+import { PrismaDollSettingsRepository } from '../../../dolls/infrastructure/prisma-doll-settings.repository';
 import { ORDER_STATUS } from '../../../orders/domain/constants/order-status.constants';
 import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.constants';
 import { PAYMENT_STATUS } from '../../../orders/domain/constants/payment-status.constants';
@@ -35,6 +39,7 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
   const prisma = new PrismaService();
   let storeId: string;
   let variantId: string;
+  let dollVariantId: string;
   let warehouseId: string;
   let shippingMethodId: string;
   let storeContext: StoreContext;
@@ -43,6 +48,7 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
   let placeOrder: PlaceOrderUseCase;
   let cancelOrder: CancelOrderUseCase;
   let variantStocks: PrismaVariantStockRepository;
+  let dollSettings: DollSettingsService;
 
   /** Orders belong to an account (no guest orders) — a customer created for this suite. */
   let customerId: string;
@@ -110,6 +116,24 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     });
     variantId = variant.id;
 
+    const doll = await prisma.product.create({
+      data: {
+        storeId,
+        name: 'ZA Doll',
+        slug: `test-doll-${randomUUID()}`,
+        sku: `TEST-DOLL-${randomUUID()}`,
+        price: '25000',
+        currencyCode: 'IQD',
+        categoryId: category.id,
+        placements: ['DOLL_CABINET'],
+        variants: {
+          create: { storeId, sku: `TEST-DOLL-VARIANT-${randomUUID()}` },
+        },
+      },
+      select: { variants: { select: { id: true } } },
+    });
+    dollVariantId = doll.variants[0]!.id;
+
     const warehouse = await prisma.warehouse.create({
       data: {
         storeId,
@@ -164,6 +188,11 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
       storeContext,
     );
 
+    dollSettings = new DollSettingsService(
+      new PrismaDollSettingsRepository(prisma),
+      storeContext,
+    );
+
     const createStockReservation = new CreateStockReservationUseCase(
       reservations,
       warehouses,
@@ -195,6 +224,7 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
       releaseStockReservation,
       quoteShippingRate,
       storeContext,
+      new DollDiscountService(dollSettings),
     );
     cancelOrder = new CancelOrderUseCase(
       orders,
@@ -212,9 +242,10 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     });
     await prisma.orderItem.deleteMany({ where: { order: { storeId } } });
     await prisma.order.deleteMany({ where: { storeId } });
-    await prisma.stockReservation.deleteMany({ where: { variantId } });
-    await prisma.stockMovement.deleteMany({ where: { variantId } });
-    await prisma.variantStock.deleteMany({ where: { variantId } });
+    const ofStore = { variant: { storeId } };
+    await prisma.stockReservation.deleteMany({ where: ofStore });
+    await prisma.stockMovement.deleteMany({ where: ofStore });
+    await prisma.variantStock.deleteMany({ where: ofStore });
     await prisma.cartItem.deleteMany({ where: { cart: { storeId } } });
     await prisma.cart.deleteMany({ where: { storeId } });
     await prisma.customer.deleteMany({ where: { storeId } });
@@ -226,9 +257,9 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
     await prisma.$disconnect();
   });
 
-  async function receiveStock(quantity: number): Promise<void> {
+  async function receiveStock(quantity: number, of = variantId): Promise<void> {
     await variantStocks.applyMovement({
-      variantId,
+      variantId: of,
       warehouseId,
       type: STOCK_MOVEMENT_TYPE.RECEIVE,
       quantity,
@@ -265,6 +296,45 @@ describe('PlaceOrderUseCase + CancelOrderUseCase (integration)', () => {
 
     const clearedCart = await carts.findByToken(storeId, guestToken);
     expect(clearedCart?.items).toEqual([]);
+  });
+
+  it('stores what a doll bought with a scrub costs less, and charges the rest', async () => {
+    await receiveStock(5, dollVariantId);
+    await dollSettings.update({
+      discount: { enabled: true, kind: 'amount', value: 5000 },
+    });
+    // As they come back from the database.
+    expect((await dollSettings.get()).settings).toEqual(
+      normalizeDollSettings({
+        discount: { enabled: true, kind: 'amount', value: 5000 },
+      }),
+    );
+
+    const together = `guest-${randomUUID()}`;
+    const cart = await carts.findOrCreateByToken(storeId, together);
+    await carts.addItem(cart.id, variantId, 1);
+    await carts.addItem(cart.id, dollVariantId, 2);
+    const order = await placeOrder.execute(validCheckoutInput(together));
+
+    expect(order).toMatchObject({
+      subtotal: 89000,
+      discountTotal: 5000,
+      shippingFee: 5000,
+      total: 89000,
+    });
+    // Each line keeps its full price; the saving is the order's.
+    expect(order.items.map((item) => item.lineTotal).sort()).toEqual([
+      39000, 50000,
+    ]);
+
+    const alone = `guest-${randomUUID()}`;
+    const dollOnly = await carts.findOrCreateByToken(storeId, alone);
+    await carts.addItem(dollOnly.id, dollVariantId, 1);
+    expect(await placeOrder.execute(validCheckoutInput(alone))).toMatchObject({
+      subtotal: 25000,
+      discountTotal: 0,
+      total: 30000,
+    });
   });
 
   it('cancelling a CONFIRMED (stock-committed) order restocks via a RESELLABLE return', async () => {

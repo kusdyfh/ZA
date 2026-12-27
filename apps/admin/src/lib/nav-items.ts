@@ -27,6 +27,7 @@ import {
   Contact,
   Instagram,
   Handshake,
+  Baby,
   type LucideIcon,
 } from 'lucide-react';
 import { defineMessages } from './i18n/define-messages';
@@ -52,6 +53,7 @@ export const navMessages = defineMessages(
     homepageTexts: 'Homepage texts',
     storeFonts: 'Store fonts',
     brandStory: 'Brand story',
+    dolls: 'Dolls',
     storeContact: 'Contact & social',
     instagram: 'Instagram',
     collaborations: 'Collaborations',
@@ -87,6 +89,7 @@ export const navMessages = defineMessages(
     homepageTexts: 'نصوص الصفحة الرئيسية',
     storeFonts: 'خطوط المتجر',
     brandStory: 'قصة البراند',
+    dolls: 'الدمى',
     storeContact: 'التواصل والحسابات',
     instagram: 'إنستغرام',
     collaborations: 'طلبات التعاون',
@@ -159,6 +162,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'homepageTexts', href: '/homepage-texts', icon: Type },
       { label: 'storeFonts', href: '/store-fonts', icon: CaseSensitive },
       { label: 'brandStory', href: '/brand-story', icon: BookOpen },
+      { label: 'dolls', href: '/dolls', icon: Baby },
       { label: 'storeContact', href: '/store-contact', icon: Contact },
       { label: 'instagram', href: '/instagram', icon: Instagram },
       { label: 'collaborations', href: '/collaborations', icon: Handshake },

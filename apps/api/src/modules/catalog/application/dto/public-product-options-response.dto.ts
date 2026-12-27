@@ -6,6 +6,8 @@ export class ProductOptionVariantDto {
   sizeId!: string | null;
   /** What the cart charges for it. */
   price!: string;
+  /** Whether one can be bought now. */
+  inStock!: boolean;
 }
 
 export class ProductOptionColorDto {
@@ -50,6 +52,7 @@ export class PublicProductOptionsResponseDto {
       colorId: variant.colorId,
       sizeId: variant.sizeId,
       price: variant.price.toDecimalString(),
+      inStock: variant.inStock,
     }));
     dto.colors = options.colors.map((color) => ({
       id: color.id,

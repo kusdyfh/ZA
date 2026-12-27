@@ -29,6 +29,15 @@ export class PrismaProductOptionsRepository implements ProductOptionsRepository 
             priceOverride: true,
             color: { select: { id: true, name: true, hexCode: true } },
             size: { select: { id: true, label: true, sortOrder: true } },
+            // Orders take their pieces from the default warehouse.
+            stocks: {
+              where: { warehouse: { isDefault: true } },
+              select: { quantity: true },
+            },
+            reservations: {
+              where: { status: 'ACTIVE', warehouse: { isDefault: true } },
+              select: { quantity: true },
+            },
           },
         },
         media: {
@@ -50,6 +59,7 @@ export class PrismaProductOptionsRepository implements ProductOptionsRepository 
           variant.priceOverride,
           record.currencyCode,
         ),
+        inStock: total(variant.stocks) > total(variant.reservations),
       })),
       colors: distinct(record.variants.map((variant) => variant.color)),
       sizes: distinct(record.variants.map((variant) => variant.size))
@@ -60,6 +70,9 @@ export class PrismaProductOptionsRepository implements ProductOptionsRepository 
     }));
   }
 }
+
+const total = (rows: Array<{ quantity: number }>): number =>
+  rows.reduce((sum, { quantity }) => sum + quantity, 0);
 
 /** The first of each id, in the order they appear. */
 function distinct<T extends { id: string }>(items: Array<T | null>): T[] {

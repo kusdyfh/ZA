@@ -8,9 +8,16 @@ export interface Size {
   sortOrder: number;
 }
 
+export function sizesQueryOptions(params: ListParams = {}) {
+  return {
+    queryKey: ['sizes', params] as const,
+    queryFn: () =>
+      apiFetchPaginated<Size>(`/catalog/sizes${buildQueryString(params)}`, {
+        auth: false,
+      }),
+  };
+}
+
 export function useSizesQuery(params: ListParams = {}) {
-  return useQuery({
-    queryKey: ['sizes', params],
-    queryFn: () => apiFetchPaginated<Size>(`/catalog/sizes${buildQueryString(params)}`, { auth: false }),
-  });
+  return useQuery(sizesQueryOptions(params));
 }

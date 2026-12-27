@@ -30,6 +30,7 @@ export interface PublicProductOptions extends Omit<
     colorId: string | null;
     sizeId: string | null;
     price: Money;
+    inStock: boolean;
   }>;
 }
 

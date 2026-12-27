@@ -5,10 +5,16 @@ import {
   HydrationBoundary,
   QueryClient,
 } from '@tanstack/react-query';
+import { colorsQueryOptions } from '@/features/colors/api';
+import {
+  dollSettingsQueryOptions,
+  dollsQueryOptions,
+} from '@/features/dolls/api';
 import { productDetailQueryOptions } from '@/features/products/api';
 import { getProductPricing } from '@/features/products/pricing';
 import { productReviewsQueryOptions } from '@/features/reviews/api';
 import type { ProductReviews } from '@/features/reviews/types';
+import { sizesQueryOptions } from '@/features/sizes/api';
 import { buildMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/json-ld';
 import { ApiError } from '@/lib/api/client';
@@ -54,9 +60,15 @@ export default async function ProductDetailPage({ params }: PageProps) {
     const detail = await queryClient.fetchQuery(
       productDetailQueryOptions(slug),
     );
-    await queryClient.prefetchQuery(
-      productReviewsQueryOptions(detail.product.id),
-    );
+    await Promise.all([
+      queryClient.prefetchQuery(productReviewsQueryOptions(detail.product.id)),
+      // The names of its colors and sizes, and the doll offered with it, in
+      // its color: all there from the start, so the button never moves.
+      queryClient.prefetchQuery(colorsQueryOptions({ limit: 100 })),
+      queryClient.prefetchQuery(sizesQueryOptions({ limit: 100 })),
+      queryClient.prefetchQuery(dollsQueryOptions()),
+      queryClient.prefetchQuery(dollSettingsQueryOptions()),
+    ]);
 
     const reviews = queryClient.getQueryData<ProductReviews>(
       productReviewsQueryOptions(detail.product.id).queryKey,

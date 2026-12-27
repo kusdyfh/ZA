@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import sharp from 'sharp';
-import { cutOut, drawOutfit } from './cut-out';
-import { OUTFIT_PICTURE_PIXELS } from './outfit-photos';
+import { cutOut, drawPicture } from './cut-out';
+import { PICTURE_PIXELS } from './outfit-photos';
 
 const WIDTH = 400;
 const HEIGHT = 600;
@@ -25,10 +25,22 @@ const outfit = (color: string) =>
 const LABEL = '<rect x="188" y="70" width="24" height="12" fill="#ffffff"/>';
 
 /** How much of the outfit is at a point: 0 is background, 255 all of it. */
-async function maskOf(bytes: Buffer) {
-  const cut = await cutOut(bytes, HEIGHT);
+async function maskOf(bytes: Buffer, isDoll = false) {
+  const cut = await cutOut(bytes, HEIGHT, isDoll);
   return cut && ((x: number, y: number) => cut.mask[y * cut.width + x]);
 }
+
+/**
+ * A doll on white: brown hair with thin gaps between its curls, a face, a
+ * white coat drawn by its outline over a colored shirt, and shoes.
+ */
+const DOLL =
+  '<path fill="#5a3a22" d="M100 40h200v220H100Z"/>' +
+  '<path stroke="#ffffff" stroke-width="5" d="M118 40v200M134 40v200M270 40v200M286 40v200"/>' +
+  '<ellipse cx="200" cy="150" rx="55" ry="60" fill="#f0c6a8"/>' +
+  '<path fill="#ffffff" stroke="#c9c9c9" stroke-width="3" d="M120 262h160v180H120Z"/>' +
+  '<path fill="#005a66" d="M185 262h30v180h-30Z M140 444h50v90h-50Z M210 444h50v90h-50Z"/>' +
+  '<path fill="#f08aa4" d="M135 534h55v26h-55Z M210 534h55v26h-55Z"/>';
 
 describe('cutOut', () => {
   it('takes the white around an outfit away, and between its legs', async () => {
@@ -144,9 +156,28 @@ describe('cutOut', () => {
   it('refuses a photo with nothing on it', async () => {
     expect(await maskOf(await photo(on('#ffffff')))).toBeNull();
   });
+
+  it('keeps all of a doll in a white coat, and none of the white between her curls', async () => {
+    const at = await maskOf(await photo(on('#ffffff') + DOLL), true);
+    // Her coat on both sides, her face, hair, shirt and shoes.
+    for (const [x, y] of [
+      [150, 350],
+      [250, 350],
+      [200, 150],
+      [110, 100],
+      [200, 350],
+      [160, 545],
+    ] as const) {
+      expect(at?.(x, y)).toBe(255);
+    }
+    // Two gaps on each side, from the outer one to the inner one.
+    for (const x of [118, 134, 270, 286]) expect(at?.(x, 140)).toBeLessThan(30);
+    expect(at?.(50, 300)).toBe(0);
+    expect(at?.(200, 500)).toBe(0);
+  });
 });
 
-describe('drawOutfit', () => {
+describe('drawPicture', () => {
   /** How clear the finished picture's corner is, and its size. */
   async function look(picture: Buffer | null) {
     const { data, info } = await sharp(picture!)
@@ -166,9 +197,9 @@ describe('drawOutfit', () => {
     async (size) => {
       const bytes = await photo(on('#fefefe') + outfit('#b01860'));
       const picture = await look(
-        await drawOutfit(['a'], size, () => Promise.resolve(bytes)),
+        await drawPicture(['a'], size, () => Promise.resolve(bytes)),
       );
-      expect(picture.size).toEqual(OUTFIT_PICTURE_PIXELS[size]);
+      expect(picture.size).toEqual(PICTURE_PIXELS[size]);
       expect(picture.corner).toBe(0);
       const [red, green, blue, alpha] = picture.middle;
       expect(alpha).toBe(255);
@@ -178,13 +209,43 @@ describe('drawOutfit', () => {
     },
   );
 
+  it('stands a doll on the ground, the small one just like the large one', async () => {
+    const bytes = await photo(on('#ffffff') + DOLL);
+    const { width, height } = PICTURE_PIXELS.shelf;
+    /** How solid each point is, at the small one's size. */
+    const solidity = async (size: 'shelf' | 'doll') => {
+      const picture = (await drawPicture(['a'], size, () =>
+        Promise.resolve(bytes),
+      ))!;
+      expect(await sharp(picture).metadata()).toMatchObject(
+        PICTURE_PIXELS[size],
+      );
+      return sharp(picture)
+        .resize({ width, height })
+        .extractChannel('alpha')
+        .raw()
+        .toBuffer();
+    };
+    const [shelf, doll] = [await solidity('shelf'), await solidity('doll')];
+
+    const apart = shelf.reduce((sum, a, i) => sum + Math.abs(a - doll[i]!), 0);
+    expect(apart / shelf.length).toBeLessThan(3);
+    const mostAt = (y: number) =>
+      Math.max(...shelf.subarray(y * width, (y + 1) * width));
+    // Her shoes, then only the shadow under them.
+    expect(mostAt(height - 18)).toBe(255);
+    expect(mostAt(height - 10)).toBeGreaterThan(20);
+    expect(mostAt(height - 10)).toBeLessThan(160);
+    expect(shelf[0]).toBe(0);
+  });
+
   it('passes over a model for the first photo of the outfit alone', async () => {
     const photos: Record<string, Buffer> = {
       model: await photo(on('#404040') + outfit('#00aa00')),
       alone: await photo(on('#fefefe') + outfit('#b01860')),
     };
     const { corner, middle } = await look(
-      await drawOutfit(['gone', 'model', 'alone'], 'rail', (name) =>
+      await drawPicture(['gone', 'model', 'alone'], 'rail', (name) =>
         Promise.resolve(photos[name] ?? null),
       ),
     );
@@ -198,7 +259,7 @@ describe('drawOutfit', () => {
       second: await photo(on('#d02020')),
     };
     const { middle } = await look(
-      await drawOutfit(['first', 'second'], 'rail', (name) =>
+      await drawPicture(['first', 'second'], 'rail', (name) =>
         Promise.resolve(photos[name]!),
       ),
     );
@@ -208,7 +269,7 @@ describe('drawOutfit', () => {
 
   it('is null when every photo is gone', async () => {
     expect(
-      await drawOutfit(['a', 'b'], 'box', () => Promise.resolve(null)),
+      await drawPicture(['a', 'b'], 'box', () => Promise.resolve(null)),
     ).toBeNull();
   });
 });

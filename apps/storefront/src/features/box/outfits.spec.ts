@@ -1,8 +1,7 @@
+import { isArabicText, nameIn } from '@za/shared';
 import {
   arrangeRail,
-  isArabicText,
   MAX_ON_RAIL,
-  nameIn,
   placeByColor,
   toBoxProducts,
   type BoxProduct,

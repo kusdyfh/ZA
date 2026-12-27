@@ -12,6 +12,7 @@ import {
   useRemoveCartItemMutation,
   useUpdateCartItemMutation,
 } from '@/features/cart/api';
+import { DiscountRows, LineTotal } from '@/features/cart/components/discounts';
 
 export default function CartPage() {
   const router = useRouter();
@@ -95,9 +96,7 @@ export default function CartPage() {
                       }
                     />
                     <p className="text-brand-ink w-24 text-end font-medium dark:text-neutral-50">
-                      {formatCurrency(item.lineTotal, {
-                        currency: cart?.currencyCode,
-                      })}
+                      <LineTotal item={item} currency={cart?.currencyCode} />
                     </p>
                     <button
                       type="button"
@@ -124,9 +123,17 @@ export default function CartPage() {
                     })}
                   </span>
                 </div>
+                <DiscountRows
+                  cart={cart}
+                  className="text-brand-ink flex w-full max-w-xs justify-between text-lg font-semibold dark:text-neutral-50"
+                />
                 <Button
                   size="lg"
-                  onClick={() => router.push(isAuthenticated ? '/checkout' : CHECKOUT_SIGN_IN_PATH)}
+                  onClick={() =>
+                    router.push(
+                      isAuthenticated ? '/checkout' : CHECKOUT_SIGN_IN_PATH,
+                    )
+                  }
                   className="rounded-brand-pill bg-brand-plum text-brand-paper hover:bg-brand-berry"
                 >
                   Proceed to checkout

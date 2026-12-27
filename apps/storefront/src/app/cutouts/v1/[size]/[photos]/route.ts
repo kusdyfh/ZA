@@ -1,14 +1,15 @@
-import { drawOutfit } from '@/features/box/cut-out';
+import { drawPicture } from '@/features/box/cut-out';
 import {
-  OUTFIT_PICTURE_SIZES,
+  isPictureSize,
   readPhotoNames,
-  type OutfitPictureSize,
+  type PictureSize,
 } from '@/features/box/outfit-photos';
 import { API_BASE_URL } from '@/lib/config';
 
 /**
- * An outfit's picture for the box section, cut out of the store's product
- * photos (features/box/cut-out.ts): /cutouts/v1/box/<photo>~<photo>.
+ * An outfit's picture for the box section, or a doll's for her cabinet, cut
+ * out of the store's product photos (features/box/cut-out.ts):
+ * /cutouts/v1/box/<photo>~<photo>.
  *
  * Drawing one takes a good part of a second, so each is drawn once and kept
  * in memory, and browsers keep it for a year. New photos have new names, so
@@ -19,7 +20,7 @@ export const runtime = 'nodejs';
 const FOREVER = { 'Cache-Control': 'public, max-age=31536000, immutable' };
 const NOT_KEPT = { 'Cache-Control': 'no-store' };
 
-/** About 10 MB at most: a rail picture is some 15 KB, a box one 60 KB. */
+/** About 10 MB at most: a small picture is some 15 KB, a large one 60 KB. */
 const MAX_KEPT = 240;
 const kept = new Map<string, Promise<Buffer | null>>();
 
@@ -55,15 +56,12 @@ async function loadPhoto(name: string): Promise<Buffer | null> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-function pictureOf(
-  size: OutfitPictureSize,
-  names: string[],
-): Promise<Buffer | null> {
+function pictureOf(size: PictureSize, names: string[]): Promise<Buffer | null> {
   const key = `${size}/${names.join()}`;
   const known = kept.get(key);
   if (known) return known;
 
-  const picture = inTurn(() => drawOutfit(names, size, loadPhoto));
+  const picture = inTurn(() => drawPicture(names, size, loadPhoto));
   kept.set(key, picture);
   // A failure is tried again on the next request.
   picture.then(
@@ -79,19 +77,19 @@ export async function GET(
   { params }: { params: Promise<{ size: string; photos: string }> },
 ): Promise<Response> {
   const { size, photos } = await params;
-  const known = OUTFIT_PICTURE_SIZES.find((item) => item === size);
   const names = readPhotoNames(photos);
-  if (!known || !names) return new Response(null, { status: 404 });
+  if (!isPictureSize(size) || !names)
+    return new Response(null, { status: 404 });
 
   try {
-    const picture = await pictureOf(known, names);
+    const picture = await pictureOf(size, names);
     return picture
       ? new Response(new Uint8Array(picture), {
           headers: { 'Content-Type': 'image/webp', ...FOREVER },
         })
       : new Response(null, { status: 404, headers: NOT_KEPT });
   } catch (error) {
-    console.error('Outfit picture not drawn', error);
+    console.error('Picture not drawn', error);
     return new Response(null, { status: 502, headers: NOT_KEPT });
   }
 }

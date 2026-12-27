@@ -53,6 +53,7 @@ function buildOptions(
         colorId: 'pink',
         sizeId: 'm',
         priceOverride: null,
+        inStock: true,
       },
     ],
     colors: [{ id: 'pink', name: 'بيبي بنك', hexCode: '#EECED7' }],
@@ -110,6 +111,7 @@ describe('ListPublicProductOptionsUseCase', () => {
       { id: 'plain', colorId: null, sizeId: null, priceOverride: null },
     ].map((variant) => ({
       ...variant,
+      inStock: true,
       priceOverride:
         variant.priceOverride === null
           ? null
@@ -180,6 +182,7 @@ describe('ListPublicProductOptionsUseCase', () => {
           colorId: 'pink',
           sizeId: 'm',
           price: '60000.00',
+          inStock: true,
         },
       ],
       colors: [
