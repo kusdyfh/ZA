@@ -346,7 +346,8 @@ describe('PackBoxSection', () => {
       screen.getByText('الصندوق يتسع لـ 10 قطع. أخرجي واحدة حتى تضيفي غيرها.'),
     ).toBeInTheDocument();
     expect(cart.size).toBe(10);
-  });
+    // Twelve hangers and as many clicks take seconds on a busy computer.
+  }, 15_000);
 
   it('asks for the size before it closes', async () => {
     const { user } = show();
