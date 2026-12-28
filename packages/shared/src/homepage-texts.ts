@@ -20,11 +20,9 @@ export const HOMEPAGE_TEXT_LIMITS: Readonly<Record<HomepageTextKind, number>> =
 export const HOMEPAGE_TEXT_SECTIONS = [
   'hero',
   'calligraphy',
-  'characters',
-  'artWall',
   'showcase',
+  'artWall',
   'dressUp',
-  'lifestyle',
   'artwork',
   'instagram',
   'collaborate',
@@ -54,45 +52,19 @@ export const HOMEPAGE_TEXT_FIELDS = {
 
   'calligraphy.eyebrow': field('calligraphy', 'line', 'In her own words'),
 
-  'characters.eyebrow': field('characters', 'line', 'Who are you today?'),
-  'characters.title': field('characters', 'line', 'Character Showcase'),
-  'characters.button': field('characters', 'label', 'Shop the look'),
-  'characters.1.name': field('characters', 'line', 'Medical Student'),
-  'characters.1.tagline': field(
-    'characters',
+  // The box. Its title's language sets the direction and the language of the
+  // section's own small words (sizes, total, messages).
+  'showcase.eyebrow': field(
+    'showcase',
     'line',
-    'Notes, coffee, and a lucky pen',
+    'اختاري القطع وشوفيها داخل الصندوق',
   ),
-  'characters.2.name': field('characters', 'line', 'Doctor'),
-  'characters.2.tagline': field(
-    'characters',
-    'line',
-    'Ready for rounds, ready for anything',
-  ),
-  'characters.3.name': field('characters', 'line', 'Intern'),
-  'characters.3.tagline': field(
-    'characters',
-    'line',
-    'First week jitters, first real scrubs',
-  ),
-  'characters.4.name': field('characters', 'line', 'Night Shift'),
-  'characters.4.tagline': field(
-    'characters',
-    'line',
-    'Soft fabric for the long haul',
-  ),
-  'characters.5.name': field('characters', 'line', 'University Life'),
-  'characters.5.tagline': field(
-    'characters',
-    'line',
-    'Lecture halls to clinical rounds',
-  ),
-  'characters.6.name': field('characters', 'line', 'Coffee Break'),
-  'characters.6.tagline': field(
-    'characters',
-    'line',
-    'Five minutes, extra oat milk',
-  ),
+  'showcase.title': field('showcase', 'line', 'رتّبي صندوقك'),
+  'showcase.note': field('showcase', 'label', 'صندوقك'),
+  'showcase.close': field('showcase', 'label', 'أقفلي الصندوق'),
+  'showcase.ready': field('showcase', 'label', 'صندوقك جاهز'),
+  'showcase.checkout': field('showcase', 'label', 'أكملي الطلب'),
+  'showcase.viewAll': field('showcase', 'label', 'كل المنتجات'),
 
   'artWall.eyebrow': field('artWall', 'line', 'Framed for you'),
   'artWall.title': field('artWall', 'line', 'Art / Story Wall'),
@@ -122,46 +94,9 @@ export const HOMEPAGE_TEXT_FIELDS = {
   ),
   'artWall.story.sticker': field('artWall', 'label', 'Est. for long shifts'),
 
-  // The box. Its title's language sets the direction and the language of the
-  // section's own small words (sizes, total, messages).
-  'showcase.eyebrow': field(
-    'showcase',
-    'line',
-    'اختاري القطع وشوفيها داخل الصندوق',
-  ),
-  'showcase.title': field('showcase', 'line', 'رتّبي صندوقك'),
-  'showcase.note': field('showcase', 'label', 'صندوقك'),
-  'showcase.close': field('showcase', 'label', 'أقفلي الصندوق'),
-  'showcase.ready': field('showcase', 'label', 'صندوقك جاهز'),
-  'showcase.checkout': field('showcase', 'label', 'أكملي الطلب'),
-  'showcase.viewAll': field('showcase', 'label', 'كل المنتجات'),
-
   'dressUp.eyebrow': field('dressUp', 'line', 'Try it on'),
   'dressUp.title': field('dressUp', 'line', 'Doll Dress-Up'),
   'dressUp.label': field('dressUp', 'label', "This Season's Edit"),
-
-  'lifestyle.eyebrow': field('lifestyle', 'line', 'A day in the life'),
-  'lifestyle.title': field('lifestyle', 'line', 'Medical Lifestyle'),
-  'lifestyle.1.title': field('lifestyle', 'line', 'Coffee Break'),
-  'lifestyle.1.caption': field(
-    'lifestyle',
-    'line',
-    'Five quiet minutes between rounds',
-  ),
-  'lifestyle.2.title': field('lifestyle', 'line', 'Night Shift'),
-  'lifestyle.2.caption': field(
-    'lifestyle',
-    'line',
-    'Soft, breathable, built to last',
-  ),
-  'lifestyle.3.title': field('lifestyle', 'line', 'Study Session'),
-  'lifestyle.3.caption': field(
-    'lifestyle',
-    'line',
-    'From lecture hall to lab bench',
-  ),
-  'lifestyle.4.title': field('lifestyle', 'line', 'University Life'),
-  'lifestyle.4.caption': field('lifestyle', 'line', 'Where the journey begins'),
 
   'artwork.eyebrow': field('artwork', 'line', 'A little something extra'),
   'artwork.title': field('artwork', 'line', 'Rotating Artwork'),

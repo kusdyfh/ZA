@@ -17,10 +17,8 @@ export interface LifestyleSectionProps {
 }
 
 /**
- * A magazine-style grid of daily "lifestyle moments" (ADR 0028 §6, brief's
- * "Medical Lifestyle" homepage block) — distinct from `CharacterCarousel`'s
- * personas: shorter, denser, asymmetric tile grid rather than a horizontal
- * scroll of full character cards.
+ * A magazine-style grid of daily "lifestyle moments" (ADR 0028 §6), on every
+ * product's page: a short, dense, asymmetric tile grid.
  */
 export function LifestyleSection({
   moments,

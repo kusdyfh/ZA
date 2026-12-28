@@ -136,11 +136,11 @@ describe('HomepageTextsForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    const name = within(section('Character Showcase')).getByLabelText(
-      'Card 1: name',
+    const caption = within(section('Rotating Artwork')).getByLabelText(
+      'Slide 1 caption',
     );
-    await user.clear(name);
-    await user.type(name, 'طالبة طب');
+    await user.clear(caption);
+    await user.type(caption, 'لمعة وبريق');
     await user.click(screen.getAllByRole('button', { name: 'Save texts' })[0]!);
 
     expect(showToastMock).toHaveBeenCalledWith(
@@ -149,7 +149,7 @@ describe('HomepageTextsForm', () => {
         title: "Couldn't save the texts",
       }),
     );
-    expect(name).toHaveValue('طالبة طب');
+    expect(caption).toHaveValue('لمعة وبريق');
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
   });
 

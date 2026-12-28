@@ -8,6 +8,28 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.43 — The Homepage in a New Order (2026-12-28)
+
+- **Gone.** The "Character Showcase" cards ("Who are you today?") and the
+  "Medical Lifestyle" cards ("A day in the life"), with their fields on the
+  admin's "Homepage texts" page. Words staff had written for them are dropped
+  the next time that page is saved.
+- **Moved.** The art wall comes after the box, and the brand story's book after
+  "Doll Dress-Up". The admin lists the sections in the same order.
+- The book stands on cream instead of blush, as the section after it is blush.
+
+### Epic 14.42 — The 3D Doll in the First Screen (2026-12-28)
+
+The homepage's three painted characters are gone; the ZA doll stands in their
+place, as a 3D model visitors can turn (ADR 0031).
+
+- A sideways drag anywhere in the first screen turns her. Left alone, she
+  faces the visitor again.
+- A still picture of her shows at once. The model, packed from 3.3 MB to about
+  760 KB, downloads after the page has loaded.
+- The automatic change every three seconds and the dots above her are gone
+  with the old characters. No new dependency.
+
 ### Epic 14.41 — Every Cart Line Names Its Color and Size (2026-12-26)
 
 A cart line showed only the product's name and its SKU, so two colors of one

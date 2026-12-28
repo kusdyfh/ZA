@@ -6,31 +6,12 @@ interface SectionCopy {
   hint: string;
 }
 
-const card = (n: number, part: string) => `Card ${n}: ${part}`;
-const cardAr = (n: number, part: string) => `البطاقة ${n}: ${part}`;
-
 /** What each field is, as staff see it on the page. */
 const FIELDS_EN: Record<HomepageTextKey, string> = {
   'hero.title': 'Headline',
   'hero.button': 'Button',
 
   'calligraphy.eyebrow': 'Line above the card',
-
-  'characters.eyebrow': 'Small line above the heading',
-  'characters.title': 'Heading',
-  'characters.button': 'Sticker on every card',
-  'characters.1.name': card(1, 'name'),
-  'characters.1.tagline': card(1, 'line'),
-  'characters.2.name': card(2, 'name'),
-  'characters.2.tagline': card(2, 'line'),
-  'characters.3.name': card(3, 'name'),
-  'characters.3.tagline': card(3, 'line'),
-  'characters.4.name': card(4, 'name'),
-  'characters.4.tagline': card(4, 'line'),
-  'characters.5.name': card(5, 'name'),
-  'characters.5.tagline': card(5, 'line'),
-  'characters.6.name': card(6, 'name'),
-  'characters.6.tagline': card(6, 'line'),
 
   'artWall.eyebrow': 'Small line above the heading',
   'artWall.title': 'Heading',
@@ -55,17 +36,6 @@ const FIELDS_EN: Record<HomepageTextKey, string> = {
   'dressUp.eyebrow': 'Small line above the heading',
   'dressUp.title': 'Heading',
   'dressUp.label': 'Name of the look',
-
-  'lifestyle.eyebrow': 'Small line above the heading',
-  'lifestyle.title': 'Heading',
-  'lifestyle.1.title': card(1, 'title'),
-  'lifestyle.1.caption': card(1, 'line'),
-  'lifestyle.2.title': card(2, 'title'),
-  'lifestyle.2.caption': card(2, 'line'),
-  'lifestyle.3.title': card(3, 'title'),
-  'lifestyle.3.caption': card(3, 'line'),
-  'lifestyle.4.title': card(4, 'title'),
-  'lifestyle.4.caption': card(4, 'line'),
 
   'artwork.eyebrow': 'Small line above the heading',
   'artwork.title': 'Heading',
@@ -102,22 +72,6 @@ const FIELDS_AR: Record<HomepageTextKey, string> = {
 
   'calligraphy.eyebrow': 'السطر فوق البطاقة',
 
-  'characters.eyebrow': 'السطر الصغير فوق العنوان',
-  'characters.title': 'العنوان',
-  'characters.button': 'الملصق على كل بطاقة',
-  'characters.1.name': cardAr(1, 'الاسم'),
-  'characters.1.tagline': cardAr(1, 'السطر'),
-  'characters.2.name': cardAr(2, 'الاسم'),
-  'characters.2.tagline': cardAr(2, 'السطر'),
-  'characters.3.name': cardAr(3, 'الاسم'),
-  'characters.3.tagline': cardAr(3, 'السطر'),
-  'characters.4.name': cardAr(4, 'الاسم'),
-  'characters.4.tagline': cardAr(4, 'السطر'),
-  'characters.5.name': cardAr(5, 'الاسم'),
-  'characters.5.tagline': cardAr(5, 'السطر'),
-  'characters.6.name': cardAr(6, 'الاسم'),
-  'characters.6.tagline': cardAr(6, 'السطر'),
-
   'artWall.eyebrow': 'السطر الصغير فوق العنوان',
   'artWall.title': 'العنوان',
   'artWall.featured.eyebrow': 'اللوحة الأولى: السطر الصغير',
@@ -141,17 +95,6 @@ const FIELDS_AR: Record<HomepageTextKey, string> = {
   'dressUp.eyebrow': 'السطر الصغير فوق العنوان',
   'dressUp.title': 'العنوان',
   'dressUp.label': 'اسم الإطلالة',
-
-  'lifestyle.eyebrow': 'السطر الصغير فوق العنوان',
-  'lifestyle.title': 'العنوان',
-  'lifestyle.1.title': cardAr(1, 'العنوان'),
-  'lifestyle.1.caption': cardAr(1, 'السطر'),
-  'lifestyle.2.title': cardAr(2, 'العنوان'),
-  'lifestyle.2.caption': cardAr(2, 'السطر'),
-  'lifestyle.3.title': cardAr(3, 'العنوان'),
-  'lifestyle.3.caption': cardAr(3, 'السطر'),
-  'lifestyle.4.title': cardAr(4, 'العنوان'),
-  'lifestyle.4.caption': cardAr(4, 'السطر'),
 
   'artwork.eyebrow': 'السطر الصغير فوق العنوان',
   'artwork.title': 'العنوان',
@@ -192,10 +135,6 @@ const SECTIONS_EN: Record<HomepageTextSection, SectionCopy> = {
     title: 'Calligraphy card',
     hint: 'The small line above the hand-lettered card. The calligraphy itself is a picture and does not change here.',
   },
-  characters: {
-    title: 'Character Showcase',
-    hint: 'Six cards that scroll sideways, each with a name and a short line.',
-  },
   artWall: {
     title: 'Art / Story Wall',
     hint: 'Three framed panels on the pink wall: the featured collection, a quote, and your story.',
@@ -207,10 +146,6 @@ const SECTIONS_EN: Record<HomepageTextSection, SectionCopy> = {
   dressUp: {
     title: 'Doll Dress-Up',
     hint: 'The section where visitors try pieces on the doll.',
-  },
-  lifestyle: {
-    title: 'Medical Lifestyle',
-    hint: 'Four small cards about moments of the day.',
   },
   artwork: {
     title: 'Rotating Artwork',
@@ -239,10 +174,6 @@ const SECTIONS_AR: Record<HomepageTextSection, SectionCopy> = {
     title: 'بطاقة الخط العربي',
     hint: 'السطر الصغير فوق بطاقة الخط. عبارة الخط نفسها صورة ولا تتغير من هنا.',
   },
-  characters: {
-    title: 'بطاقات الشخصيات',
-    hint: 'ست بطاقات تتحرك جانبيًا، لكل بطاقة اسم وسطر قصير.',
-  },
   artWall: {
     title: 'جدار الفن والقصة',
     hint: 'ثلاث لوحات معلّقة على الجدار الوردي: المجموعة المميزة، والاقتباس، وقصتكم.',
@@ -254,10 +185,6 @@ const SECTIONS_AR: Record<HomepageTextSection, SectionCopy> = {
   dressUp: {
     title: 'تلبيس الدمية',
     hint: 'القسم الذي يجرّب فيه الزائر القطع على الدمية.',
-  },
-  lifestyle: {
-    title: 'أسلوب الحياة',
-    hint: 'أربع بطاقات صغيرة عن لحظات اليوم.',
   },
   artwork: {
     title: 'الرسومات المتحركة',

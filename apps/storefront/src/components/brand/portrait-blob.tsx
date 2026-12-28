@@ -26,7 +26,7 @@ const TONE_CLASSES: Record<NonNullable<PortraitBlobProps['tone']>, string> = {
  * local placeholder art for this epic is an abstract composition in the
  * brand's own decorative language — Sparkle + blob + a representative line
  * icon — not painted figurative character art, which is asset-production
- * work for a future epic). Used by CharacterCard and StorySection so every
+ * work for a future epic). Used by StorySection so every
  * lifestyle moment has a consistent, tasteful stand-in illustration.
  */
 export function PortraitBlob({

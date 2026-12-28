@@ -1,14 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import {
-  BookOpen,
-  Building2,
-  Coffee,
-  GraduationCap,
-  Moon,
-  Stethoscope,
-} from 'lucide-react';
+import { Moon, Stethoscope } from 'lucide-react';
 import { Heading, Skeleton } from '@za/ui';
 import { socialUsernameOf } from '@za/shared';
 import { useBrandStory } from '@/features/cms/brand-story';
@@ -25,10 +18,8 @@ import {
   BrandStoryBook,
   BrandHero,
   CalligraphyCard,
-  CharacterCarousel,
   DressShowcase,
   FluidMorphBg,
-  LifestyleSection,
   RotatingArtwork,
   Sparkle,
   Sticker,
@@ -47,26 +38,6 @@ const TrustBadges = dynamic(
   },
 );
 
-// ADR 0029 §4 — rose/plum are the ~30% mid-tier family, used freely; gold
-// and lavender are ≤10% rare accents, at most one per composition, never
-// both together. Each array below is its own composition. Their words come
-// from the homepage texts (`n` picks the card's fields there).
-const CHARACTERS = [
-  { n: 1, icon: GraduationCap, tone: 'rose', href: '/shop' },
-  { n: 2, icon: Stethoscope, tone: 'plum', href: '/shop?isFeatured=true' },
-  { n: 3, icon: BookOpen, tone: 'rose', href: '/shop?isNewArrival=true' },
-  { n: 4, icon: Moon, tone: 'plum', href: '/shop?isBestSeller=true' },
-  { n: 5, icon: Building2, tone: 'rose', href: '/shop' },
-  { n: 6, icon: Coffee, tone: 'gold', href: '/shop?isFeatured=true' },
-] as const;
-
-const LIFESTYLE_MOMENTS = [
-  { n: 1, icon: Coffee, tone: 'rose', href: '/shop?isFeatured=true' },
-  { n: 2, icon: Moon, tone: 'plum', href: '/shop?isBestSeller=true' },
-  { n: 3, icon: BookOpen, tone: 'rose', href: '/shop?isNewArrival=true' },
-  { n: 4, icon: GraduationCap, tone: 'plum', href: '/shop' },
-] as const;
-
 // The texts can be written in Arabic, so every element showing one has
 // `dir="auto"`: it reads right to left when the text starts in Arabic.
 export function HomeContent() {
@@ -81,18 +52,6 @@ export function HomeContent() {
   const instagram = useStoreContact().socials.find(
     (link) => link.platform === 'instagram',
   );
-  const characters = CHARACTERS.map(({ n, ...character }) => ({
-    ...character,
-    name: texts[`characters.${n}.name`],
-    tagline: texts[`characters.${n}.tagline`],
-    ctaLabel: texts['characters.button'],
-  }));
-  const lifestyleMoments = LIFESTYLE_MOMENTS.map(({ n, ...moment }) => ({
-    ...moment,
-    title: texts[`lifestyle.${n}.title`],
-    caption: texts[`lifestyle.${n}.caption`],
-  }));
-
   // Each homepage section is its own admin-curated placement (product →
   // "Homepage placement" checkboxes) — independent of each other and of
   // isFeatured/isBestSeller/isNewArrival (those stay /shop's filter tags).
@@ -166,23 +125,10 @@ export function HomeContent() {
         crop={{ x: 290, y: 190, width: 830, height: 235 }}
       />
 
-      {/* Character Showcase */}
-      <section className="py-section-y mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-8 text-center">
-          <p dir="auto" className="font-script text-brand-berry text-2xl">
-            {texts['characters.eyebrow']}
-          </p>
-          <Heading
-            level={2}
-            as="h2"
-            dir="auto"
-            className="text-brand-ink dark:text-brand-ink"
-          >
-            {texts['characters.title']}
-          </Heading>
-        </div>
-        <CharacterCarousel characters={characters} />
-      </section>
+      {/* Pack your box — the outfits staff picked for this place hang on a
+          rail over the box the order ships in. What goes into the box goes
+          into the cart. It reads its products itself (features/box). */}
+      <PackBoxSection texts={texts} />
 
       {/* Art / Story Wall — consolidates the Featured Collection story, the
           Our Story narrative, and the Brand Philosophy quote into one
@@ -205,16 +151,6 @@ export function HomeContent() {
         </div>
         <ArtStoryWall frames={wallFrames} />
       </section>
-
-      {/* Pack your box — the outfits staff picked for this place hang on a
-          rail over the box the order ships in. What goes into the box goes
-          into the cart. It reads its products itself (features/box). */}
-      <PackBoxSection texts={texts} />
-
-      {/* The brand story — words only, as a page-turning book (blush,
-          between two cream sections), written on the admin's Brand story
-          page. */}
-      {story && <BrandStoryBook story={story} />}
 
       {/* The dolls in their medicine cabinet, and the prescription that puts
           one in the cart. Its words are written on the admin's Dolls page. */}
@@ -242,23 +178,9 @@ export function HomeContent() {
         <DressShowcase slides={dressShowcaseSlides} />
       </section>
 
-      {/* Medical Lifestyle */}
-      <section className="py-section-y">
-        <div className="mb-8 text-center">
-          <p dir="auto" className="font-script text-brand-berry text-2xl">
-            {texts['lifestyle.eyebrow']}
-          </p>
-          <Heading
-            level={2}
-            as="h2"
-            dir="auto"
-            className="text-brand-ink dark:text-brand-ink"
-          >
-            {texts['lifestyle.title']}
-          </Heading>
-        </div>
-        <LifestyleSection moments={lifestyleMoments} />
-      </section>
+      {/* The brand story — words only, as a page-turning book, written on the
+          admin's Brand story page. On cream, between two tinted sections. */}
+      {story && <BrandStoryBook story={story} className="bg-brand-cream" />}
 
       {/* Rotating Artwork — a purely decorative, auto-advancing carousel.
           Pink bookend, echoing the hero, before the page settles back to

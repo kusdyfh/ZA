@@ -1,5 +1,21 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { BrandHero } from './brand-hero';
+
+const draw = jest.fn();
+const dispose = jest.fn();
+const loadDoll = jest.fn<Promise<unknown>, unknown[]>();
+jest.mock('./doll-3d/model', () => ({
+  loadDoll: (...args: unknown[]) => loadDoll(...args),
+}));
+jest.mock('./doll-3d/viewer', () => ({
+  createDollViewer: () => Promise.resolve({ draw, dispose }),
+}));
 
 // jsdom has no PointerEvent; a MouseEvent subclass carries clientX/clientY.
 class TestPointerEvent extends MouseEvent {
@@ -10,22 +26,6 @@ class TestPointerEvent extends MouseEvent {
     this.pointerId = init.pointerId ?? 1;
     this.pointerType = init.pointerType ?? 'mouse';
   }
-}
-
-function mockReducedMotion(matches: boolean) {
-  window.matchMedia = jest.fn().mockImplementation((query: string) => ({
-    matches,
-    media: query,
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-  }));
-}
-
-function activeLook(container: HTMLElement): string {
-  const dots = [...container.querySelectorAll('[data-active]')];
-  return String(
-    dots.findIndex((dot) => dot.getAttribute('data-active') === 'true'),
-  );
 }
 
 function renderHero() {
@@ -39,125 +39,94 @@ function renderHero() {
   );
 }
 
-function swipe(target: HTMLElement, fromX: number, toX: number) {
+const doll = (container: HTMLElement) =>
+  container.querySelector('[data-live]') as HTMLElement;
+
+async function untilLive(container: HTMLElement) {
+  await waitFor(
+    () => expect(doll(container)).toHaveAttribute('data-live', 'true'),
+    { timeout: 3000 },
+  );
+}
+
+function dragAcross(target: HTMLElement, fromX: number, toX: number) {
   fireEvent.pointerDown(target, { clientX: fromX, clientY: 100 });
   fireEvent.pointerMove(target, { clientX: (fromX + toX) / 2, clientY: 100 });
   fireEvent.pointerMove(target, { clientX: toX, clientY: 100 });
   fireEvent.pointerUp(target, { clientX: toX, clientY: 100 });
 }
 
-describe('BrandHero looks', () => {
+describe('BrandHero', () => {
   beforeAll(() => {
-    (
-      window as unknown as { PointerEvent: typeof TestPointerEvent }
-    ).PointerEvent = TestPointerEvent;
+    Object.assign(window, { PointerEvent: TestPointerEvent });
   });
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    mockReducedMotion(false);
+    jest.clearAllMocks();
+    loadDoll.mockResolvedValue({});
+    // Reduced motion: nothing moves but what the finger moves.
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: true,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    });
   });
 
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it('has no arrow buttons for changing the look', () => {
-    renderHero();
+  it('shows one doll, as a still picture, before the model is there', () => {
+    const { container } = renderHero();
+    expect(
+      container.querySelectorAll('img[src*="za-doll-still"]'),
+    ).toHaveLength(1);
+    expect(doll(container)).toHaveAttribute('data-live', 'false');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('advances to the next look every 3 seconds and wraps around', () => {
+  it('turns her with a drag anywhere on the scene', async () => {
     const { container } = renderHero();
-    expect(activeLook(container)).toBe('0');
-
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
-    expect(activeLook(container)).toBe('1');
-
-    act(() => {
-      jest.advanceTimersByTime(6000);
-    });
-    expect(activeLook(container)).toBe('0');
+    await untilLive(container);
+    dragAcross(container.querySelector('section') as HTMLElement, 100, 205);
+    await waitFor(() =>
+      expect(draw).toHaveBeenLastCalledWith(expect.closeTo(Math.PI / 2)),
+    );
   });
 
-  it('keeps every look on the page and only changes which one is shown', () => {
+  it('leaves an up-and-down drag to the page', async () => {
     const { container } = renderHero();
-    const looks = () => [...container.querySelectorAll('[data-shown]')];
-    const shown = () => looks().map((look) => look.getAttribute('data-shown'));
-    const [firstLook] = looks();
-
-    expect(looks()).toHaveLength(3);
-    expect(shown()).toEqual(['true', 'false', 'false']);
-
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
-    expect(shown()).toEqual(['false', 'true', 'false']);
-    // The outgoing look is the same element, still mounted, so it can fade
-    // out under the new one instead of vanishing.
-    expect(looks()[0]).toBe(firstLook);
+    await untilLive(container);
+    const scene = container.querySelector('section') as HTMLElement;
+    fireEvent.pointerDown(scene, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(scene, { clientX: 110, clientY: 180 });
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(draw.mock.calls.every(([angle]) => angle === 0)).toBe(true);
   });
 
-  it('does not auto-advance for visitors who prefer reduced motion', () => {
-    mockReducedMotion(true);
+  it('does not follow a link after a turn that started on it', async () => {
     const { container } = renderHero();
-
-    act(() => {
-      jest.advanceTimersByTime(9000);
-    });
-    expect(activeLook(container)).toBe('0');
-  });
-
-  it('swipes to the next look on a left drag and the previous on a right drag', () => {
-    const { container } = renderHero();
-    const section = container.querySelector('section') as HTMLElement;
-
-    swipe(section, 300, 150);
-    expect(activeLook(container)).toBe('1');
-
-    swipe(section, 150, 300);
-    expect(activeLook(container)).toBe('0');
-  });
-
-  it('ignores a drag shorter than the commit distance', () => {
-    const { container } = renderHero();
-    const section = container.querySelector('section') as HTMLElement;
-
-    swipe(section, 300, 275);
-    expect(activeLook(container)).toBe('0');
-  });
-
-  it('restarts the 3 second countdown after a swipe', () => {
-    const { container } = renderHero();
-    const section = container.querySelector('section') as HTMLElement;
-
-    act(() => {
-      jest.advanceTimersByTime(2500);
-    });
-    swipe(section, 300, 150);
-    expect(activeLook(container)).toBe('1');
-
-    act(() => {
-      jest.advanceTimersByTime(2500);
-    });
-    expect(activeLook(container)).toBe('1');
-    act(() => {
-      jest.advanceTimersByTime(500);
-    });
-    expect(activeLook(container)).toBe('2');
-  });
-
-  it('does not follow a link after a drag that started on it', () => {
-    renderHero();
+    await untilLive(container);
     const link = screen.getByRole('link', { name: /Shop now/ });
     const onClick = jest.fn((event: Event) => event.preventDefault());
     link.addEventListener('click', onClick);
 
-    swipe(link, 300, 150);
+    dragAcross(link, 300, 150);
     fireEvent.click(link);
-
     expect(onClick).not.toHaveBeenCalled();
+
+    fireEvent.click(link);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the still picture when the model cannot be loaded', async () => {
+    loadDoll.mockRejectedValue(new Error('offline'));
+    const { container } = renderHero();
+    await waitFor(() => expect(loadDoll).toHaveBeenCalled(), { timeout: 3000 });
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(doll(container)).toHaveAttribute('data-live', 'false');
+  });
+
+  it('puts the drawing away when the page is left', async () => {
+    const { container, unmount } = renderHero();
+    await untilLive(container);
+    unmount();
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 });
