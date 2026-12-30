@@ -64,6 +64,8 @@ export interface Order {
   /** The delivery option chosen at checkout; null for older orders. */
   shippingMethodId: string | null;
   cancelReason: string | null;
+  /** What the customer wrote for the greeting card in her box; missing or null when it carries the store's words. */
+  greetingCardMessage?: string | null;
   items: OrderItem[];
   statusHistory: OrderStatusHistoryEntry[];
   notes: OrderNote[];

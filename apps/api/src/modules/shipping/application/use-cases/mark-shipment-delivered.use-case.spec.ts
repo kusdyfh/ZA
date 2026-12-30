@@ -57,6 +57,7 @@ function buildOrder(): Order {
     paymentMethod: PAYMENT_METHOD.COD,
     paymentStatus: PAYMENT_STATUS.AWAITING_COLLECTION,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [],
     statusHistory: [],
     notes: [],
@@ -82,14 +83,24 @@ describe('MarkShipmentDeliveredUseCase', () => {
       appendTrackingEvent: jest.fn(),
       list: jest.fn(),
     };
-    advanceOrderStatus = { execute: jest.fn() } as unknown as jest.Mocked<AdvanceOrderStatusUseCase>;
-    storeContext = { getCurrentStoreId: jest.fn().mockResolvedValue('store-1') } as unknown as StoreContext;
+    advanceOrderStatus = {
+      execute: jest.fn(),
+    } as unknown as jest.Mocked<AdvanceOrderStatusUseCase>;
+    storeContext = {
+      getCurrentStoreId: jest.fn().mockResolvedValue('store-1'),
+    } as unknown as StoreContext;
 
     shipments.findById.mockResolvedValue(buildShipment());
-    shipments.markDelivered.mockResolvedValue(buildShipment({ status: SHIPMENT_STATUS.DELIVERED }));
+    shipments.markDelivered.mockResolvedValue(
+      buildShipment({ status: SHIPMENT_STATUS.DELIVERED }),
+    );
     advanceOrderStatus.execute.mockResolvedValue(buildOrder());
 
-    useCase = new MarkShipmentDeliveredUseCase(shipments, advanceOrderStatus, storeContext);
+    useCase = new MarkShipmentDeliveredUseCase(
+      shipments,
+      advanceOrderStatus,
+      storeContext,
+    );
   });
 
   it('throws ShipmentNotFoundError for an unknown shipment', async () => {
@@ -105,7 +116,11 @@ describe('MarkShipmentDeliveredUseCase', () => {
     const result = await useCase.execute({ shipmentId: 'shipment-1', actor });
 
     expect(shipments.markDelivered).toHaveBeenCalledWith('shipment-1', actor);
-    expect(advanceOrderStatus.execute).toHaveBeenCalledWith({ orderId: 'order-1', status: ORDER_STATUS.DELIVERED, actor });
+    expect(advanceOrderStatus.execute).toHaveBeenCalledWith({
+      orderId: 'order-1',
+      status: ORDER_STATUS.DELIVERED,
+      actor,
+    });
     expect(result.status).toBe(SHIPMENT_STATUS.DELIVERED);
   });
 });

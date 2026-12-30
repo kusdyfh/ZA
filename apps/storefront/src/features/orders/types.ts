@@ -84,6 +84,8 @@ export interface PlaceOrderInput {
   addressId?: string;
   /** Also make this phone the account phone (otherwise it is used for this order only). */
   savePhoneToAccount?: boolean;
+  /** Her own words for the free greeting card; left out, it says what the store wrote. */
+  greetingCardMessage?: string;
 }
 
 export interface InitiateCardCheckoutInput {

@@ -21,6 +21,7 @@ export const HOMEPAGE_TEXT_SECTIONS = [
   'hero',
   'calligraphy',
   'showcase',
+  'greetingCard',
   'artWall',
   'dressUp',
   'artwork',
@@ -65,6 +66,19 @@ export const HOMEPAGE_TEXT_FIELDS = {
   'showcase.ready': field('showcase', 'label', 'صندوقك جاهز'),
   'showcase.checkout': field('showcase', 'label', 'أكملي الطلب'),
   'showcase.viewAll': field('showcase', 'label', 'كل المنتجات'),
+
+  // The card that goes into the box with the first piece. A customer can put
+  // her own words in place of the message (greeting-card.ts).
+  'greetingCard.ribbon': field(
+    'greetingCard',
+    'label',
+    'يَليقُ بكِ الطب، فجمالكِ وحده يُداوي',
+  ),
+  'greetingCard.message': field(
+    'greetingCard',
+    'line',
+    'Your daily dose of comfort',
+  ),
 
   'artWall.eyebrow': field('artWall', 'line', 'Framed for you'),
   'artWall.title': field('artWall', 'line', 'Art / Story Wall'),

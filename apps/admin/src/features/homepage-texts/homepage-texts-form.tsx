@@ -28,6 +28,8 @@ import {
   Textarea,
   useToast,
 } from '@za/ui';
+import { greetingCardMessages } from '@/features/greeting-card/messages';
+import { StaffGreetingCard } from '@/features/greeting-card/staff-greeting-card';
 import { useApiErrorMessage, useFormat, useMessages } from '@/lib/i18n';
 import { useUpdateHomepageTextsMutation } from './api';
 import {
@@ -105,6 +107,27 @@ function TextField({
         </Button>
       )}
     </div>
+  );
+}
+
+/** The greeting card as the texts would have it, while they are typed. */
+function CardPreview({ values }: { values: HomepageTexts }) {
+  const m = useMessages(greetingCardMessages);
+  const shown = (key: 'greetingCard.ribbon' | 'greetingCard.message') =>
+    cleanHomepageText(values[key]) || DEFAULT_HOMEPAGE_TEXTS[key];
+  return (
+    <figure className="sm:col-span-2">
+      <figcaption className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
+        {m.preview}
+      </figcaption>
+      <StaffGreetingCard
+        texts={{
+          'greetingCard.ribbon': shown('greetingCard.ribbon'),
+          'greetingCard.message': shown('greetingCard.message'),
+        }}
+        className="max-w-64 shadow-md"
+      />
+    </figure>
   );
 }
 
@@ -266,11 +289,14 @@ export function HomepageTextsForm({
                       m={m}
                     />
                   ))}
+                  {section === 'greetingCard' && (
+                    <CardPreview values={values} />
+                  )}
                 </div>
               </Card>
               {/* The book sits after the products on the homepage; its words
                 are the brand story, written on their own page. */}
-              {section === 'showcase' && (
+              {section === 'greetingCard' && (
                 <Card>
                   <CardHeader>
                     <div className="flex flex-wrap items-start justify-between gap-3">

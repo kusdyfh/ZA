@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { normalizeContactPhone } from '@za/shared';
+import { DEFAULT_HOMEPAGE_TEXTS, normalizeContactPhone } from '@za/shared';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
@@ -24,6 +24,11 @@ import {
   useToast,
 } from '@za/ui';
 import { PageHeader } from '@/components/page-header';
+import { greetingCardMessages } from '@/features/greeting-card/messages';
+import {
+  StaffGreetingCard,
+  useStoreCardTexts,
+} from '@/features/greeting-card/staff-greeting-card';
 import { invoiceMessages } from '@/features/invoices/messages';
 import { orderMessages } from '@/features/orders/messages';
 import { WhatsAppCustomerLink } from '@/features/orders/whatsapp-customer-link';
@@ -125,6 +130,40 @@ function buildSchemas(m: (typeof orderMessages)['en']) {
 }
 
 type Schemas = ReturnType<typeof buildSchemas>;
+
+/** What the customer wrote for the card in her box: whoever packs the order prints it. */
+function OwnCard({ orderId, message }: { orderId: string; message: string }) {
+  const m = useMessages(greetingCardMessages);
+  const { data: texts } = useStoreCardTexts();
+  return (
+    <Card className="mb-6 flex items-center gap-5">
+      <StaffGreetingCard
+        texts={texts ?? DEFAULT_HOMEPAGE_TEXTS}
+        ownMessage={message}
+        className="max-w-24 shrink-0 shadow-md"
+      />
+      <div className="min-w-0">
+        <Text size="sm" muted>
+          {m.title}
+        </Text>
+        <Text size="sm">{m.ownWords}</Text>
+        <p
+          dir="auto"
+          className="my-2 whitespace-pre-line break-words text-lg font-medium text-neutral-900 dark:text-neutral-50"
+        >
+          {message}
+        </p>
+        <Link
+          href={`/orders/${orderId}/card`}
+          className="focus-visible:shadow-focus inline-flex h-10 items-center justify-center gap-2 rounded-md border border-neutral-300 px-4 text-base font-medium text-neutral-900 transition-colors hover:bg-neutral-50 focus-visible:outline-none dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800"
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          {m.printCard}
+        </Link>
+      </div>
+    </Card>
+  );
+}
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -422,6 +461,10 @@ export default function OrderDetailPage() {
             )}
         </Card>
       </div>
+
+      {order.greetingCardMessage && (
+        <OwnCard orderId={order.id} message={order.greetingCardMessage} />
+      )}
 
       <Text size="sm" className="mb-2 font-medium">
         {m.items}

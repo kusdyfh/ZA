@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { DEFAULT_HOMEPAGE_TEXTS } from '@za/shared';
 import type * as ZaUi from '@za/ui';
 import CheckoutPage from './page';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { saveGreetingCardMessage } from '@/lib/cart/greeting-card-message';
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
 import { useAddressesQuery } from '@/features/addresses/api';
@@ -29,6 +31,9 @@ jest.mock('@/features/cart/api', () => ({ useCartQuery: jest.fn() }));
 jest.mock('@/features/addresses/api', () => ({ useAddressesQuery: jest.fn() }));
 jest.mock('@/features/orders/api', () => ({
   usePlaceOrderMutation: jest.fn(),
+}));
+jest.mock('@/features/cms/homepage-texts', () => ({
+  useHomepageTexts: () => DEFAULT_HOMEPAGE_TEXTS,
 }));
 jest.mock('@/features/shipping/api', () => ({
   useAutoShippingMethod: jest.fn(),
@@ -185,7 +190,29 @@ describe('CheckoutPage', () => {
       savePhoneToAccount: false,
     });
     expect(sent(0)).not.toHaveProperty('guestToken');
+    // The card says what the store wrote, and there is nothing to say about it.
+    expect(sent(0).greetingCardMessage).toBeUndefined();
+    expect(screen.queryByText(/greeting card/i)).not.toBeInTheDocument();
     expect(pushMock).toHaveBeenCalledWith('/checkout/confirmation/order-1');
+  });
+
+  it('sends what she wrote for the greeting card along, once', async () => {
+    act(() => saveGreetingCardMessage('مبروك التخرج'));
+    const user = userEvent.setup();
+    render(<CheckoutPage />);
+    expect(screen.getByText('مبروك التخرج')).toBeInTheDocument();
+
+    await fillNewAddress(user);
+    placeOrder.mockRejectedValueOnce(new Error('offline'));
+    await placeOrderWhenReady(user);
+    await waitFor(() => expect(showToastMock).toHaveBeenCalled());
+    // Still hers after an order that didn't go through.
+    expect(screen.getByText('مبروك التخرج')).toBeInTheDocument();
+
+    await placeOrderWhenReady(user);
+    await waitFor(() => expect(pushMock).toHaveBeenCalled());
+    expect(sent(1).greetingCardMessage).toBe('مبروك التخرج');
+    expect(screen.queryByText('مبروك التخرج')).not.toBeInTheDocument();
   });
 
   it('starts from the default saved address and sends its id so it is updated, not duplicated', async () => {

@@ -14,3 +14,4 @@ export * from './store-contact';
 export * from './collaboration';
 export * from './bilingual-name';
 export * from './dolls';
+export * from './greeting-card';

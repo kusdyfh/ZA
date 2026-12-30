@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_HOMEPAGE_TEXTS, type HomepageTexts } from '@za/shared';
 import type * as ApiClient from '@/lib/api/client';
 import { apiFetch } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
+import { saveGreetingCardMessage } from '@/lib/cart/greeting-card-message';
 import type { ProductOptions } from './outfits';
 import { PackBoxSection } from './pack-box-section';
 
@@ -205,6 +206,58 @@ describe('PackBoxSection', () => {
     expect(outfit).toHaveAttribute('aria-pressed', 'false');
     // Its button is gone, so the keyboard goes on from its hanger.
     expect(outfit).toHaveFocus();
+    expect(asked).toEqual([]);
+  });
+
+  it('brings a free greeting card with the first piece, for her to write on', async () => {
+    // jsdom has no dialogs yet.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
+    act(() => saveGreetingCardMessage(''));
+    const { user } = show();
+    const outfit = await hanger('سباركل، وردي');
+    expect(screen.queryByText('بطاقة هدية من ZA')).not.toBeInTheDocument();
+
+    await user.click(outfit);
+    expect(screen.getByText('بطاقة هدية من ZA')).toBeInTheDocument();
+    expect(screen.getByText('مجانًا')).toBeInTheDocument();
+    const card = button('شاهدي بطاقة الهدية أو اكتبي عليها');
+    expect(card.closest('[inert]')).toBeNull();
+
+    await user.click(card);
+    const dialog = within(
+      screen.getByRole('dialog', { name: 'البطاقة التي في صندوقكِ' }),
+    );
+    expect(
+      dialog.getByRole('img', { name: /Your daily dose of comfort/ }),
+    ).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'اكتبي عليها' }));
+    const lines = dialog.getByRole('textbox', { name: 'كلامكِ' });
+    expect(lines).toHaveFocus();
+    await user.type(lines, 'مبروك التخرج');
+    expect(dialog.getByText('الأحرف الباقية: 108')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'ثبّتي الكلام' }));
+    expect(
+      dialog.getByRole('img', { name: /مبروك التخرج/ }),
+    ).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'تمام' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(localStorage.getItem('za-greeting-card')).toBe('مبروك التخرج');
+
+    // From the note, and back to what the store wrote.
+    await user.click(button('غيّري الكلام'));
+    await user.click(button('أعيدي كلام ZA'));
+    expect(localStorage.getItem('za-greeting-card')).toBeNull();
+    await user.click(button('إغلاق'));
+
+    // It comes with pieces only, and is never in the cart.
+    await user.click(button('أخرجيها'));
+    expect(screen.queryByText('بطاقة هدية من ZA')).not.toBeInTheDocument();
     expect(asked).toEqual([]);
   });
 

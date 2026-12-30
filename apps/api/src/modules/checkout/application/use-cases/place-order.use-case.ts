@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ActorType } from '@za/types';
-import { normalizeIraqiPhone } from '@za/shared';
+import { cleanGreetingCardMessage, normalizeIraqiPhone } from '@za/shared';
 import { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import {
   CART_REPOSITORY,
@@ -64,6 +64,8 @@ export interface PlaceOrderInput {
   shippingCountry: string;
   shippingMethodId: string;
   paymentMethod: PaymentMethodValue;
+  /** Her own words for the greeting card in the box. */
+  greetingCardMessage?: string | null;
 }
 
 const SYSTEM_ACTOR = { actorId: null, actorType: ActorType.SYSTEM };
@@ -240,6 +242,8 @@ export class PlaceOrderUseCase {
       total,
       currencyCode,
       paymentMethod: input.paymentMethod,
+      greetingCardMessage:
+        cleanGreetingCardMessage(input.greetingCardMessage) || null,
       items: orderItems,
     });
 

@@ -7,7 +7,10 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { IRAQ_GOVERNORATE_NAMES } from '@za/shared';
+import {
+  GREETING_CARD_MESSAGE_LIMIT,
+  IRAQ_GOVERNORATE_NAMES,
+} from '@za/shared';
 import { PAYMENT_METHOD } from '../../../orders/domain/constants/payment-method.constants';
 
 export class PlaceOrderDto {
@@ -71,4 +74,10 @@ export class PlaceOrderDto {
 
   @IsIn(Object.values(PAYMENT_METHOD))
   paymentMethod!: string;
+
+  /** Her own words for the greeting card in the box; left out, it says what the store wrote. */
+  @IsString()
+  @IsOptional()
+  @MaxLength(GREETING_CARD_MESSAGE_LIMIT)
+  greetingCardMessage?: string;
 }

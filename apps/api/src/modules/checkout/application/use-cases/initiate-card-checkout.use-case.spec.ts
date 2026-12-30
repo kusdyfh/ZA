@@ -81,6 +81,7 @@ describe('InitiateCardCheckoutUseCase', () => {
       shippingGovernorate: 'Baghdad',
       shippingCountry: 'Iraq',
       shippingMethodId: 'method-1',
+      greetingCardMessage: ' مبروك التخرج ',
       successUrl: 'https://store.test/paid',
       cancelUrl: 'https://store.test/cart',
     });
@@ -99,6 +100,7 @@ describe('InitiateCardCheckoutUseCase', () => {
           subtotal: 110000,
           discountTotal: 7000,
           total: 108000,
+          greetingCardMessage: 'مبروك التخرج',
         }) as unknown,
       }),
     );

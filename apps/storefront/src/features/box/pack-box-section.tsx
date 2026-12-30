@@ -13,8 +13,12 @@ import Link from 'next/link';
 import Script from 'next/script';
 import { Heading } from '@za/ui';
 import { cn, isArabicText, type HomepageTexts } from '@za/shared';
+import { CardDialog } from '@/features/greeting-card/card-dialog';
+import { cardWords } from '@/features/greeting-card/words';
+import { useGreetingCardMessage } from '@/lib/cart/greeting-card-message';
 import { AirborneOutfit } from './airborne-outfit';
 import { useBoxProducts } from './api';
+import { AirborneCard, BoxCard, useCardPlace } from './box-card';
 import { BoxInside } from './box-inside';
 import { MAX_PIECES } from './contents';
 import { Note } from './note';
@@ -29,7 +33,8 @@ import { FloorShadow, ZaBox, type DoorPart, type Screen } from './za-box';
 /**
  * "Pack your box": the visitor takes outfits off the rail, by a tap or by
  * hand, and they go into the box the order ships in, and into the cart with
- * it (use-box.ts). Closing the box leads on to checkout. The products are
+ * it (use-box.ts). With the first one comes the free greeting card, for her
+ * to write on (box-card.tsx). Closing the box leads on to checkout. The products are
  * the ones staff ticked for this place; with none, there is no section.
  */
 export function PackBoxSection({ texts }: { texts: Readonly<HomepageTexts> }) {
@@ -74,6 +79,22 @@ function PackBox({
   if (isOpen && !wasOpen) setWasOpen(true);
   const [isInvited, setInvited] = useState(false);
 
+  const cardButton = useRef<HTMLButtonElement>(null);
+  const [ownMessage, saveOwnMessage] = useGreetingCardMessage();
+  const aboutCard = cardWords(isArabic);
+  const { place: cardPlace, land: landCard } = useCardPlace({
+    hasPieces: !isEmpty,
+    isPieceComing: box.packed.some(({ piece }) =>
+      moves.awayPieces.has(piece.id),
+    ),
+    isOpen,
+  });
+  const isCardIn = cardPlace === 'in';
+  /** Where the card is on the screen while it is looked at closely; null while it isn't. */
+  const [closeUpFrom, setCloseUpFrom] = useState<DOMRect | null>(null);
+  const lookAtCard = () =>
+    setCloseUpFrom(cardButton.current?.getBoundingClientRect() ?? null);
+
   // A box that can't be closed yet asks for the size it waits for.
   const { openPieceId, problem } = box;
   useEffect(() => {
@@ -96,7 +117,20 @@ function PackBox({
     }
   }
 
-  const inside = <BoxInside packed={box.packed} awayIds={moves.awayPieces} />;
+  const inside = (
+    <>
+      <BoxInside packed={box.packed} awayIds={moves.awayPieces} />
+      <BoxCard
+        texts={texts}
+        ownMessage={ownMessage}
+        place={cardPlace}
+        isOpen={isOpen}
+        label={aboutCard.open}
+        onOpen={lookAtCard}
+        cardRef={cardButton}
+      />
+    </>
+  );
   const note = (
     <Note
       box={box}
@@ -105,6 +139,15 @@ function PackBox({
       isArabic={isArabic}
       onTakeOut={moves.takeOutByNote}
       isOnDoor={isOnDoor}
+      card={
+        isCardIn
+          ? {
+              words: aboutCard,
+              isOwn: ownMessage !== '',
+              onOpen: lookAtCard,
+            }
+          : null
+      }
     />
   );
   const closeLabel = texts['showcase.close'];
@@ -265,6 +308,9 @@ function PackBox({
           ? words.adding
           : isInvited && isEmpty && words.start}
       </p>
+      <p role="status" className="sr-only">
+        {isCardIn && isOpen && aboutCard.arrived}
+      </p>
 
       <p className="mt-8 text-center">
         <Link
@@ -276,7 +322,19 @@ function PackBox({
         </Link>
       </p>
 
-      {moves.trips.length > 0 &&
+      {closeUpFrom && (
+        <CardDialog
+          texts={texts}
+          words={aboutCard}
+          isArabic={isArabic}
+          ownMessage={ownMessage}
+          onSave={saveOwnMessage}
+          onClose={() => setCloseUpFrom(null)}
+          from={closeUpFrom}
+        />
+      )}
+
+      {(moves.trips.length > 0 || cardPlace === 'flying') &&
         createPortal(
           <div
             aria-hidden="true"
@@ -293,6 +351,14 @@ function PackBox({
                 onLand={() => moves.land(trip)}
               />
             ))}
+            {cardPlace === 'flying' && (
+              <AirborneCard
+                texts={texts}
+                ownMessage={ownMessage}
+                target={cardButton}
+                onLand={landCard}
+              />
+            )}
           </div>,
           document.body,
         )}

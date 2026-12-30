@@ -44,6 +44,8 @@ export interface CreateOrderData {
   /** Epic 12 (ADR 0027) — nullable, additive: which rate was quoted/chosen at checkout. */
   shippingMethodId?: string | null;
   paymentMethod: PaymentMethodValue;
+  /** What the customer wrote for the greeting card in her box; null is the store's own words. */
+  greetingCardMessage?: string | null;
   items: CreateOrderItemData[];
 }
 

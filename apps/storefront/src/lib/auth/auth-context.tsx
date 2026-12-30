@@ -1,9 +1,17 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '../api/client';
+import { saveGreetingCardMessage } from '../cart/greeting-card-message';
 import { getGuestToken, clearGuestToken } from '../cart/guest-token';
 import {
   AUTH_CHANGED_EVENT,
@@ -42,7 +50,9 @@ interface CustomerAuthContextValue {
   refreshCustomer: () => Promise<void>;
 }
 
-const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null);
+const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(
+  null,
+);
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -63,15 +73,24 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const guestToken = getGuestToken();
-    const result = await apiFetch<CustomerAuthTokensResponse>('/customers/auth/login', {
-      method: 'POST',
-      body: { email, password, guestToken: guestToken || undefined },
-      auth: false,
-    });
+    const result = await apiFetch<CustomerAuthTokensResponse>(
+      '/customers/auth/login',
+      {
+        method: 'POST',
+        body: { email, password, guestToken: guestToken || undefined },
+        auth: false,
+      },
+    );
     if (!result.customer) {
-      throw new Error('Login succeeded but the server did not return a customer.');
+      throw new Error(
+        'Login succeeded but the server did not return a customer.',
+      );
     }
-    setStoredAuth({ accessToken: result.accessToken, refreshToken: result.refreshToken, customer: result.customer });
+    setStoredAuth({
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      customer: result.customer,
+    });
     setCustomer(result.customer);
     if (guestToken) {
       clearGuestToken();
@@ -80,15 +99,24 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (input: RegisterInput) => {
     const guestToken = getGuestToken();
-    const result = await apiFetch<CustomerAuthTokensResponse>('/customers/auth/register', {
-      method: 'POST',
-      body: { ...input, guestToken: guestToken || undefined },
-      auth: false,
-    });
+    const result = await apiFetch<CustomerAuthTokensResponse>(
+      '/customers/auth/register',
+      {
+        method: 'POST',
+        body: { ...input, guestToken: guestToken || undefined },
+        auth: false,
+      },
+    );
     if (!result.customer) {
-      throw new Error('Registration succeeded but the server did not return a customer.');
+      throw new Error(
+        'Registration succeeded but the server did not return a customer.',
+      );
     }
-    setStoredAuth({ accessToken: result.accessToken, refreshToken: result.refreshToken, customer: result.customer });
+    setStoredAuth({
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      customer: result.customer,
+    });
     setCustomer(result.customer);
     if (guestToken) {
       clearGuestToken();
@@ -98,10 +126,15 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     const stored = getStoredAuth();
     clearStoredAuth();
+    // What she wrote for her box is hers, not the next visitor's.
+    saveGreetingCardMessage('');
     setCustomer(null);
     if (stored?.refreshToken) {
       try {
-        await apiFetch('/customers/auth/logout', { method: 'POST', body: { refreshToken: stored.refreshToken } });
+        await apiFetch('/customers/auth/logout', {
+          method: 'POST',
+          body: { refreshToken: stored.refreshToken },
+        });
       } catch {
         // Already cleared locally — a failed server-side revoke shouldn't block navigating away.
       }
@@ -132,13 +165,19 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     [customer, isInitializing, login, register, logout, refreshCustomer],
   );
 
-  return <CustomerAuthContext.Provider value={value}>{children}</CustomerAuthContext.Provider>;
+  return (
+    <CustomerAuthContext.Provider value={value}>
+      {children}
+    </CustomerAuthContext.Provider>
+  );
 }
 
 export function useCustomerAuth(): CustomerAuthContextValue {
   const context = useContext(CustomerAuthContext);
   if (!context) {
-    throw new Error('useCustomerAuth must be used within a CustomerAuthProvider');
+    throw new Error(
+      'useCustomerAuth must be used within a CustomerAuthProvider',
+    );
   }
   return context;
 }

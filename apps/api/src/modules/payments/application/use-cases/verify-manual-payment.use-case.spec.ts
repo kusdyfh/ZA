@@ -42,6 +42,7 @@ function buildOrder(status: string = ORDER_STATUS.SHIPPED): Order {
     paymentMethod: PAYMENT_METHOD.COD,
     paymentStatus: PAYMENT_STATUS.AWAITING_COLLECTION,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [],
     statusHistory: [],
     notes: [],

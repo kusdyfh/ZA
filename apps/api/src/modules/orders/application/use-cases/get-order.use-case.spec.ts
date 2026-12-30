@@ -34,6 +34,7 @@ function buildOrder(): Order {
     paymentMethod: PAYMENT_METHOD.COD,
     paymentStatus: PAYMENT_STATUS.PENDING,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [],
     statusHistory: [],
     notes: [],

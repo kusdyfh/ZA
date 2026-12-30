@@ -35,8 +35,8 @@ import type { ArabicFontId, StoreFontRole } from '@za/shared';
 /*
  * Every Arabic font on offer (@za/shared's store-fonts.ts), loaded exactly as
  * the storefront loads them (its lib/fonts/arabic-fonts.ts), so the Store
- * fonts page previews what visitors will see. Only that page imports this
- * file, so only that page downloads these fonts.
+ * fonts page previews what visitors will see, and the greeting card is
+ * printed as it is on the store. Only their pages import this file.
  * - preload: false. A font downloads only once a sample in it is on screen.
  * - adjustFontFallback: false. next/font's size-matched fallback would be a
  *   plain local Arial or Times New Roman, which would draw the Latin letters

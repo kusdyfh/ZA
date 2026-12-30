@@ -31,6 +31,7 @@ function buildOrder(overrides: Partial<OrderProps> = {}): Order {
     paymentMethod: PAYMENT_METHOD.COD,
     paymentStatus: PAYMENT_STATUS.PENDING,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [
       {
         id: 'item-1',
@@ -73,7 +74,9 @@ describe('Order', () => {
   it('reconstitutes its items as OrderItem instances', () => {
     const order = buildOrder();
     expect(order.items).toHaveLength(1);
-    expect(order.items[0]!.productNameSnapshot).toBe('Classic V-Neck Scrub Top');
+    expect(order.items[0]!.productNameSnapshot).toBe(
+      'Classic V-Neck Scrub Top',
+    );
   });
 
   it('reconstitutes its status history as OrderStatusHistoryEntry instances', () => {

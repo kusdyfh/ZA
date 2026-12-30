@@ -59,6 +59,7 @@ function buildSnapshot(
     shippingGovernorate: 'Baghdad',
     shippingCountry: 'Iraq',
     shippingMethodId: 'method-1',
+    greetingCardMessage: 'مبروك التخرج',
     subtotal: 78000,
     discountTotal: 0,
     shippingFee: 5000,
@@ -121,6 +122,7 @@ function buildOrder(
     paymentMethod: PAYMENT_METHOD.CARD,
     paymentStatus: PAYMENT_STATUS.PAID,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [],
     statusHistory: [],
     notes: [],
@@ -318,6 +320,7 @@ describe('ConfirmCardPaymentUseCase', () => {
         storeId: 'store-1',
         orderNumber: 'ORD-20260802-ABCD1234',
         paymentMethod: 'CARD',
+        greetingCardMessage: 'مبروك التخرج',
         items: SNAPSHOT_ITEMS,
       }),
     );

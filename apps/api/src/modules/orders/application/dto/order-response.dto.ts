@@ -31,6 +31,8 @@ export class OrderResponseDto {
   paymentStatus!: string;
   shippingMethodId!: string | null;
   cancelReason!: string | null;
+  /** What the customer wrote for the greeting card in her box; null is the store's own words. */
+  greetingCardMessage!: string | null;
 
   items!: OrderItemResponseDto[];
   statusHistory!: OrderStatusHistoryResponseDto[];
@@ -64,6 +66,7 @@ export class OrderResponseDto {
     dto.paymentStatus = order.paymentStatus;
     dto.shippingMethodId = order.shippingMethodId;
     dto.cancelReason = order.cancelReason;
+    dto.greetingCardMessage = order.greetingCardMessage;
     dto.items = order.items.map((item) =>
       OrderItemResponseDto.fromDomain(item),
     );

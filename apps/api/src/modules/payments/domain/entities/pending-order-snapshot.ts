@@ -23,6 +23,8 @@ export interface PendingOrderSnapshot {
   shippingGovernorate: string;
   shippingCountry: string;
   shippingMethodId: string;
+  /** Missing in snapshots written before the greeting card. */
+  greetingCardMessage?: string | null;
   subtotal: number;
   discountTotal: number;
   shippingFee: number;

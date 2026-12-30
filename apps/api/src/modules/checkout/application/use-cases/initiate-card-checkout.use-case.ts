@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { cleanGreetingCardMessage } from '@za/shared';
 import { StoreContext } from '../../../../infrastructure/store/store-context.service';
 import {
   CART_REPOSITORY,
@@ -53,6 +54,7 @@ export interface InitiateCardCheckoutInput {
   shippingGovernorate: string;
   shippingCountry: string;
   shippingMethodId: string;
+  greetingCardMessage?: string | null;
   successUrl: string;
   cancelUrl: string;
 }
@@ -205,6 +207,8 @@ export class InitiateCardCheckoutUseCase {
       shippingGovernorate: input.shippingGovernorate,
       shippingCountry: input.shippingCountry,
       shippingMethodId: input.shippingMethodId,
+      greetingCardMessage:
+        cleanGreetingCardMessage(input.greetingCardMessage) || null,
       subtotal,
       discountTotal,
       shippingFee,

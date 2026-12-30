@@ -52,6 +52,7 @@ function buildOrder(
     paymentMethod: PAYMENT_METHOD.COD,
     paymentStatus: PAYMENT_STATUS.PAID,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [
       {
         id: 'item-1',

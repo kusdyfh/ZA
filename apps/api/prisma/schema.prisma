@@ -1008,6 +1008,10 @@ model Order {
 
   cancelReason String?
 
+  /// What the customer wrote for the free greeting card in her box (ADR
+  /// 0032). Null: the card with the store's own words.
+  greetingCardMessage String?
+
   items         OrderItem[]
   statusHistory OrderStatusHistory[]
   notes         OrderNote[]

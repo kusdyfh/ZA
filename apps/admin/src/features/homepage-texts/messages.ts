@@ -33,6 +33,9 @@ const FIELDS_EN: Record<HomepageTextKey, string> = {
   'showcase.checkout': 'Button that continues to the order',
   'showcase.viewAll': 'Link to all products',
 
+  'greetingCard.ribbon': 'On the yellow ribbon',
+  'greetingCard.message': 'The words in the middle',
+
   'dressUp.eyebrow': 'Small line above the heading',
   'dressUp.title': 'Heading',
   'dressUp.label': 'Name of the look',
@@ -92,6 +95,9 @@ const FIELDS_AR: Record<HomepageTextKey, string> = {
   'showcase.checkout': 'زر إكمال الطلب',
   'showcase.viewAll': 'رابط كل المنتجات',
 
+  'greetingCard.ribbon': 'على الشريط الأصفر',
+  'greetingCard.message': 'الكلام في الوسط',
+
   'dressUp.eyebrow': 'السطر الصغير فوق العنوان',
   'dressUp.title': 'العنوان',
   'dressUp.label': 'اسم الإطلالة',
@@ -143,6 +149,10 @@ const SECTIONS_EN: Record<HomepageTextSection, SectionCopy> = {
     title: 'Pack Your Box',
     hint: 'The ZA box: visitors pick outfits from the rail and see them inside the box. Each piece goes to their cart once its size is chosen. Write the heading in Arabic and the whole section turns to Arabic.',
   },
+  greetingCard: {
+    title: 'Greeting card',
+    hint: 'The free card that goes into the box with the first piece. These are the words every card carries; a customer can write her own in place of the middle ones, for her order only. English words are set in capitals, with a heart for every O.',
+  },
   dressUp: {
     title: 'Doll Dress-Up',
     hint: 'The section where visitors try pieces on the doll.',
@@ -181,6 +191,10 @@ const SECTIONS_AR: Record<HomepageTextSection, SectionCopy> = {
   showcase: {
     title: 'رتّبي صندوقك',
     hint: 'صندوق ZA: يختار الزائر القطع من العلّاقة ويراها داخل الصندوق، وتدخل كل قطعة سلة المشتريات بعد اختيار مقاسها. إذا كُتب العنوان بالعربية صار القسم كله بالعربية.',
+  },
+  greetingCard: {
+    title: 'بطاقة الهدية',
+    hint: 'البطاقة المجانية التي تنزل في الصندوق مع أول قطعة. هذا الكلام الثابت على كل البطاقات، وتقدر الزبونة أن تكتب كلامها مكان كلام الوسط لطلبها فقط. الكلام الإنكليزي يظهر بأحرف كبيرة، ومكان كل حرف O قلب.',
   },
   dressUp: {
     title: 'تلبيس الدمية',

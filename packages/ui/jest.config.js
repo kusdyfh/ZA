@@ -5,6 +5,8 @@ module.exports = {
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/../tsconfig.json' }],
   },
+  // The pictures a component imports: only their address matters here.
+  moduleNameMapper: { '\\.svg$': '<rootDir>/../jest.image.js' },
   testRegex: '.*\\.spec\\.tsx?$',
   moduleFileExtensions: ['ts', 'tsx', 'js', 'json'],
   setupFilesAfterEnv: ['<rootDir>/../jest.setup.js'],

@@ -66,6 +66,7 @@ export class PrismaOrderRepository implements OrderRepository {
           total: data.total,
           currencyCode: data.currencyCode,
           shippingMethodId: data.shippingMethodId ?? null,
+          greetingCardMessage: data.greetingCardMessage ?? null,
           paymentMethod: data.paymentMethod,
           items: {
             create: data.items.map((item) => ({

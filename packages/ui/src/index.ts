@@ -24,3 +24,4 @@ export * from './rating';
 export * from './breadcrumbs';
 export * from './quantity-stepper';
 export * from './ui-strings';
+export * from './greeting-card/greeting-card';

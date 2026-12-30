@@ -1,7 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ActorType } from '@za/types';
 import { Order } from '../../../orders/domain/entities/order.entity';
-import { ORDER_REPOSITORY, type OrderRepository, type CreateOrderItemData } from '../../../orders/domain/repositories/order.repository';
+import {
+  ORDER_REPOSITORY,
+  type OrderRepository,
+  type CreateOrderItemData,
+} from '../../../orders/domain/repositories/order.repository';
 import { ORDER_STATUS } from '../../../orders/domain/constants/order-status.constants';
 import { PAYMENT_STATUS } from '../../../orders/domain/constants/payment-status.constants';
 import { ConfirmStockReservationUseCase } from '../../../inventory/application/use-cases/confirm-stock-reservation.use-case';
@@ -14,10 +18,19 @@ import {
   type PaymentTransactionRepository,
 } from '../../domain/repositories/payment-transaction.repository';
 import { PAYMENT_PROVIDER } from '../../domain/constants/payment-provider.constants';
-import { PAYMENT_TRANSACTION_STATUS, PAYMENT_TRANSACTION_TYPE } from '../../domain/constants/payment-transaction.constants';
-import { PaymentSessionNotFoundError, PaymentSessionNotPendingError } from '../../domain/errors/payment.errors';
+import {
+  PAYMENT_TRANSACTION_STATUS,
+  PAYMENT_TRANSACTION_TYPE,
+} from '../../domain/constants/payment-transaction.constants';
+import {
+  PaymentSessionNotFoundError,
+  PaymentSessionNotPendingError,
+} from '../../domain/errors/payment.errors';
 import type { PendingOrderSnapshot } from '../../domain/entities/pending-order-snapshot';
-import { SHIPMENT_REPOSITORY, type ShipmentRepository } from '../../../shipping/domain/repositories/shipment.repository';
+import {
+  SHIPMENT_REPOSITORY,
+  type ShipmentRepository,
+} from '../../../shipping/domain/repositories/shipment.repository';
 
 const SYSTEM_ACTOR = { actorId: null, actorType: ActorType.SYSTEM };
 
@@ -45,23 +58,32 @@ export class ConfirmCardPaymentUseCase {
   private readonly logger = new Logger(ConfirmCardPaymentUseCase.name);
 
   constructor(
-    @Inject(PAYMENT_SESSION_REPOSITORY) private readonly paymentSessions: PaymentSessionRepository,
-    @Inject(PAYMENT_TRANSACTION_REPOSITORY) private readonly paymentTransactions: PaymentTransactionRepository,
+    @Inject(PAYMENT_SESSION_REPOSITORY)
+    private readonly paymentSessions: PaymentSessionRepository,
+    @Inject(PAYMENT_TRANSACTION_REPOSITORY)
+    private readonly paymentTransactions: PaymentTransactionRepository,
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
     @Inject(SHIPMENT_REPOSITORY) private readonly shipments: ShipmentRepository,
     private readonly confirmStockReservation: ConfirmStockReservationUseCase,
   ) {}
 
   async execute(input: ConfirmCardPaymentInput): Promise<Order> {
-    const session = await this.paymentSessions.findByProviderSessionId(input.providerSessionId);
+    const session = await this.paymentSessions.findByProviderSessionId(
+      input.providerSessionId,
+    );
     if (!session) {
       throw new PaymentSessionNotFoundError(input.providerSessionId);
     }
 
     if (session.status !== 'PENDING') {
       if (session.status === 'SUCCEEDED' && session.orderId) {
-        this.logger.log(`Payment session ${session.id} already succeeded — idempotent no-op.`);
-        const existing = await this.orders.findById(session.storeId, session.orderId);
+        this.logger.log(
+          `Payment session ${session.id} already succeeded — idempotent no-op.`,
+        );
+        const existing = await this.orders.findById(
+          session.storeId,
+          session.orderId,
+        );
         if (existing) {
           return existing;
         }
@@ -86,6 +108,7 @@ export class ConfirmCardPaymentUseCase {
       shippingGovernorate: snapshot.shippingGovernorate,
       shippingCountry: snapshot.shippingCountry,
       shippingMethodId: snapshot.shippingMethodId,
+      greetingCardMessage: snapshot.greetingCardMessage ?? null,
       subtotal: snapshot.subtotal,
       discountTotal: snapshot.discountTotal,
       shippingFee: snapshot.shippingFee,
@@ -97,7 +120,10 @@ export class ConfirmCardPaymentUseCase {
     });
 
     for (const reservationId of snapshot.reservationIds) {
-      await this.confirmStockReservation.execute({ reservationId, actor: SYSTEM_ACTOR });
+      await this.confirmStockReservation.execute({
+        reservationId,
+        actor: SYSTEM_ACTOR,
+      });
     }
 
     await this.shipments.create({

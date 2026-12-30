@@ -9,8 +9,9 @@ import {
 } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Info, ShoppingBag } from 'lucide-react';
+import { Check, Gift, Info, ShoppingBag } from 'lucide-react';
 import { cn, nameIn, type HomepageTexts } from '@za/shared';
+import type { CardWords } from '@/features/greeting-card/words';
 import { priceOf, type PackedPiece } from './contents';
 import type { Box } from './use-box';
 import type { BoxWords } from './words';
@@ -41,6 +42,7 @@ export function Note({
   isArabic,
   onTakeOut,
   isOnDoor,
+  card,
 }: {
   box: Box;
   texts: Readonly<HomepageTexts>;
@@ -49,6 +51,8 @@ export function Note({
   onTakeOut: (item: PackedPiece) => void;
   /** In the door, which is measured in units of the box (za-box.js). */
   isOnDoor: boolean;
+  /** The free greeting card, once it is in the box. */
+  card: { words: CardWords; isOwn: boolean; onOpen: () => void } | null;
 }) {
   const { packed, problem } = box;
   const list = useRef<HTMLUListElement>(null);
@@ -94,7 +98,7 @@ export function Note({
               // A little wider than the text, so an outline on it isn't cut off.
               className={cn(
                 'relative -mx-[.4em] overflow-y-auto overflow-x-hidden px-[.4em] [scrollbar-color:theme(colors.brand-mauve)_transparent] [scrollbar-width:thin]',
-                isOnDoor ? 'max-h-[calc(var(--u)*600)]' : 'max-h-[13.5rem]',
+                isOnDoor ? 'max-h-[calc(var(--u)*520)]' : 'max-h-[11rem]',
               )}
               style={MORE_THIS_WAY}
             >
@@ -110,6 +114,7 @@ export function Note({
                 />
               ))}
             </ul>
+            {card && <CardLine {...card} />}
             <p className="text-brand-plum mt-[.35em] flex items-baseline justify-between gap-[1em] pt-[.45em] font-bold">
               <span>
                 {words.total}{' '}
@@ -155,6 +160,45 @@ export function Note({
         )}
       />
     </div>
+  );
+}
+
+/** The card has a line of its own, below the pieces, and costs nothing. */
+function CardLine({
+  words,
+  isOwn,
+  onOpen,
+}: {
+  words: CardWords;
+  isOwn: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <p
+      className={cn(
+        'motion-safe:animate-brand-fade-up flex items-center gap-[.55em] py-[.3em] font-semibold leading-snug',
+        RULE,
+      )}
+    >
+      <Gift
+        className="text-brand-berry h-[1.1em] w-[1.1em] shrink-0"
+        aria-hidden="true"
+      />
+      <span className="flex grow flex-wrap items-center gap-x-[.7em]">
+        {words.name}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onOpen}
+          className={cn(SMALL_LINK, 'text-[.9em]')}
+        >
+          {isOwn ? words.change : words.write}
+        </button>
+      </span>
+      <span className="text-brand-success-text whitespace-nowrap text-[.94em]">
+        {words.free}
+      </span>
+    </p>
   );
 }
 

@@ -63,6 +63,7 @@ function buildOrder(
     paymentMethod: (overrides.paymentMethod ?? PAYMENT_METHOD.COD) as never,
     paymentStatus: PAYMENT_STATUS.PAID,
     cancelReason: null,
+    greetingCardMessage: null,
     items: [],
     statusHistory: [],
     notes: [],

@@ -43,9 +43,16 @@ export class OrderMapper {
       paymentStatus: record.paymentStatus,
       shippingMethodId: record.shippingMethodId,
       cancelReason: record.cancelReason,
-      items: record.items.map((item) => OrderItemMapper.toDomain(item).toProps()),
-      statusHistory: record.statusHistory.map((entry) => OrderStatusHistoryMapper.toDomain(entry).toProps()),
-      notes: record.notes.map((note) => OrderNoteMapper.toDomain(note).toProps()),
+      greetingCardMessage: record.greetingCardMessage,
+      items: record.items.map((item) =>
+        OrderItemMapper.toDomain(item).toProps(),
+      ),
+      statusHistory: record.statusHistory.map((entry) =>
+        OrderStatusHistoryMapper.toDomain(entry).toProps(),
+      ),
+      notes: record.notes.map((note) =>
+        OrderNoteMapper.toDomain(note).toProps(),
+      ),
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     });

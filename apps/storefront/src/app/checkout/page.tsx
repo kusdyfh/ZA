@@ -30,6 +30,7 @@ import {
 import { ApiError } from '@/lib/api/client';
 import { useCustomerAuth } from '@/lib/auth/auth-context';
 import { CHECKOUT_SIGN_IN_PATH } from '@/lib/auth/return-to';
+import { useGreetingCardMessage } from '@/lib/cart/greeting-card-message';
 import { useCartToken } from '@/lib/cart/use-cart-token';
 import { useCartQuery } from '@/features/cart/api';
 import { DiscountRow, LineTotal } from '@/features/cart/components/discounts';
@@ -37,6 +38,7 @@ import { cartTotal } from '@/features/cart/types';
 import { CartLineOptions } from '@/features/cart/components/cart-line-options';
 import { useAddressesQuery } from '@/features/addresses/api';
 import type { Address } from '@/features/addresses/types';
+import { CardSummary } from '@/features/greeting-card/card-summary';
 import { usePlaceOrderMutation } from '@/features/orders/api';
 import { useAutoShippingMethod } from '@/features/shipping/api';
 
@@ -96,6 +98,8 @@ export default function CheckoutPage() {
   const { data: cart, isLoading: isCartLoading } = useCartQuery(cartToken);
   const { data: addresses, isSuccess: addressesLoaded } = useAddressesQuery();
   const placeOrderMutation = usePlaceOrderMutation();
+  const [greetingCardMessage, saveGreetingCardMessage] =
+    useGreetingCardMessage();
   const { showToast } = useToast();
 
   // No guest orders: send a signed-out visitor to sign in, then back to their cart.
@@ -230,7 +234,11 @@ export default function CheckoutPage() {
         paymentMethod: 'COD',
         addressId,
         savePhoneToAccount: Boolean(savePhoneToAccount && isNewPhone),
+        // Left out, the card says what the store wrote.
+        greetingCardMessage: greetingCardMessage || undefined,
       });
+      // It went with this order; the next box starts with the store's card.
+      saveGreetingCardMessage('');
       if (savePhoneToAccount && isNewPhone) {
         await refreshCustomer().catch(() => undefined);
       }
@@ -526,6 +534,7 @@ export default function CheckoutPage() {
                   })}
                 </span>
               </div>
+              <CardSummary />
             </CardContent>
           </Card>
         </div>

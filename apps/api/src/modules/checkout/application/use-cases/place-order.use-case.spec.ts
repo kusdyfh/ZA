@@ -147,6 +147,7 @@ function buildOrder(status: string): Order {
         : PAYMENT_STATUS.PENDING,
     shippingMethodId: 'method-1',
     cancelReason: null,
+    greetingCardMessage: null,
     items: [],
     statusHistory: [],
     notes: [],
@@ -331,6 +332,41 @@ describe('PlaceOrderUseCase', () => {
     expect(carts.clear).toHaveBeenCalledWith('cart-1');
     expect(result.status).toBe(ORDER_STATUS.CONFIRMED);
   });
+
+  it.each([
+    ['tidied', '  مبروك \n\n التخرج ', 'مبروك\nالتخرج'],
+    ['nothing, when it was only spaces', ' \n ', null],
+    ['nothing, when she left the card as it is', undefined, null],
+  ])(
+    'keeps what she wrote for the greeting card: %s',
+    async (_, greetingCardMessage, kept) => {
+      carts.findOrCreateByToken.mockResolvedValue(
+        buildCart([buildCartItem('variant-1', 1)]),
+      );
+      productVariants.findById.mockResolvedValue(
+        buildVariant('variant-1', 'SKU-1'),
+      );
+      products.findById.mockResolvedValue(
+        buildProduct('prod-variant-1', 'Scrub Set', 60000),
+      );
+      createStockReservation.execute.mockResolvedValue(
+        buildReservation('res-1'),
+      );
+      quoteShippingRate.execute.mockResolvedValue({
+        fee: 5000,
+        zoneId: 'zone-1',
+        estimatedDays: null,
+      });
+      orders.create.mockResolvedValue(buildOrder(ORDER_STATUS.PENDING));
+      orders.changeStatus.mockResolvedValue(buildOrder(ORDER_STATUS.CONFIRMED));
+
+      await useCase.execute({ ...VALID_INPUT, greetingCardMessage });
+
+      expect(orders.create).toHaveBeenCalledWith(
+        expect.objectContaining({ greetingCardMessage: kept }),
+      );
+    },
+  );
 
   it("takes off what the order's doll costs less, before delivery is priced", async () => {
     const scrub = buildProduct('prod-variant-1', 'Scrub Set', 60000);

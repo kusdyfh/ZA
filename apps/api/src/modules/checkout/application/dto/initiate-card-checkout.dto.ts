@@ -1,4 +1,11 @@
-import { IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
+import { GREETING_CARD_MESSAGE_LIMIT } from '@za/shared';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  MaxLength,
+} from 'class-validator';
 
 export class InitiateCardCheckoutDto {
   @IsString()
@@ -48,6 +55,11 @@ export class InitiateCardCheckoutDto {
   @IsString()
   @IsNotEmpty()
   shippingMethodId!: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(GREETING_CARD_MESSAGE_LIMIT)
+  greetingCardMessage?: string;
 
   @IsUrl({ require_tld: false })
   successUrl!: string;

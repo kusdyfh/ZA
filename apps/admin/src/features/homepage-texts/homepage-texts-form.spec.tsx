@@ -65,6 +65,25 @@ describe('HomepageTextsForm', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the greeting card with its words as they are typed', async () => {
+    mockSave();
+    const user = userEvent.setup();
+    renderForm();
+    const card = within(section('Greeting card'));
+    expect(card.getByRole('img')).toHaveAccessibleName(
+      /Your daily dose of comfort$/,
+    );
+
+    const words = card.getByLabelText('The words in the middle');
+    await user.clear(words);
+    // Cleared, it goes back to the original.
+    expect(card.getByRole('img')).toHaveAccessibleName(
+      /Your daily dose of comfort$/,
+    );
+    await user.type(words, 'جرعتكِ اليومية');
+    expect(card.getByRole('img')).toHaveAccessibleName(/جرعتكِ اليومية$/);
+  });
+
   it('marks an edited text, shows its original and can restore it', async () => {
     mockSave();
     const user = userEvent.setup();
