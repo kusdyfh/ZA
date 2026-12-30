@@ -6,7 +6,7 @@ import { DollSettingsService } from './doll-settings.service';
 
 /** A line of a cart or an order, with the price of one before any discount. */
 export interface PricedLine {
-  product: Product;
+  product: Pick<Product, 'placements'>;
   unitPrice: number;
   quantity: number;
 }

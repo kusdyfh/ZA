@@ -5,7 +5,7 @@ import { useMessages } from '@/lib/i18n';
 import { orderMessages } from './messages';
 
 /** WhatsApp's speech bubble with a phone in it, drawn as a line icon. */
-function WhatsAppIcon() {
+export function WhatsAppIcon() {
   return (
     <svg
       viewBox="0 0 24 24"

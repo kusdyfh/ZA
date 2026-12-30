@@ -4,7 +4,6 @@ import {
   type DollSettings,
 } from '@za/shared';
 import type { ProductPlacementValue } from '../../catalog/domain/constants/product-placement.constants';
-import type { Product } from '../../catalog/domain/entities/product.entity';
 import { DollDiscountService, type PricedLine } from './doll-discount.service';
 import type { DollSettingsService } from './doll-settings.service';
 
@@ -13,7 +12,7 @@ const line = (
   quantity: number,
   placements: ProductPlacementValue[] = [],
 ): PricedLine => ({
-  product: { placements } as unknown as Product,
+  product: { placements },
   unitPrice,
   quantity,
 });

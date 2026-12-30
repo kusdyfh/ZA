@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { CatalogModule } from '../catalog/catalog.module';
 import { CheckoutModule } from '../checkout/checkout.module';
+import { DollsModule } from '../dolls/dolls.module';
 import { OrdersModule } from '../orders/orders.module';
 import { Argon2PasswordHasher } from '../identity/infrastructure/hashing/argon2-password-hasher';
 
@@ -12,6 +13,7 @@ import { REVIEW_REPOSITORY } from './domain/repositories/review.repository';
 import { CUSTOMER_REFRESH_TOKEN_REPOSITORY } from './domain/repositories/customer-refresh-token.repository';
 import { CUSTOMER_PASSWORD_RESET_TOKEN_REPOSITORY } from './domain/repositories/customer-password-reset-token.repository';
 import { CUSTOMER_DIRECTORY_REPOSITORY } from './domain/repositories/customer-directory.repository';
+import { CUSTOMER_CART_REPOSITORY } from './domain/repositories/customer-cart.repository';
 import { CUSTOMER_PASSWORD_HASHER } from './domain/services/password-hasher';
 import { CUSTOMER_TOKEN_SERVICE } from './domain/services/customer-token.service';
 
@@ -22,9 +24,11 @@ import { PrismaReviewRepository } from './infrastructure/repositories/prisma-rev
 import { PrismaCustomerRefreshTokenRepository } from './infrastructure/repositories/prisma-customer-refresh-token.repository';
 import { PrismaCustomerPasswordResetTokenRepository } from './infrastructure/repositories/prisma-customer-password-reset-token.repository';
 import { PrismaCustomerDirectoryRepository } from './infrastructure/repositories/prisma-customer-directory.repository';
+import { PrismaCustomerCartRepository } from './infrastructure/repositories/prisma-customer-cart.repository';
 import { CreatePasswordResetLinkUseCase } from './application/use-cases/create-password-reset-link.use-case';
 import { ResetCustomerPasswordUseCase } from './application/use-cases/reset-customer-password.use-case';
 import { ListCustomersUseCase } from './application/use-cases/list-customers.use-case';
+import { ListCustomerCartsUseCase } from './application/use-cases/list-customer-carts.use-case';
 import { CustomerJwtTokenService } from './infrastructure/tokens/customer-jwt-token.service';
 
 import { RegisterCustomerUseCase } from './application/use-cases/register-customer.use-case';
@@ -56,6 +60,7 @@ import { CustomerReviewController } from './http/customer-review.controller';
 import { ReviewModerationController } from './http/review-moderation.controller';
 import { CustomerOrderHistoryController } from './http/customer-order-history.controller';
 import { StaffCustomerController } from './http/staff-customer.controller';
+import { CustomerCartsController } from './http/customer-carts.controller';
 import { CustomerCheckoutController } from './http/customer-checkout.controller';
 import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember-checkout-details.use-case';
 
@@ -75,6 +80,7 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
   imports: [
     CatalogModule,
     CheckoutModule,
+    DollsModule,
     OrdersModule,
     JwtModule.register({}),
   ],
@@ -87,6 +93,7 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
     ReviewModerationController,
     CustomerOrderHistoryController,
     StaffCustomerController,
+    CustomerCartsController,
     CustomerCheckoutController,
   ],
   providers: [
@@ -112,9 +119,14 @@ import { RememberCheckoutDetailsUseCase } from './application/use-cases/remember
       provide: CUSTOMER_DIRECTORY_REPOSITORY,
       useClass: PrismaCustomerDirectoryRepository,
     },
+    {
+      provide: CUSTOMER_CART_REPOSITORY,
+      useClass: PrismaCustomerCartRepository,
+    },
     CreatePasswordResetLinkUseCase,
     ResetCustomerPasswordUseCase,
     ListCustomersUseCase,
+    ListCustomerCartsUseCase,
     { provide: CUSTOMER_PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: CUSTOMER_TOKEN_SERVICE, useClass: CustomerJwtTokenService },
     RegisterCustomerUseCase,
