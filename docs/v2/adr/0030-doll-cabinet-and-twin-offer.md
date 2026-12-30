@@ -45,6 +45,14 @@ The cutter of the box section (`features/box/cut-out.ts`) has two more sizes,
 their coats are white too, and clears the white between their curls. The
 outfits' pictures are unchanged, since browsers keep them for a year.
 
+### 5. The cabinet is locked until it is reached
+
+Added on 2026-12-30. `features/dolls/doors.tsx` opens it once, when its middle
+is on the screen. The doors are CSS transitions, and the page waits for them
+through the Web Animations API, so a doll can't come out through a shut door.
+No doll is out until the visitor picks her. A tap on the twin card of a scrub's
+page counts as picking.
+
 ## Consequences
 
 - Orders don't record a line's color, so staff tell dolls apart by SKU.

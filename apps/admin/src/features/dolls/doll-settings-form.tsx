@@ -534,7 +534,7 @@ export function DollSettingsForm({
             )}
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {(['eyebrow', 'title'] as const).map(textField)}
+            {(['eyebrow', 'title', 'pick'] as const).map(textField)}
           </div>
         </Card>
 

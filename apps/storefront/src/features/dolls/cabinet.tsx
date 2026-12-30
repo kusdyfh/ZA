@@ -1,80 +1,75 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
 import { cn, type DollSettings } from '@za/shared';
 import { ShelfDoll } from './doll-picture';
+import { CabinetDoors, type Doors } from './doors';
 import { tagOf, toShelves, type ShownDoll } from './dolls';
 
 /**
  * The medicine cabinet the dolls stand in, each over a tag with her name.
- * The one who was picked is out of it, in front (doll-cabinet-section.tsx),
- * and leaves her tag behind. Its glass door swings open as it comes into
- * view; a phone has no room for a door.
+ * It is locked until the visitor reaches it (doors.tsx). The one she picks
+ * comes out of it, in front (doll-cabinet-section.tsx), and leaves her tag
+ * behind.
  */
 export function Cabinet({
   dolls,
   chosenId,
+  doors,
   settings,
   labelledBy,
   onChoose,
 }: {
   dolls: readonly ShownDoll[];
-  chosenId: string;
+  /** Null until she has picked one. */
+  chosenId: string | null;
+  doors: Doors;
   settings: DollSettings;
   labelledBy: string;
-  /** `from` is her picture on the shelf, for a doll picked by hand rather than by keyboard. */
-  onChoose: (doll: ShownDoll, from: Element | null) => void;
+  /** `isByHand` is false for a doll picked by keyboard. */
+  onChoose: (doll: ShownDoll, isByHand: boolean) => void;
 }) {
-  const cabinet = useRef<HTMLDivElement>(null);
-  const isShut = useDoor(cabinet);
-
   return (
-    <div ref={cabinet} className="relative pt-[17%]">
+    <div className="relative pt-[17%]">
       <Crown />
-      <div className="relative rounded-[20px] bg-[linear-gradient(#f7bccb,#e796ae)] p-[4.4%] shadow-[0_26px_40px_rgba(112,64,96,.26),inset_0_2px_0_rgba(255,255,255,.65),inset_0_-6px_0_rgba(150,70,100,.22)] md:rounded-[30px] md:[perspective:1000px] lg:[perspective:1500px]">
-        <div
-          role="group"
-          aria-labelledby={labelledBy}
-          className="overflow-hidden rounded-[14px] bg-[linear-gradient(#fff6ee,#fbe6e4)] shadow-[inset_0_14px_26px_rgba(120,60,85,.34),inset_12px_0_18px_rgba(120,60,85,.16),inset_-12px_0_18px_rgba(120,60,85,.16)]"
-        >
-          {toShelves(dolls).map((shelf, index) => (
-            <ul
-              key={index}
-              className="relative flex justify-center px-[1%] pt-[3%] before:absolute before:inset-x-0 before:bottom-[23px] before:h-[10px] before:bg-[linear-gradient(rgba(255,255,255,.95),rgba(236,190,202,.75)_40%,rgba(205,130,152,.8))] before:shadow-[0_9px_14px_rgba(120,60,85,.22)] md:before:bottom-[32px] md:before:h-[15px]"
-            >
-              {shelf.map((doll) => (
-                <li
-                  key={doll.id}
-                  className={cn(
-                    'relative',
-                    shelf.length > 3 ? 'w-1/4' : 'w-1/3',
-                  )}
-                >
-                  <ShelfPlace
-                    doll={doll}
-                    tag={tagOf(doll, settings)}
-                    soldOut={settings.texts.soldOut}
-                    isChosen={doll.id === chosenId}
-                    // An only doll stays where she is, or the cabinet would be empty.
-                    isOut={doll.id === chosenId && dolls.length > 1}
-                    onChoose={onChoose}
-                  />
-                </li>
-              ))}
-            </ul>
-          ))}
+      <div className="relative rounded-[20px] bg-[linear-gradient(#f7bccb,#e796ae)] p-[4.4%] shadow-[0_26px_40px_rgba(112,64,96,.26),inset_0_2px_0_rgba(255,255,255,.65),inset_0_-6px_0_rgba(150,70,100,.22)] md:rounded-[30px]">
+        <div className="relative">
+          <div
+            role="group"
+            aria-labelledby={labelledBy}
+            onFocus={doors.isOpen ? undefined : doors.hurry}
+            className="overflow-hidden rounded-[14px] bg-[linear-gradient(#fff6ee,#fbe6e4)] shadow-[inset_0_14px_26px_rgba(120,60,85,.34),inset_12px_0_18px_rgba(120,60,85,.16),inset_-12px_0_18px_rgba(120,60,85,.16)]"
+          >
+            {toShelves(dolls).map((shelf, index) => (
+              <ul
+                key={index}
+                className="relative flex justify-center px-[1%] pt-[3%] before:absolute before:inset-x-0 before:bottom-[23px] before:h-[10px] before:bg-[linear-gradient(rgba(255,255,255,.95),rgba(236,190,202,.75)_40%,rgba(205,130,152,.8))] before:shadow-[0_9px_14px_rgba(120,60,85,.22)] md:before:bottom-[32px] md:before:h-[15px]"
+              >
+                {shelf.map((doll) => (
+                  <li
+                    key={doll.id}
+                    className={cn(
+                      'relative',
+                      shelf.length > 3 ? 'w-1/4' : 'w-1/3',
+                    )}
+                  >
+                    <ShelfPlace
+                      doll={doll}
+                      tag={tagOf(doll, settings)}
+                      soldOut={settings.texts.soldOut}
+                      isChosen={doll.id === chosenId}
+                      // An only doll stays where she is, or the cabinet would be empty.
+                      isOut={
+                        doll.id === chosenId && doors.isOpen && dolls.length > 1
+                      }
+                      onChoose={onChoose}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
+          <CabinetDoors doors={doors} />
         </div>
-        <span
-          aria-hidden="true"
-          className={cn(
-            // Half as wide as the cabinet, hung on its right edge.
-            'absolute inset-y-[4.5%] left-[95.7%] hidden w-[45.6%] origin-left rounded-[12px] border-[10px] border-[#f2aebf] bg-[linear-gradient(115deg,rgba(255,255,255,.05)_0_30%,rgba(255,255,255,.42)_30.5%_40%,rgba(255,255,255,.06)_40.5%_46%,rgba(255,255,255,.3)_46.5%_50%,rgba(255,255,255,.04)_50.5%)] shadow-[inset_0_0_0_1.5px_rgba(150,70,100,.25),0_1px_2px_rgba(112,64,96,.3)] md:block lg:border-[12px]',
-            'after:absolute after:right-[-10px] after:top-1/2 after:h-11 after:w-[13px] after:-translate-y-1/2 after:rounded-[8px] after:bg-[linear-gradient(90deg,#fff,#dda9b8)]',
-            isShut
-              ? '[transform:rotateY(-179deg)]'
-              : 'ease-brand transition-transform delay-150 duration-1000 [transform:rotateY(-63deg)] motion-reduce:transition-none',
-          )}
-        />
       </div>
     </div>
   );
@@ -93,18 +88,14 @@ function ShelfPlace({
   soldOut: string;
   isChosen: boolean;
   isOut: boolean;
-  onChoose: (doll: ShownDoll, from: Element | null) => void;
+  onChoose: (doll: ShownDoll, isByHand: boolean) => void;
 }) {
   return (
     <button
       type="button"
       aria-pressed={isChosen}
-      onClick={(event) =>
-        onChoose(
-          doll,
-          event.detail > 0 ? event.currentTarget.querySelector('img') : null,
-        )
-      }
+      data-doll={doll.id}
+      onClick={(event) => onChoose(doll, event.detail > 0)}
       className="focus-visible:outline-brand-plum rounded-brand-sm group block w-full select-none pb-[33px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 md:pb-[47px]"
     >
       <span
@@ -167,33 +158,4 @@ function Crown() {
       </span>
     </span>
   );
-}
-
-/**
- * Whether the door is still shut: only from when the page has loaded until
- * half of the cabinet has come into view. A visitor who asked for less
- * motion always finds it open.
- */
-function useDoor(cabinet: RefObject<HTMLElement | null>): boolean {
-  const [isShut, setShut] = useState(false);
-  useEffect(() => {
-    if (
-      !cabinet.current ||
-      typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        setShut(!entry.isIntersecting);
-        if (entry.isIntersecting) observer.disconnect();
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(cabinet.current);
-    return () => observer.disconnect();
-  }, [cabinet]);
-  return isShut;
 }

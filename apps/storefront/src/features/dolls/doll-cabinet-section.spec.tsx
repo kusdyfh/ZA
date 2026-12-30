@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_DOLL_SETTINGS, type DollProduct } from '@za/shared';
 import { ToastProvider } from '@za/ui';
@@ -113,13 +113,28 @@ describe('DollCabinetSection', () => {
       );
   });
 
-  it('starts with the first doll in stock out in front, with her prescription', async () => {
+  it('keeps every doll in until one is picked, beside an empty prescription', async () => {
     show();
-    expect(await place('تركوازي')).toHaveAttribute('aria-pressed', 'true');
-    expect(await place('نونة')).toHaveAttribute('aria-pressed', 'false');
+    for (const name of ['وردي', 'تركوازي', 'نونة']) {
+      expect(await place(name)).toHaveAttribute('aria-pressed', 'false');
+    }
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText('اضغطي على دمية حتى تطلع لكِ')).toBeInTheDocument();
+    expect(lines()).toEqual(['الاسم: ', 'الجرعة: ', 'المدة: ']);
+    expect(screen.queryByText(/د\.ع/)).not.toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: 'دمية ZA تركوازي' }),
+      screen.queryByRole('button', { name: 'ضيفيها للسلة' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('brings out the doll who is picked, with her prescription', async () => {
+    const { user } = show();
+    await user.click(await place('تركوازي'));
+    expect(await place('تركوازي')).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      await screen.findByRole('img', { name: 'دمية ZA تركوازي' }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/اضغطي على دمية/)).not.toBeInTheDocument();
     expect(lines()).toEqual([
       'الاسم: دمية ZA تركوازي',
       'الجرعة: حضن بعد كل دوام',
@@ -150,7 +165,7 @@ describe('DollCabinetSection', () => {
   it('says so when she didn’t reach the cart', async () => {
     addFails = true;
     const { user } = show();
-    await place('تركوازي');
+    await user.click(await place('تركوازي'));
     await user.click(screen.getByRole('button', { name: 'ضيفيها للسلة' }));
     expect(
       await screen.findByText('لم تصل إلى السلة. تأكدي من الاتصال.'),
@@ -169,7 +184,8 @@ describe('DollCabinetSection', () => {
 
   it('shows the lower price as hers once a scrub is in the cart', async () => {
     scrubsInCart = 1;
-    show();
+    const { user } = show();
+    await user.click(await place('تركوازي'));
     await waitFor(() =>
       expect(screen.getByText('25,000 د.ع').tagName).toBe('S'),
     );
@@ -188,9 +204,67 @@ describe('DollCabinetSection', () => {
 
   it('shows no price with a scrub while the store takes nothing off', async () => {
     settings = DEFAULT_DOLL_SETTINGS;
-    show();
-    await cabinet();
+    const { user } = show();
+    await user.click(await place('تركوازي'));
+    expect(screen.getByText('25,000 د.ع')).toBeInTheDocument();
     expect(screen.queryByText(/ويّا أي سكراب/)).not.toBeInTheDocument();
+  });
+
+  describe('with doors that swing', () => {
+    let reach: () => void;
+    let finish: () => Promise<void>;
+    const swing = { updatePlaybackRate: jest.fn() };
+
+    beforeEach(() => {
+      swing.updatePlaybackRate.mockClear();
+      let end: () => void;
+      const finished = new Promise<void>((resolve) => (end = resolve));
+      finish = () =>
+        act(async () => {
+          end();
+          await finished;
+        });
+      Object.assign(window, {
+        matchMedia: () => ({ matches: false }),
+        IntersectionObserver: class {
+          constructor(tell: (entries: object[]) => void) {
+            reach = () => tell([{ isIntersecting: true }]);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      });
+      Object.assign(Element.prototype, {
+        getAnimations: () => [{ ...swing, finished }],
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(window, 'matchMedia');
+      Reflect.deleteProperty(window, 'IntersectionObserver');
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    });
+
+    const outInFront = () => screen.queryByRole('img', { name: /دمية ZA/ });
+
+    it('lets the doll picked on a scrub’s page out once they are open, not before', async () => {
+      show(<DollCabinetPage dollId="doll-navy" />);
+      await cabinet();
+      expect(lines()[0]).toBe('الاسم: نونة');
+      act(() => reach());
+      expect(outInFront()).not.toBeInTheDocument();
+      await finish();
+      expect(outInFront()).toHaveAccessibleName('دمية ZA نيلي');
+      expect(swing.updatePlaybackRate).not.toHaveBeenCalled();
+    });
+
+    it('opens them faster for a doll picked while they are shut', async () => {
+      const { user } = show();
+      await user.click(await place('نونة'));
+      expect(swing.updatePlaybackRate).toHaveBeenCalled();
+      expect(outInFront()).not.toBeInTheDocument();
+      await finish();
+      expect(outInFront()).toHaveAccessibleName('دمية ZA نيلي');
+    });
   });
 
   it.each([

@@ -8,6 +8,52 @@ has no public releases yet, so entries are grouped by epic under
 
 ## [Unreleased]
 
+### Epic 14.46 — A Locked Pharmacy (2026-12-30)
+
+The doll cabinet opened before anyone could see it, and a doll stood in front
+of it from the start (ADR 0030, §5).
+
+- **Storefront.** The cabinet has two glass doors, on phones too, held shut by a
+  heart-shaped lock. When a visitor reaches it, it stays shut for a moment, the
+  lock falls off and the doors swing open in about three seconds.
+- No doll comes out until one is picked. Until then her prescription is empty,
+  and a line beside the cabinet says to tap one. A doll picked on a scrub's page
+  comes out by herself once the doors are open; her price shows at once.
+- A tap on a doll behind the doors opens them three times as fast. With reduced
+  motion the cabinet is already open.
+- **Admin → «الدمى»** has a field for the new line; left empty, it isn't shown.
+  No migration and no new dependency.
+
+### Epic 14.45 — The Free Greeting Card (2026-12-30)
+
+The card that goes into every parcel is on the site too, drawn again from
+scratch (ADR 0032).
+
+- **Storefront.** With the first piece put in the box, the card floats down and
+  settles on it; the note beside the box lists it as free. A tap enlarges it.
+  "Write on it" lets her type on the card itself, up to 120 characters, with the
+  words as large as they fit. The checkout shows them before she orders.
+- **Admin.** "Homepage texts" has a "Greeting card" section for the words every
+  card carries, with a live picture of it. An order whose customer wrote her own
+  shows them with the card, and a page that prints it at 10 × 15 cm.
+- **API.** `greetingCardMessage` on placing an order and on the order itself.
+  Migration `20261230200000_order_greeting_card` adds one column that may be
+  empty. Deploy the API before the storefront.
+- With reduced motion the card is simply there. No new dependency.
+
+### Epic 14.44 — Customer Carts in the Admin (2026-12-30)
+
+Staff can see what people have put in their carts and not ordered.
+
+- **Admin.** A new page, Operations → "Customer carts" (سلات العملاء): each cart
+  with its owner, pieces, colors, sizes, total and last change, the latest
+  first. Carts of accounts can be searched by name, email or phone, and have a
+  button that opens WhatsApp with a reminder already written; staff send it.
+  Visitors who have not signed in are listed apart, without a name.
+- **API.** `GET /v1/customer-carts` and `GET /v1/customer-carts/counts`, for
+  staff with `customers.view`. A cart's token, which opens it, is never sent.
+  Prices and the doll discount are worked out as on the cart page. No migration.
+
 ### Epic 14.43 — The Homepage in a New Order (2026-12-28)
 
 - **Gone.** The "Character Showcase" cards ("Who are you today?") and the

@@ -1,8 +1,14 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { Heading, useToast } from '@za/ui';
-import { isArabicText, nameIn, type DollSettings } from '@za/shared';
+import { cn, isArabicText, nameIn, type DollSettings } from '@za/shared';
 import { boxWords } from '@/features/box/words';
 import { useAddCartItemMutation } from '@/features/cart/api';
 import { useCartDrawer } from '@/lib/cart/cart-drawer-context';
@@ -11,12 +17,13 @@ import { useDolls, useHasScrubInCart } from './api';
 import { Cabinet } from './cabinet';
 import { LargeDoll } from './doll-picture';
 import { priceOf, shownInCabinet, type ShownDoll } from './dolls';
+import { useDoors } from './doors';
 import { Slip } from './slip';
 
 /**
- * The store's dolls in a small medicine cabinet. A doll the visitor picks
- * comes out of it and stands in front, beside a prescription written for
- * her that puts her in the cart. Its words, and whether it is shown at all,
+ * The store's dolls in a small medicine cabinet, locked until the visitor
+ * reaches it. None comes out by herself: the one she picks stands in front,
+ * beside a prescription written for her that puts her in the cart. Its words, and whether it is shown at all,
  * are set on the admin's Dolls page; with no doll, there is no section.
  */
 export function DollCabinetSection() {
@@ -38,7 +45,7 @@ function DollCabinet({
 }: {
   dolls: ShownDoll[];
   settings: DollSettings;
-  /** The doll who is out in front to begin with. */
+  /** The doll she already picked, on a scrub's page: she comes out as soon as the doors are open. */
   firstId?: string | null;
   headingAs?: 'h1' | 'h2';
 }) {
@@ -49,12 +56,10 @@ function DollCabinet({
   const words = boxWords(isArabic);
 
   const [chosenId, setChosenId] = useState(firstId);
-  const chosen =
-    dolls.find((doll) => doll.id === chosenId) ??
-    dolls.find((doll) => doll.inStock) ??
-    dolls[0]!;
-  /** Where the doll who was just picked stood. */
-  const [start, setStart] = useState<DOMRect | null>(null);
+  const chosen = dolls.find((doll) => doll.id === chosenId) ?? null;
+  const [isByHand, setByHand] = useState(true);
+  const doors = useDoors();
+  const section = useRef<HTMLElement>(null);
 
   const hasScrub = useHasScrubInCart();
   const cartToken = useCartToken();
@@ -62,6 +67,7 @@ function DollCabinet({
   const { open } = useCartDrawer();
   const { showToast } = useToast();
   function add() {
+    if (!chosen) return;
     addToCart.mutate(
       { variantId: chosen.id, quantity: 1 },
       {
@@ -76,6 +82,7 @@ function DollCabinet({
 
   return (
     <section
+      ref={section}
       aria-labelledby={titleId}
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={isArabic ? 'ar' : undefined}
@@ -98,7 +105,7 @@ function DollCabinet({
         </Heading>
       </div>
 
-      {/* Its left and right are the cabinet's own in both languages: the door opens to the right. */}
+      {/* Its left and right are the cabinet's own in both languages. */}
       <div
         dir="ltr"
         className="mx-auto grid max-w-[69rem] grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-end gap-y-8 px-3.5 md:grid-cols-[minmax(0,46fr)_minmax(0,24fr)_minmax(0,30fr)] md:px-6 lg:grid-cols-[minmax(0,51fr)_minmax(0,25fr)_minmax(0,24fr)]"
@@ -109,30 +116,40 @@ function DollCabinet({
         >
           <Cabinet
             dolls={dolls}
-            chosenId={chosen.id}
+            chosenId={chosen?.id ?? null}
+            doors={doors}
             settings={settings}
             labelledBy={titleId}
-            onChoose={(doll, from) => {
+            onChoose={(doll, isByHand) => {
               setChosenId(doll.id);
-              setStart(from?.getBoundingClientRect() ?? null);
+              setByHand(isByHand);
+              if (!doors.isOpen) doors.hurry();
             }}
           />
         </div>
-        <Front
-          key={chosen.id}
-          doll={chosen}
-          name={nameIn(chosen.name, isArabic)}
-          start={start}
-        />
+        {chosen && doors.isOpen ? (
+          <Front
+            key={chosen.id}
+            doll={chosen}
+            name={nameIn(chosen.name, isArabic)}
+            section={isByHand ? section : null}
+          />
+        ) : (
+          <EmptyPlace
+            hint={chosen ? '' : texts.pick}
+            isShown={doors.isOpen}
+            isArabic={isArabic}
+          />
+        )}
         <div
           dir={isArabic ? 'rtl' : 'ltr'}
           // Under the cabinet on a phone, with the doll to its right; beyond her on a wider screen.
-          className="relative z-20 col-start-1 row-start-2 md:col-start-auto md:row-start-auto md:mt-[30%] md:self-start"
+          className="relative z-20 col-start-1 row-start-2 self-start md:col-start-auto md:row-start-auto md:mt-[30%]"
         >
           <Slip
             doll={chosen}
             settings={settings}
-            price={(amount) => priceOf(amount, chosen.currency, isArabic)}
+            price={(amount, currency) => priceOf(amount, currency, isArabic)}
             hasScrub={hasScrub}
             isAdding={addToCart.isPending}
             onAdd={add}
@@ -143,21 +160,69 @@ function DollCabinet({
   );
 }
 
+/**
+ * Where a doll will stand, as large as she is so that nothing moves when she
+ * comes. Until then it says how to call one.
+ */
+function EmptyPlace({
+  hint,
+  isShown,
+  isArabic,
+}: {
+  hint: string;
+  isShown: boolean;
+  isArabic: boolean;
+}) {
+  return (
+    <div className="relative -ml-[16%] md:-mx-[9%]">
+      <div className="aspect-[640/840]" />
+      {hint && (
+        <p
+          dir={isArabic ? 'rtl' : 'ltr'}
+          className={cn(
+            'text-brand-berry absolute inset-x-[14%] top-[6%] flex flex-col items-center gap-2 text-balance text-center text-[17px] font-bold leading-snug transition-opacity duration-500 md:left-[46%] md:right-[-4%] md:top-[34%] lg:text-xl lg:leading-snug',
+            !isShown && 'opacity-0',
+          )}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 60 60"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="w-12 md:-rotate-90 lg:w-14"
+          >
+            <path d="M44 54C46 36 38 22 18 12M31 7 16 11l5 15" />
+          </svg>
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** The doll in front of the cabinet. Picked by hand, she comes from her place on the shelf. */
 function Front({
   doll,
   name,
-  start,
+  section,
 }: {
   doll: ShownDoll;
   name: string;
-  start: DOMRect | null;
+  /** Where her shelf is; null for one who doesn't travel. */
+  section: RefObject<HTMLElement | null> | null;
 }) {
   const figure = useRef<HTMLDivElement>(null);
   // She sets off once, as she appears: each doll is an element of her own.
-  const [from] = useState(start);
+  const [shelves] = useState(section);
+  const { id } = doll;
   useLayoutEffect(() => {
     const element = figure.current;
+    const from = shelves?.current
+      ?.querySelector(`[data-doll="${id}"] img`)
+      ?.getBoundingClientRect();
     if (!from || !element || typeof element.animate !== 'function') return;
     const end = element.getBoundingClientRect();
     const isStill = window.matchMedia(
@@ -178,7 +243,7 @@ function Front({
       },
     );
     return () => flight.cancel();
-  }, [from]);
+  }, [shelves, id]);
 
   return (
     <div

@@ -9,6 +9,7 @@ import { defineMessages } from '@/lib/i18n';
 const TEXTS_EN: Record<DollTextField, string> = {
   eyebrow: 'Small line above the heading',
   title: 'Heading',
+  pick: 'Beside the cabinet, until a doll is picked',
   slipTitle: 'Title of the paper',
   nameLabel: 'Word before her name',
   doseLabel: 'Word before the dose',
@@ -29,6 +30,7 @@ const TEXTS_EN: Record<DollTextField, string> = {
 const TEXTS_AR: Record<DollTextField, string> = {
   eyebrow: 'السطر الصغير فوق العنوان',
   title: 'العنوان',
+  pick: 'بجانب الخزانة، قبل اختيار دمية',
   slipTitle: 'عنوان الورقة',
   nameLabel: 'الكلمة قبل اسمها',
   doseLabel: 'الكلمة قبل الجرعة',

@@ -20,6 +20,7 @@ export type DollWordField = (typeof DOLL_WORD_FIELDS)[number];
 export const DOLL_TEXT_FIELDS = [
   'eyebrow',
   'title',
+  'pick',
   'slipTitle',
   'nameLabel',
   'doseLabel',
@@ -43,6 +44,7 @@ export const DOLL_TEXT_LIMITS: Readonly<Record<DollTextField, number>> =
   Object.freeze({
     eyebrow: 60,
     title: 60,
+    pick: 50,
     slipTitle: 20,
     nameLabel: 14,
     doseLabel: 14,
@@ -115,6 +117,7 @@ export const DEFAULT_DOLL_SETTINGS = Object.freeze<DollSettings>({
   texts: {
     eyebrow: 'جرعتكِ اليومية من الراحة',
     title: 'صيدلية ZA الصغيرة',
+    pick: 'اضغطي على دمية حتى تطلع لكِ',
     slipTitle: 'راجيتة',
     nameLabel: 'الاسم',
     doseLabel: 'الجرعة',
